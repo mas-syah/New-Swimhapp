@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "Provider": {
+      "title": "Provider",
+      "description": "Penyedia les renang, sekolah renang, klub, atau pelatih privat",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 150 },
+        "type": { "type": "string", "enum": ["sekolah", "club", "coach", "terapi"] },
+        "city": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "image": { "type": "string" },
+        "price_from": { "type": "number" },
+        "price_unit": { "type": "string", "maxLength": 50 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "rating": { "type": "number" },
+        "review_count": { "type": "number" },
+        "specialties": { "type": "array" },
+        "schedule": { "type": "string", "maxLength": 200 },
+        "verified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "created_at": { "type": "string" }
+      },
+      "required": ["name", "type", "city"]
+    },
+    "Pool": {
+      "title": "Pool",
+      "description": "Fasilitas kolam renang dan tiket masuk",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 150 },
+        "city": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "image": { "type": "string" },
+        "facilities": { "type": "array" },
+        "open_hours": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "depth": { "type": "string", "maxLength": 50 },
+        "length": { "type": "string", "maxLength": 50 },
+        "rating": { "type": "number" },
+        "review_count": { "type": "number" },
+        "ticket_types": { "type": "array" },
+        "time_slots": { "type": "array" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "created_at": { "type": "string" }
+      },
+      "required": ["name", "city"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Pemesanan tiket masuk kolam renang",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string", "maxLength": 30 },
+        "pool_id": { "type": "string" },
+        "pool_name": { "type": "string", "maxLength": 150 },
+        "customer_name": { "type": "string", "maxLength": 100 },
+        "customer_phone": { "type": "string", "maxLength": 30 },
+        "date": { "type": "string", "maxLength": 30 },
+        "time_slot": { "type": "string", "maxLength": 50 },
+        "ticket_type": { "type": "string", "maxLength": 50 },
+        "quantity": { "type": "number" },
+        "unit_price": { "type": "number" },
+        "total_price": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmed", "checked_in", "cancelled"] },
+        "created_at": { "type": "string" }
+      },
+      "required": ["code", "pool_id", "customer_name", "customer_phone", "date", "quantity"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Ulasan dan rating pengunjung untuk kolam atau penyedia",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "target_type": { "type": "string", "enum": ["provider", "pool"] },
+        "target_id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 100 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "created_at": { "type": "string" }
+      },
+      "required": ["target_type", "target_id", "name", "rating"]
+    }
+  },
+  "firestore": {
+    "/providers/{providerId}": {
+      "schema": "Provider",
+      "description": "Daftar sekolah renang dan pelatih"
+    },
+    "/pools/{poolId}": {
+      "schema": "Pool",
+      "description": "Daftar fasilitas kolam renang"
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Data pemesanan tiket pengunjung"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Ulasan publik untuk fasilitas dan pelatih"
+    }
+  }
+}

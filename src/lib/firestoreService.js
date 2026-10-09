@@ -1,0 +1,607 @@
+import {
+  collection,
+  doc,
+  getDocs,
+  getDoc,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+} from "firebase/firestore";
+import { db, auth } from "./firebase";
+
+export const OperationType = {
+  CREATE: "create",
+  UPDATE: "update",
+  DELETE: "delete",
+  LIST: "list",
+  GET: "get",
+  WRITE: "write",
+};
+
+export function handleFirestoreError(error, operationType, path) {
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid || null,
+      email: auth.currentUser?.email || null,
+      emailVerified: auth.currentUser?.emailVerified || null,
+      isAnonymous: auth.currentUser?.isAnonymous || null,
+      tenantId: auth.currentUser?.tenantId || null,
+      providerInfo:
+        auth.currentUser?.providerData?.map((p) => ({
+          providerId: p.providerId,
+          email: p.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error("Firestore Error: ", JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+// Initial Seed Data to ensure instant readiness
+const initialProviders = [
+  {
+    id: "prov-1",
+    name: "Tirta Swim Academy",
+    type: "sekolah",
+    city: "Jakarta",
+    address: "Jl. Kemang Raya No. 21, Jakarta Selatan",
+    description: "Sekolah renang bersertifikasi untuk semua usia. Kelas terstruktur dari pemula hingga mahir dengan pelatih berpengalaman.",
+    image: "/src/assets/images/swim_school_academy_1791295991334.jpg",
+    price_from: 250000,
+    price_unit: "bulan",
+    phone: "081234567001",
+    whatsapp: "6281234567001",
+    rating: 4.9,
+    review_count: 1,
+    specialties: ["Anak-anak", "Dewasa", "Gaya Bebas", "Gaya Dada"],
+    schedule: "Senin - Sabtu, 08:00 - 20:00",
+    verified: true,
+    lat: -6.2607,
+    lng: 106.814,
+    instagram: "tirtaswim",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "prov-2",
+    name: "Neptune Swimming Club",
+    type: "club",
+    city: "Bandung",
+    address: "Jl. Dago No. 88, Bandung",
+    description: "Klub renang kompetitif dengan program latihan atlet dan komunitas hobi. Bergabunglah dengan komunitas perenang aktif.",
+    image: "/src/assets/images/olympic_pool_lanes_1791295967246.jpg",
+    price_from: 350000,
+    price_unit: "bulan",
+    phone: "081234567002",
+    whatsapp: "6281234567002",
+    rating: 4.8,
+    review_count: 0,
+    specialties: ["Kompetisi", "Komunitas", "Latihan Atlet"],
+    schedule: "Selasa, Kamis, Sabtu, 16:00 - 21:00",
+    verified: true,
+    lat: -6.885,
+    lng: 107.613,
+    instagram: "neptuneswim",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "prov-3",
+    name: "Coach Rendra Aquatic",
+    type: "coach",
+    city: "Jakarta",
+    address: "Area Jakarta & sekitarnya (privat)",
+    description: "Pelatih renang privat bersertifikat nasional. Fokus pada teknik personal dan perbaikan gaya untuk hasil cepat.",
+    image: "/src/assets/images/coach_training_pool_1791295954945.jpg",
+    price_from: 200000,
+    price_unit: "sesi",
+    phone: "081234567003",
+    whatsapp: "6281234567003",
+    rating: 5.0,
+    review_count: 0,
+    specialties: ["Privat", "Teknik Lanjutan", "Persiapan Lomba"],
+    schedule: "Fleksibel sesuai kesepakatan",
+    verified: true,
+    lat: -6.2088,
+    lng: 106.8456,
+    instagram: "coachrendra",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "prov-4",
+    name: "AquaHeal Therapy Center",
+    type: "terapi",
+    city: "Surabaya",
+    address: "Jl. Raya Gubeng No. 12, Surabaya",
+    description: "Pusat terapi air (hidroterapi) untuk rehabilitasi, relaksasi otot, dan pemulihan cedera dengan terapis profesional.",
+    image: "/src/assets/images/hydrotherapy_pool_1791295980251.jpg",
+    price_from: 300000,
+    price_unit: "sesi",
+    phone: "081234567004",
+    whatsapp: "6281234567004",
+    rating: 4.9,
+    review_count: 0,
+    specialties: ["Hidroterapi", "Rehabilitasi", "Relaksasi", "Lansia"],
+    schedule: "Senin - Jumat, 09:00 - 17:00",
+    verified: true,
+    lat: -7.265,
+    lng: 112.751,
+    instagram: "aquaheal",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "prov-5",
+    name: "Dolphin Kids Swim School",
+    type: "sekolah",
+    city: "Bandung",
+    address: "Jl. Setiabudi No. 45, Bandung",
+    description: "Spesialis sekolah renang anak dengan metode bermain yang aman dan menyenangkan. Kolam khusus anak tersedia.",
+    image: "/src/assets/images/swim_school_academy_1791295991334.jpg",
+    price_from: 280000,
+    price_unit: "bulan",
+    phone: "081234567005",
+    whatsapp: "6281234567005",
+    rating: 4.7,
+    review_count: 0,
+    specialties: ["Anak-anak", "Balita", "Water Play"],
+    schedule: "Setiap hari, 08:00 - 18:00",
+    verified: true,
+    lat: -6.863,
+    lng: 107.6045,
+    instagram: "dolphinkids",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "prov-6",
+    name: "Coach Maya Performance",
+    type: "coach",
+    city: "Surabaya",
+    address: "Area Surabaya (privat)",
+    description: "Pelatih renang wanita spesialis pemula dewasa dan penakut air. Sabar, telaten, dan hasil terbukti.",
+    image: "/src/assets/images/coach_training_pool_1791295954945.jpg",
+    price_from: 180000,
+    price_unit: "sesi",
+    phone: "081234567006",
+    whatsapp: "6281234567006",
+    rating: 4.9,
+    review_count: 0,
+    specialties: ["Pemula Dewasa", "Anti Takut Air", "Privat Wanita"],
+    schedule: "Fleksibel",
+    verified: true,
+    lat: -7.29,
+    lng: 112.75,
+    instagram: "coachmaya",
+    created_at: new Date().toISOString(),
+  },
+];
+
+const initialPools = [
+  {
+    id: "pool-1",
+    name: "Senayan Aquatic Center",
+    city: "Jakarta",
+    address: "Kompleks GBK, Jl. Pintu Satu Senayan, Jakarta",
+    description: "Kolam renang standar olimpiade dengan fasilitas lengkap. Cocok untuk latihan serius maupun rekreasi keluarga.",
+    image: "/src/assets/images/hero_aquatic_center_1791295943396.jpg",
+    gallery: [
+      "/src/assets/images/olympic_pool_lanes_1791295967246.jpg",
+      "/src/assets/images/hero_aquatic_center_1791295943396.jpg",
+    ],
+    facilities: ["Kolam Olimpiade 50m", "Kolam Anak", "Ruang Ganti", "Loker", "Kantin", "Parkir Luas"],
+    open_hours: "06:00 - 21:00",
+    phone: "0215678001",
+    depth: "1.4m - 3m",
+    length: "50m",
+    rating: 4.8,
+    review_count: 1,
+    lat: -6.2185,
+    lng: 106.8017,
+    ticket_types: [
+      { name: "Dewasa", price: 50000 },
+      { name: "Anak", price: 30000 },
+      { name: "Member", price: 35000 },
+    ],
+    time_slots: [
+      "06:00 - 08:00",
+      "08:00 - 10:00",
+      "10:00 - 12:00",
+      "13:00 - 15:00",
+      "15:00 - 17:00",
+      "18:00 - 20:00",
+    ],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "pool-2",
+    name: "Bandung Splash Pool",
+    city: "Bandung",
+    address: "Jl. Cihampelas No. 160, Bandung",
+    description: "Kolam renang rekreasi dengan seluncuran air dan area santai. Favorit keluarga di akhir pekan.",
+    image: "/src/assets/images/olympic_pool_lanes_1791295967246.jpg",
+    gallery: [
+      "/src/assets/images/hero_aquatic_center_1791295943396.jpg",
+    ],
+    facilities: ["Seluncuran Air", "Kolam Arus", "Kolam Anak", "Gazebo", "Kantin", "Mushola"],
+    open_hours: "07:00 - 20:00",
+    phone: "0225678002",
+    depth: "0.6m - 1.8m",
+    length: "25m",
+    rating: 4.6,
+    review_count: 0,
+    lat: -6.8926,
+    lng: 107.606,
+    ticket_types: [
+      { name: "Weekday", price: 40000 },
+      { name: "Weekend", price: 60000 },
+      { name: "Anak", price: 25000 },
+    ],
+    time_slots: [
+      "07:00 - 09:00",
+      "09:00 - 11:00",
+      "11:00 - 13:00",
+      "14:00 - 16:00",
+      "16:00 - 18:00",
+    ],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "pool-3",
+    name: "Surabaya Ocean Pool",
+    city: "Surabaya",
+    address: "Jl. Kertajaya Indah No. 5, Surabaya",
+    description: "Kolam renang indoor ber-AC dengan air hangat. Nyaman digunakan sepanjang tahun tanpa terganggu cuaca.",
+    image: "/src/assets/images/hydrotherapy_pool_1791295980251.jpg",
+    gallery: [
+      "/src/assets/images/hero_aquatic_center_1791295943396.jpg",
+    ],
+    facilities: ["Indoor Ber-AC", "Air Hangat", "Kolam Semi-Olimpiade", "Ruang Ganti", "Loker", "Cafe"],
+    open_hours: "06:00 - 22:00",
+    phone: "0315678003",
+    depth: "1.2m - 2m",
+    length: "25m",
+    rating: 4.9,
+    review_count: 0,
+    lat: -7.279,
+    lng: 112.781,
+    ticket_types: [
+      { name: "Dewasa", price: 55000 },
+      { name: "Anak", price: 35000 },
+    ],
+    time_slots: [
+      "06:00 - 08:00",
+      "08:00 - 10:00",
+      "10:00 - 12:00",
+      "13:00 - 15:00",
+      "15:00 - 17:00",
+      "19:00 - 21:00",
+    ],
+    created_at: new Date().toISOString(),
+  },
+];
+
+// Helper: Seed initial data if Firestore collection is empty
+export async function ensureFirestoreSeeded() {
+  try {
+    const provSnap = await getDocs(collection(db, "providers"));
+    if (provSnap.empty) {
+      for (const p of initialProviders) {
+        await setDoc(doc(db, "providers", p.id), p);
+      }
+      for (const p of initialPools) {
+        await setDoc(doc(db, "pools", p.id), p);
+      }
+    }
+  } catch (err) {
+    console.warn("Seeding check:", err);
+  }
+}
+
+// Auto seed once
+ensureFirestoreSeeded();
+
+// ================= PROVIDERS =================
+export async function getFirestoreProviders({ type, city, q } = {}) {
+  const path = "providers";
+  try {
+    const snap = await getDocs(collection(db, path));
+    let list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+    if (type && type !== "all") {
+      list = list.filter((p) => p.type === type);
+    }
+    if (city && city !== "all") {
+      list = list.filter((p) => p.city?.toLowerCase() === city.toLowerCase());
+    }
+    if (q) {
+      const qLower = q.toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.name?.toLowerCase().includes(qLower) ||
+          p.description?.toLowerCase().includes(qLower) ||
+          p.city?.toLowerCase().includes(qLower)
+      );
+    }
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function getFirestoreProviderById(pid) {
+  const path = `providers/${pid}`;
+  try {
+    const snap = await getDoc(doc(db, "providers", pid));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...snap.data() };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function addFirestoreProvider(data) {
+  const path = "providers";
+  try {
+    const id = data.id || `prov-${crypto.randomUUID()}`;
+    const payload = {
+      ...data,
+      id,
+      created_at: new Date().toISOString(),
+      rating: data.rating ?? 4.8,
+      review_count: 0,
+    };
+    await setDoc(doc(db, "providers", id), payload);
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function updateFirestoreProvider(pid, data) {
+  const path = `providers/${pid}`;
+  try {
+    await updateDoc(doc(db, "providers", pid), data);
+    return { id: pid, ...data };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteFirestoreProvider(pid) {
+  const path = `providers/${pid}`;
+  try {
+    await deleteDoc(doc(db, "providers", pid));
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+// ================= POOLS =================
+export async function getFirestorePools({ city, q } = {}) {
+  const path = "pools";
+  try {
+    const snap = await getDocs(collection(db, path));
+    let list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+    if (city && city !== "all") {
+      list = list.filter((p) => p.city?.toLowerCase() === city.toLowerCase());
+    }
+    if (q) {
+      const qLower = q.toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.name?.toLowerCase().includes(qLower) ||
+          p.description?.toLowerCase().includes(qLower) ||
+          p.city?.toLowerCase().includes(qLower)
+      );
+    }
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function getFirestorePoolById(pid) {
+  const path = `pools/${pid}`;
+  try {
+    const snap = await getDoc(doc(db, "pools", pid));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...snap.data() };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function addFirestorePool(data) {
+  const path = "pools";
+  try {
+    const id = data.id || `pool-${crypto.randomUUID()}`;
+    const payload = {
+      ...data,
+      id,
+      created_at: new Date().toISOString(),
+      rating: data.rating ?? 4.7,
+      review_count: 0,
+      gallery: data.gallery || [],
+      facilities: data.facilities || [],
+      ticket_types: data.ticket_types || [],
+      time_slots: data.time_slots || [],
+    };
+    await setDoc(doc(db, "pools", id), payload);
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function updateFirestorePool(pid, data) {
+  const path = `pools/${pid}`;
+  try {
+    await updateDoc(doc(db, "pools", pid), data);
+    return { id: pid, ...data };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteFirestorePool(pid) {
+  const path = `pools/${pid}`;
+  try {
+    await deleteDoc(doc(db, "pools", pid));
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+// ================= BOOKINGS =================
+function genCode(prefix = "TKT") {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let str = "";
+  for (let i = 0; i < 6; i++) {
+    str += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `${prefix}-${str}`;
+}
+
+export async function createFirestoreBooking(payload) {
+  const path = "bookings";
+  try {
+    const pool = await getFirestorePoolById(payload.pool_id);
+    if (!pool) throw new Error("Kolam tidak ditemukan");
+
+    let unitPrice = 0;
+    for (const tt of pool.ticket_types || []) {
+      if (tt.name === payload.ticket_type) {
+        unitPrice = tt.price;
+        break;
+      }
+    }
+    const qty = Number(payload.quantity) || 1;
+    const id = crypto.randomUUID();
+    const code = genCode();
+
+    const booking = {
+      id,
+      code,
+      pool_id: payload.pool_id,
+      pool_name: pool.name,
+      customer_name: payload.customer_name,
+      customer_phone: payload.customer_phone,
+      date: payload.date,
+      time_slot: payload.time_slot || "",
+      ticket_type: payload.ticket_type,
+      quantity: qty,
+      unit_price: unitPrice,
+      total_price: unitPrice * qty,
+      status: "confirmed",
+      created_at: new Date().toISOString(),
+    };
+
+    await setDoc(doc(db, "bookings", id), booking);
+    return booking;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function getFirestoreBookingByCode(code) {
+  const path = "bookings";
+  try {
+    const codeUpper = code.trim().toUpperCase();
+    const q = query(collection(db, "bookings"), where("code", "==", codeUpper));
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    const docData = snap.docs[0];
+    return { id: docData.id, ...docData.data() };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function getFirestoreBookings() {
+  const path = "bookings";
+  try {
+    const snap = await getDocs(collection(db, "bookings"));
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function updateFirestoreBookingStatus(bid, status) {
+  const path = `bookings/${bid}`;
+  try {
+    await updateDoc(doc(db, "bookings", bid), { status });
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+// ================= REVIEWS =================
+export async function getFirestoreReviews(targetType, targetId) {
+  const path = "reviews";
+  try {
+    const q = query(
+      collection(db, "reviews"),
+      where("target_type", "==", targetType),
+      where("target_id", "==", targetId)
+    );
+    const snap = await getDocs(q);
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function addFirestoreReview(payload) {
+  const path = "reviews";
+  try {
+    const id = crypto.randomUUID();
+    const review = {
+      id,
+      target_type: payload.target_type,
+      target_id: payload.target_id,
+      name: payload.name.trim(),
+      rating: Number(payload.rating),
+      comment: payload.comment || "",
+      created_at: new Date().toISOString(),
+    };
+    await setDoc(doc(db, "reviews", id), review);
+    return review;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function getAllFirestoreReviews() {
+  const path = "reviews";
+  try {
+    const snap = await getDocs(collection(db, "reviews"));
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function deleteFirestoreReview(rid) {
+  const path = `reviews/${rid}`;
+  try {
+    await deleteDoc(doc(db, "reviews", rid));
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}

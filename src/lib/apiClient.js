@@ -1,0 +1,278 @@
+import axios from "axios";
+import {
+  getFirestoreProviders,
+  getFirestoreProviderById,
+  addFirestoreProvider,
+  updateFirestoreProvider,
+  deleteFirestoreProvider,
+  getFirestorePools,
+  getFirestorePoolById,
+  addFirestorePool,
+  updateFirestorePool,
+  deleteFirestorePool,
+  createFirestoreBooking,
+  getFirestoreBookingByCode,
+  getFirestoreBookings,
+  updateFirestoreBookingStatus,
+  getFirestoreReviews,
+  addFirestoreReview,
+  getAllFirestoreReviews,
+  deleteFirestoreReview,
+} from "./firestoreService";
+
+const getBackendUrl = () => {
+  if (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) {
+    return import.meta.env.VITE_BACKEND_URL;
+  }
+  if (typeof process !== "undefined" && process.env?.REACT_APP_BACKEND_URL) {
+    return process.env.REACT_APP_BACKEND_URL;
+  }
+  return "";
+};
+
+const BACKEND_URL = getBackendUrl();
+export const API = BACKEND_URL ? `${BACKEND_URL}/api` : "/api";
+
+const axiosInstance = axios.create({ baseURL: API });
+
+// Smart client: Directly uses Firebase Firestore so it works seamlessly on Cloudflare Pages without a backend server!
+export const api = {
+  async get(url, config = {}) {
+    try {
+      // Providers
+      if (url === "/providers") {
+        const data = await getFirestoreProviders(config.params);
+        return { data };
+      }
+      if (url.startsWith("/providers/")) {
+        const pid = url.replace("/providers/", "");
+        const data = await getFirestoreProviderById(pid);
+        if (!data) throw { response: { status: 404, data: { detail: "Penyedia tidak ditemukan" } } };
+        return { data };
+      }
+
+      // Pools
+      if (url === "/pools") {
+        const data = await getFirestorePools(config.params);
+        return { data };
+      }
+      if (url.startsWith("/pools/")) {
+        const pid = url.replace("/pools/", "");
+        const data = await getFirestorePoolById(pid);
+        if (!data) throw { response: { status: 404, data: { detail: "Kolam tidak ditemukan" } } };
+        return { data };
+      }
+
+      // Meta (cities)
+      if (url === "/meta") {
+        const [provs, pools] = await Promise.all([
+          getFirestoreProviders(),
+          getFirestorePools(),
+        ]);
+        const cities = Array.from(new Set([...provs.map((p) => p.city), ...pools.map((p) => p.city)])).filter(Boolean).sort();
+        return { data: { cities } };
+      }
+
+      // Single Booking by code
+      if (url.startsWith("/bookings/")) {
+        const code = url.replace("/bookings/", "");
+        const data = await getFirestoreBookingByCode(code);
+        if (!data) throw { response: { status: 404, data: { detail: "Tiket tidak ditemukan" } } };
+        return { data };
+      }
+
+      // All Bookings (Admin)
+      if (url === "/bookings") {
+        const data = await getFirestoreBookings();
+        return { data };
+      }
+
+      // Reviews
+      if (url === "/reviews") {
+        const { target_type, target_id } = config.params || {};
+        const data = await getFirestoreReviews(target_type, target_id);
+        return { data };
+      }
+
+      // Admin Reviews
+      if (url === "/admin/reviews") {
+        const [revs, provs, pools] = await Promise.all([
+          getAllFirestoreReviews(),
+          getFirestoreProviders(),
+          getFirestorePools(),
+        ]);
+        const provMap = new Map(provs.map((p) => [p.id, p.name]));
+        const poolMap = new Map(pools.map((p) => [p.id, p.name]));
+        const enriched = revs.map((r) => ({
+          ...r,
+          target_name: (r.target_type === "provider" ? provMap.get(r.target_id) : poolMap.get(r.target_id)) || "(dihapus)",
+        }));
+        return { data: enriched };
+      }
+
+      // Admin Stats
+      if (url === "/stats") {
+        const [provs, pools, books] = await Promise.all([
+          getFirestoreProviders(),
+          getFirestorePools(),
+          getFirestoreBookings(),
+        ]);
+        const confirmed = books.filter((b) => b.status === "confirmed").length;
+        const checked_in = books.filter((b) => b.status === "checked_in").length;
+        const revenue = books
+          .filter((b) => b.status !== "cancelled")
+          .reduce((sum, b) => sum + (b.total_price || 0), 0);
+
+        return {
+          data: {
+            providers: provs.length,
+            pools: pools.length,
+            bookings: books.length,
+            confirmed,
+            checked_in,
+            revenue,
+          },
+        };
+      }
+
+      return axiosInstance.get(url, config);
+    } catch (err) {
+      if (err.response) throw err;
+      return axiosInstance.get(url, config);
+    }
+  },
+
+  async post(url, payload, config = {}) {
+    try {
+      // Admin login (passcode: renang2026)
+      if (url === "/admin/login") {
+        if (payload.passcode === "renang2026") {
+          return { data: { token: "renang2026" } };
+        }
+        throw { response: { status: 401, data: { detail: "Passcode salah" } } };
+      }
+
+      if (url === "/providers") {
+        const data = await addFirestoreProvider(payload);
+        return { data };
+      }
+
+      if (url === "/pools") {
+        const data = await addFirestorePool(payload);
+        return { data };
+      }
+
+      if (url === "/bookings") {
+        const data = await createFirestoreBooking(payload);
+        return { data };
+      }
+
+      if (url === "/reviews") {
+        const data = await addFirestoreReview(payload);
+        return { data };
+      }
+
+      return axiosInstance.post(url, payload, config);
+    } catch (err) {
+      if (err.response) throw err;
+      return axiosInstance.post(url, payload, config);
+    }
+  },
+
+  async put(url, payload, config = {}) {
+    try {
+      if (url.startsWith("/bookings/") && url.endsWith("/status")) {
+        const bid = url.split("/")[2];
+        await updateFirestoreBookingStatus(bid, payload.status);
+        return { data: { ok: true, status: payload.status } };
+      }
+      if (url.startsWith("/providers/")) {
+        const pid = url.replace("/providers/", "");
+        const data = await updateFirestoreProvider(pid, payload);
+        return { data };
+      }
+      if (url.startsWith("/pools/")) {
+        const pid = url.replace("/pools/", "");
+        const data = await updateFirestorePool(pid, payload);
+        return { data };
+      }
+      return axiosInstance.put(url, payload, config);
+    } catch (err) {
+      if (err.response) throw err;
+      return axiosInstance.put(url, payload, config);
+    }
+  },
+
+  async delete(url, config = {}) {
+    try {
+      if (url.startsWith("/providers/")) {
+        const pid = url.replace("/providers/", "");
+        await deleteFirestoreProvider(pid);
+        return { data: { ok: true } };
+      }
+      if (url.startsWith("/pools/")) {
+        const pid = url.replace("/pools/", "");
+        await deleteFirestorePool(pid);
+        return { data: { ok: true } };
+      }
+      if (url.startsWith("/reviews/")) {
+        const rid = url.replace("/reviews/", "");
+        await deleteFirestoreReview(rid);
+        return { data: { ok: true } };
+      }
+      return axiosInstance.delete(url, config);
+    } catch (err) {
+      if (err.response) throw err;
+      return axiosInstance.delete(url, config);
+    }
+  },
+};
+
+export const ADMIN_TOKEN_KEY = "swimhub_admin_token";
+
+export function getAdminToken() {
+  return localStorage.getItem(ADMIN_TOKEN_KEY);
+}
+
+export function setAdminToken(token) {
+  if (token) localStorage.setItem(ADMIN_TOKEN_KEY, token);
+  else localStorage.removeItem(ADMIN_TOKEN_KEY);
+}
+
+export function adminHeaders() {
+  return { "X-Admin-Token": getAdminToken() || "" };
+}
+
+export const PROVIDER_TYPES = [
+  { value: "sekolah", label: "Sekolah Renang" },
+  { value: "club", label: "Klub Renang" },
+  { value: "coach", label: "Coach Privat" },
+  { value: "terapi", label: "Terapi Air" },
+];
+
+export function typeLabel(v) {
+  const f = PROVIDER_TYPES.find((t) => t.value === v);
+  return f ? f.label : v;
+}
+
+export function formatRupiah(n) {
+  return "Rp " + Number(n || 0).toLocaleString("id-ID");
+}
+
+export function directionsUrl({ lat, lng, address, name } = {}) {
+  if (lat && lng) return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  const q = encodeURIComponent(address || name || "");
+  return `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+}
+
+export function normalizePhoneID(phone) {
+  let p = String(phone || "").replace(/[^0-9]/g, "");
+  if (p.startsWith("0")) p = "62" + p.slice(1);
+  else if (p.startsWith("8")) p = "62" + p;
+  return p;
+}
+
+export function waLink(phone, message) {
+  const p = normalizePhoneID(phone);
+  return `https://wa.me/${p}?text=${encodeURIComponent(message)}`;
+}

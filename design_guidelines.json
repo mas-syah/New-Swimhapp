@@ -1,0 +1,124 @@
+{
+  "theme": "Aqua Brutalism / Organic Modern",
+  "description": "A sophisticated, high-contrast aquatic theme combining deep ocean navy, crisp white, and vibrant coral orange. It avoids cliché 'pool blue' templates by using generous negative space, crisp 1px borders, and architectural grid layouts.",
+  "typography": {
+    "headings": {
+      "family": "Outfit",
+      "weights": ["light", "semibold", "bold", "black"],
+      "usage": "Use tight tracking (tracking-tight) for large headings. Never use Inter for headings."
+    },
+    "body": {
+      "family": "Plus Jakarta Sans",
+      "weights": ["regular", "medium"],
+      "usage": "Use loose leading (leading-relaxed) for readable directory descriptions."
+    },
+    "hierarchy": {
+      "h1": "text-5xl md:text-6xl tracking-tighter font-black text-[#0B192C]",
+      "h2": "text-3xl md:text-4xl tracking-tight font-bold text-[#0B192C]",
+      "h3": "text-xl md:text-2xl font-semibold text-[#0B192C]",
+      "body": "text-base text-[#4A5568]",
+      "labels": "text-xs uppercase tracking-[0.2em] font-bold text-[#006BFF]"
+    }
+  },
+  "colors": {
+    "background": {
+      "primary": "#FFFFFF",
+      "secondary": "#F4F7F9",
+      "glass": "bg-white/70 backdrop-blur-xl"
+    },
+    "text": {
+      "primary": "#0A192F",
+      "secondary": "#4A5568",
+      "inverse": "#FFFFFF"
+    },
+    "brand": {
+      "primary": "#006BFF",
+      "primary_hover": "#0052CC",
+      "accent": "#FF5722",
+      "accent_hover": "#E64A19"
+    },
+    "ui": {
+      "border": "#E2E8F0",
+      "surface": "#FFFFFF"
+    }
+  },
+  "layouts": {
+    "spacing": "Generous spacing. Use p-8 or p-12 for card interiors. gap-8 or gap-12 for grid layouts.",
+    "grids": {
+      "directory": "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8",
+      "bento_details": "Grid system for provider/pool details. Use span-2 for hero images, span-1 for booking widget.",
+      "admin": "Dense high-contrast grid. grid-cols-1 md:grid-cols-4 gap-4."
+    },
+    "hero": "Asymmetrical layout. Large typography on left, overlapping image grid on right. Max overlay bg-black/40."
+  },
+  "components": {
+    "cards": "Flat background, 1px subtle border (border-slate-200), no default shadow. On hover: -translate-y-1, shadow-xl, border-blue-200 transition-all duration-300.",
+    "buttons": "Pill-shaped (rounded-full) or smooth rectangle (rounded-xl). Primary CTA uses Coral Orange (#FF5722) for high conversion. Secondary uses Cerulean Blue.",
+    "navigation": "Sticky header. Must use Crystal Glass effect: bg-white/70 backdrop-blur-xl border-b border-black/5. Never use a fully transparent header.",
+    "badges": "For pool features/roles. Soft background with solid text (e.g., bg-blue-50 text-blue-700 rounded-full px-3 py-1 text-xs)."
+  },
+  "visual_enhancers": {
+    "glassmorphism": "Use heavily for sticky booking widgets on detail pages and the main navigation.",
+    "borders": "Expose the skeleton. Use border-r border-b for list items to create a technical/structured directory feel.",
+    "motion": "Hover lifts on cards. Staggered fade-up entrances for directory listings using framer-motion."
+  },
+  "image_urls": [
+    {
+      "url": "https://images.unsplash.com/photo-1530631673369-bc20fdb32288?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwzfHxzd2ltbWVyJTIwanVtcGluZyUyMHBvb2wlMjBhY3Rpb258ZW58MHx8fHwxNzg2NjM0OTk2fDA&ixlib=rb-4.1.0&q=85",
+      "category": "Hero Background",
+      "description": "Person diving, splashing water - perfect for landing page hero."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1558658862-77693bcc4e97?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBzd2ltbWluZyUyMHBvb2wlMjBmYWNpbGl0eXxlbnwwfHx8fDE3ODY2MzQ5OTd8MA&ixlib=rb-4.1.0&q=85",
+      "category": "Pool Directory Listing",
+      "description": "Clean indoor swimming pool for pool provider listings."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1693852657003-bdcf9f784be4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjBzd2ltbWluZyUyMHBvb2wlMjBmYWNpbGl0eXxlbnwwfHx8fDE3ODY2MzQ5OTd8MA&ixlib=rb-4.1.0&q=85",
+      "category": "Pool Detail Page Hero",
+      "description": "Swimming pool with metal railing."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1560090995-01632a28895b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwyfHxzd2ltbWluZyUyMGNvYWNoJTIwdHJhaW5pbmclMjB3YXRlcnxlbnwwfHx8fDE3ODY2MzQ5OTZ8MA&ixlib=rb-4.1.0&q=85",
+      "category": "Swim School / Club Listing",
+      "description": "People in swimming pool lanes, good for schools."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1530549387789-4c1017266635?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwxfHxzd2ltbWluZyUyMGNvYWNoJTIwdHJhaW5pbmclMjB3YXRlcnxlbnwwfHx8fDE3ODY2MzQ5OTZ8MA&ixlib=rb-4.1.0&q=85",
+      "category": "Coach Profile",
+      "description": "Man doing butterfly stroke, representing a professional coach."
+    }
+  ],
+  "accessibility": {
+    "contrast": "Ensure all text on brand colors or images meets minimum 4.5:1 ratio. Add text-shadow if overlay text is placed on images.",
+    "focus": "focus:outline-none focus:ring-2 focus:ring-[#FF5722] focus:ring-offset-2",
+    "motion_preference": "Respect prefers-reduced-motion for framer-motion animations."
+  },
+  "libraries": {
+    "icons": "lucide-react",
+    "animations": "framer-motion",
+    "toast": "sonner",
+    "components": "shadcn/ui"
+  },
+  "instructions_to_main_agent": [
+    "Use JS instead of TSX for files.",
+    "Implement a robust 'Bento Grid' for the Provider and Pool Details page. Use sticky positioning for the Booking/Ticketing widget on the right side.",
+    "For the Ticket Booking Flow: No payment gateway required. Use Shadcn Calendar for date selection, custom Select for time slots, and an interactive counter for ticket quantity. Output a 'Booking Confirmation Code' in a success Dialog/Modal.",
+    "For the Admin Panel: Use high-density grids. The admin sidebar should have a dark theme (#0A192F) while the content area remains light (#F4F7F9) for high contrast and focus.",
+    "Use 'Plus Jakarta Sans' for the entire app body and 'Outfit' for all Headings. Import these via Google Fonts in index.html or global css.",
+    "Never use generic centered text for large blocks. Align text to the left for readability.",
+    "All interactive elements must include data-testid attributes (e.g., data-testid='book-ticket-btn').",
+    "Add transition: transform 0.2s ease, opacity 0.2s ease for interactions. Avoid 'transition: all'."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Create depth through layered design elements with z-index hierarchy and glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition (transition: all). Always add transitions for specific properties.",
+    "You MUST NOT center align the app container (.App { text-align: center; }). This disrupts natural reading flow.",
+    "Always use modern button styles (pill-shaped or sharp) with interaction animations & color relevant to the app style.",
+    "NEVER use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons. Use the specified icon library.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Use sonner for toast notifications."
+  ]
+}
