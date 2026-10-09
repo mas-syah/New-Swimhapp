@@ -116,8 +116,9 @@ export function PoolDetail() {
   };
 
   const copyCode = () => {
-    if (confirmedBooking?.ticket_code) {
-      navigator.clipboard.writeText(confirmedBooking.ticket_code);
+    const code = confirmedBooking?.code || confirmedBooking?.ticket_code;
+    if (code) {
+      navigator.clipboard.writeText(code);
       setCopiedCode(true);
       toast.success("Kode tiket disalin!");
       setTimeout(() => setCopiedCode(false), 2000);
@@ -146,7 +147,7 @@ export function PoolDetail() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full px-4 py-4 space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center justify-between">
         <Link
@@ -158,10 +159,10 @@ export function PoolDetail() {
         </Link>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Hero & Info */}
-        <div className="lg:col-span-8 space-y-8">
+      {/* Main Container */}
+      <div className="flex flex-col gap-6">
+        {/* Info & Details */}
+        <div className="space-y-6">
           <div className="rounded-xl overflow-hidden bg-white border border-slate-200/90 shadow-xs">
             {/* Main Image with Scrim */}
             <div className="relative aspect-[16/9] bg-slate-900 overflow-hidden">
@@ -313,8 +314,8 @@ export function PoolDetail() {
           </div>
         </div>
 
-        {/* Right Column: Sticky Booking Widget */}
-        <div className="lg:col-span-4 sticky top-20">
+        {/* Booking Widget */}
+        <div id="booking-section" className="w-full">
           <div
             className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-3.5"
             data-testid="pool-booking-widget"
@@ -498,8 +499,11 @@ export function PoolDetail() {
                 <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                   Kode E-Tiket Anda
                 </span>
-                <div className="font-mono text-2xl font-bold tracking-widest text-[#0B1320]">
-                  {confirmedBooking.ticket_code}
+                <div
+                  className="font-mono text-2xl font-bold tracking-widest text-[#0B1320]"
+                  data-testid="ticket-code-value"
+                >
+                  {confirmedBooking.code || confirmedBooking.ticket_code}
                 </div>
                 <Button
                   variant="outline"
@@ -536,7 +540,7 @@ export function PoolDetail() {
               </div>
 
               <div className="pt-2">
-                <Link to={`/check-ticket?code=${confirmedBooking.ticket_code}`}>
+                <Link to={`/check-ticket?code=${confirmedBooking.code || confirmedBooking.ticket_code}`}>
                   <Button variant="navy" className="w-full h-9 rounded-md text-xs font-semibold">
                     Cek Status Tiket Saya
                   </Button>
@@ -546,6 +550,28 @@ export function PoolDetail() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Mobile Sticky Booking Bar */}
+      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] flex items-center justify-between">
+        <div>
+          <span className="text-[10px] text-slate-500 font-medium block">Mulai dari</span>
+          <span className="font-['Outfit'] font-bold text-sm text-[#0B1320] tabular-nums">
+            {formatRupiah(totalPrice || 0)}
+          </span>
+        </div>
+        <Button
+          type="button"
+          onClick={() => {
+            const el = document.getElementById("booking-section");
+            if (el) el.scrollIntoView({ behavior: "smooth" });
+          }}
+          variant="navy"
+          className="h-9 px-4 text-xs font-semibold rounded-lg shadow-xs"
+          data-testid="mobile-sticky-book-btn"
+        >
+          Pesan Tiket Sekarang
+        </Button>
+      </div>
     </div>
   );
 }

@@ -381,85 +381,83 @@ export function Admin() {
   }
 
   return (
-    <div className="min-h-[85vh] flex flex-col md:flex-row">
-      {/* Dark Sidebar */}
-      <aside className="w-full md:w-64 bg-[#0A192F] text-white p-6 flex flex-col justify-between shrink-0">
-        <div className="space-y-6">
+    <div className="flex-1 flex flex-col bg-[#F4F7F9]">
+      {/* Dark Mobile Admin Header & Tabs */}
+      <aside className="w-full bg-[#0A192F] text-white p-4 shrink-0 border-b border-slate-800">
+        <div className="flex items-center justify-between mb-3">
           <div>
             <span className="text-[10px] uppercase font-bold tracking-widest text-[#FF5722]">
               Pusat Kontrol
             </span>
-            <h2 className="font-['Outfit'] font-black text-xl text-white">SwimHub Admin</h2>
+            <h2 className="font-['Outfit'] font-black text-lg text-white">SwimHub Admin</h2>
           </div>
 
-          <nav className="space-y-1.5 text-xs font-semibold">
-            <button
-              onClick={() => setActiveTab("overview")}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === "overview" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Ringkasan Statistik</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("providers")}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === "providers" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              <span>Kelola Pelatih/Les ({providers.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("pools")}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === "pools" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <Waves className="w-4 h-4" />
-              <span>Kelola Kolam Renang ({pools.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("bookings")}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === "bookings" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <Ticket className="w-4 h-4" />
-              <span>Pemesanan Tiket ({bookings.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("reviews")}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === "reviews" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
-              }`}
-            >
-              <Star className="w-4 h-4" />
-              <span>Moderasi Ulasan ({reviews.length})</span>
-            </button>
-          </nav>
-        </div>
-
-        <div className="pt-6 border-t border-slate-800">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleLogout}
-            className="w-full text-slate-400 hover:text-white hover:bg-white/5 justify-start gap-2 text-xs"
+            className="text-slate-400 hover:text-white hover:bg-white/5 gap-1.5 text-xs h-7 px-2"
           >
-            <LogOut className="w-4 h-4 text-red-400" />
-            Keluar (Logout)
+            <LogOut className="w-3.5 h-3.5 text-red-400" />
+            <span>Keluar</span>
           </Button>
         </div>
+
+        <nav className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs font-semibold scrollbar-none">
+          <button
+            onClick={() => setActiveTab("overview")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition-all shrink-0 ${
+              activeTab === "overview" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            <span>Statistik</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("providers")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition-all shrink-0 ${
+              activeTab === "providers" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Pelatih ({providers.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("pools")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition-all shrink-0 ${
+              activeTab === "pools" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <Waves className="w-3.5 h-3.5" />
+            <span>Kolam ({pools.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("bookings")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition-all shrink-0 ${
+              activeTab === "bookings" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <Ticket className="w-3.5 h-3.5" />
+            <span>Tiket ({bookings.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("reviews")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition-all shrink-0 ${
+              activeTab === "reviews" ? "bg-[#006BFF] text-white font-bold" : "text-slate-400 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            <Star className="w-3.5 h-3.5" />
+            <span>Ulasan ({reviews.length})</span>
+          </button>
+        </nav>
       </aside>
 
       {/* Light Content Area */}
-      <main className="flex-1 bg-[#F4F7F9] p-6 sm:p-10 space-y-8 overflow-y-auto">
+      <main className="flex-1 p-4 space-y-6">
         {/* Tab 1: Overview */}
         {activeTab === "overview" && stats && (
           <div className="space-y-8 animate-in fade-in">
@@ -539,7 +537,7 @@ export function Admin() {
                   <tbody className="divide-y divide-slate-100">
                     {bookings.slice(0, 5).map((b) => (
                       <tr key={b.id} className="hover:bg-slate-50/80">
-                        <td className="p-3 font-mono font-bold text-[#006BFF]">{b.code}</td>
+                        <td className="p-3 font-mono font-bold text-[#006BFF]">{b.code || b.ticket_code}</td>
                         <td className="p-3 font-semibold text-slate-800">{b.pool_name}</td>
                         <td className="p-3">{b.customer_name}</td>
                         <td className="p-3">{b.date}</td>
@@ -788,7 +786,7 @@ export function Admin() {
                   <tbody className="divide-y divide-slate-100">
                     {bookings.map((b) => (
                       <tr key={b.id} className="hover:bg-slate-50/80">
-                        <td className="p-4 font-mono font-bold text-sm text-[#006BFF]">{b.code}</td>
+                        <td className="p-4 font-mono font-bold text-sm text-[#006BFF]">{b.code || b.ticket_code}</td>
                         <td className="p-4">
                           <div className="font-bold text-slate-800">{b.pool_name}</div>
                           <div className="text-[11px] text-slate-400">{b.time_slot}</div>

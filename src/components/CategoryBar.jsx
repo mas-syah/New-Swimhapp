@@ -36,20 +36,11 @@ export function CategoryBar({ activeCategory = "all", onSelectCategory }) {
 
   return (
     <div className="relative border-b border-slate-200/70 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative flex items-center">
-        {/* Left Scroll Button */}
-        <button
-          onClick={() => scroll("left")}
-          className="hidden md:flex absolute left-2 z-10 w-7 h-7 rounded-lg border border-slate-200 bg-white shadow-xs items-center justify-center text-slate-700 hover:bg-slate-50 transition-colors"
-          aria-label="Scroll left"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
+      <div className="w-full relative flex items-center">
         {/* Scrollable Container */}
         <div
           ref={scrollRef}
-          className="flex items-center gap-2 overflow-x-auto py-3 no-scrollbar scroll-smooth px-2 sm:px-6 scrollbar-none"
+          className="flex items-center gap-2 overflow-x-auto py-3 no-scrollbar scroll-smooth px-4 scrollbar-none"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {SWIM_CATEGORIES.map((cat) => {
@@ -73,15 +64,6 @@ export function CategoryBar({ activeCategory = "all", onSelectCategory }) {
             );
           })}
         </div>
-
-        {/* Right Scroll Button */}
-        <button
-          onClick={() => scroll("right")}
-          className="hidden md:flex absolute right-2 z-10 w-7 h-7 rounded-lg border border-slate-200 bg-white shadow-xs items-center justify-center text-slate-700 hover:bg-slate-50 transition-colors"
-          aria-label="Scroll right"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
       </div>
     </div>
   );

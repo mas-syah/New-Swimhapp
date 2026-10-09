@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Star, MessageCircle, Waves, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { formatRupiah, typeLabel, waLink } from "@/lib/apiClient";
+import { formatRupiah, waLink, typeLabel } from "@/lib/apiClient";
 
 export function ProviderCard({ provider }) {
   const [imageError, setImageError] = useState(false);
@@ -59,19 +59,10 @@ export function ProviderCard({ provider }) {
             )}
           </div>
 
-          {/* Content */}
-          <div className="p-5 space-y-2.5">
-            {/* Unboxed Metadata (Zero-pill discipline) */}
-            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+          {/* Content: Hanya menampilkan kota dan judul */}
+          <div className="p-5 space-y-1.5">
+            <div className="text-xs text-slate-500 font-medium">
               <span>{provider.city}</span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <span>{typeLabel(provider.type)}</span>
-              {provider.verified && (
-                <>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="text-emerald-700 font-medium">Terverifikasi</span>
-                </>
-              )}
             </div>
 
             <Link to={`/providers/${provider.id}`}>
@@ -79,19 +70,6 @@ export function ProviderCard({ provider }) {
                 {provider.name}
               </h3>
             </Link>
-
-            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-              {provider.description}
-            </p>
-
-            {/* Clean specialties list without heavy pills */}
-            {provider.specialties && provider.specialties.length > 0 && (
-              <div className="text-xs text-slate-500 pt-0.5">
-                <span className="text-slate-400">Fokus: </span>
-                {provider.specialties.slice(0, 3).join(", ")}
-                {provider.specialties.length > 3 && ` +${provider.specialties.length - 3}`}
-              </div>
-            )}
           </div>
         </div>
 

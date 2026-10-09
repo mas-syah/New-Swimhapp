@@ -53,9 +53,9 @@ export function Pools() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100 pb-4 sm:pb-5">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             Fasilitas Kolam Renang & Tiket Online
@@ -66,31 +66,43 @@ export function Pools() {
         </div>
 
         {/* Filter Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* City selector */}
-          <select
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="h-9 px-3 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none hover:border-slate-400 transition-colors"
-            data-testid="pools-city-select"
-          >
-            <option value="all">Semua Kota</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2">
+            {/* City selector */}
+            <select
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="h-10 sm:h-9 px-3 rounded-xl sm:rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none hover:border-slate-400 transition-colors flex-1 sm:flex-initial"
+              data-testid="pools-city-select"
+            >
+              <option value="all">Semua Kota</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+
+            {(city !== "all" || query.trim() !== "") && (
+              <button
+                onClick={resetFilters}
+                className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline px-2 shrink-0 sm:hidden"
+                data-testid="pools-reset-filter-mobile"
+              >
+                Reset
+              </button>
+            )}
+          </div>
 
           {/* Search Input Pill */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Cari kolam atau fasilitas..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-9 pl-8 pr-3 rounded-full border border-slate-200 text-xs text-slate-700 focus:outline-none hover:border-slate-400 focus:border-slate-800 transition-colors w-48 sm:w-60"
+              className="h-10 sm:h-9 pl-8.5 pr-3 rounded-xl sm:rounded-full border border-slate-200 text-xs text-slate-700 focus:outline-none hover:border-slate-400 focus:border-slate-800 transition-colors w-full sm:w-60"
               data-testid="pools-search-input"
             />
           </div>
@@ -98,7 +110,7 @@ export function Pools() {
           {(city !== "all" || query.trim() !== "") && (
             <button
               onClick={resetFilters}
-              className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline px-2"
+              className="hidden sm:inline-block text-xs font-semibold text-slate-600 hover:text-slate-900 underline px-2"
               data-testid="pools-reset-filter"
             >
               Reset
@@ -130,7 +142,7 @@ export function Pools() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
+        <div className="grid grid-cols-1 gap-4">
           {pools.map((pool) => (
             <PoolCard key={pool.id} pool={pool} />
           ))}

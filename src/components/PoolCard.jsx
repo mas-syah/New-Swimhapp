@@ -63,23 +63,10 @@ export function PoolCard({ pool }) {
             )}
           </div>
 
-          {/* Content */}
-          <div className="p-5 space-y-2.5">
-            {/* Unboxed Metadata */}
-            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+          {/* Content: Hanya menampilkan kota dan judul */}
+          <div className="p-5 space-y-1.5">
+            <div className="text-xs text-slate-500 font-medium">
               <span>{pool.city}</span>
-              {pool.length && (
-                <>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span>{pool.length}</span>
-                </>
-              )}
-              {pool.depth && (
-                <>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span>{pool.depth}</span>
-                </>
-              )}
             </div>
 
             <Link to={`/pools/${pool.id}`}>
@@ -87,19 +74,6 @@ export function PoolCard({ pool }) {
                 {pool.name}
               </h3>
             </Link>
-
-            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-              {pool.description}
-            </p>
-
-            {/* Clean facilities line */}
-            {pool.facilities && pool.facilities.length > 0 && (
-              <div className="text-xs text-slate-500 pt-0.5">
-                <span className="text-slate-400">Fasilitas: </span>
-                {pool.facilities.slice(0, 3).join(", ")}
-                {pool.facilities.length > 3 && ` +${pool.facilities.length - 3}`}
-              </div>
-            )}
           </div>
         </div>
 

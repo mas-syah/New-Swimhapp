@@ -472,11 +472,19 @@ function genCode(prefix = "TKT") {
 export async function createFirestoreBooking(payload) {
   const path = "bookings";
   try {
-    const pool = await getFirestorePoolById(payload.pool_id);
-    if (!pool) throw new Error("Kolam tidak ditemukan");
+    let pool = null;
+    try {
+      pool = await getFirestorePoolById(payload.pool_id);
+    } catch (e) {
+      console.warn("Could not fetch pool from firestore:", e);
+    }
+    if (!pool) {
+      pool = initialPools.find((p) => p.id === payload.pool_id);
+    }
+    const poolName = pool?.name || payload.pool_name || "Kolam Renang";
 
     let unitPrice = 0;
-    for (const tt of pool.ticket_types || []) {
+    for (const tt of pool?.ticket_types || []) {
       if (tt.name === payload.ticket_type) {
         unitPrice = tt.price;
         break;
@@ -489,8 +497,9 @@ export async function createFirestoreBooking(payload) {
     const booking = {
       id,
       code,
+      ticket_code: code,
       pool_id: payload.pool_id,
-      pool_name: pool.name,
+      pool_name: poolName,
       customer_name: payload.customer_name,
       customer_phone: payload.customer_phone,
       date: payload.date,
@@ -503,7 +512,21 @@ export async function createFirestoreBooking(payload) {
       created_at: new Date().toISOString(),
     };
 
-    await setDoc(doc(db, "bookings", id), booking);
+    // Save to local storage cache so it's immediately accessible even if offline
+    try {
+      const stored = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
+      stored.unshift(booking);
+      localStorage.setItem("swimhub_local_bookings", JSON.stringify(stored.slice(0, 50)));
+    } catch (e) {
+      console.warn("LocalStorage bookings error:", e);
+    }
+
+    try {
+      await setDoc(doc(db, "bookings", id), booking);
+    } catch (err) {
+      console.warn("Firestore save booking warning (using local fallback):", err);
+    }
+
     return booking;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, path);
@@ -512,28 +535,67 @@ export async function createFirestoreBooking(payload) {
 
 export async function getFirestoreBookingByCode(code) {
   const path = "bookings";
+  const codeUpper = (code || "").trim().toUpperCase();
+  if (!codeUpper) return null;
+
   try {
-    const codeUpper = code.trim().toUpperCase();
     const q = query(collection(db, "bookings"), where("code", "==", codeUpper));
     const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const docData = snap.docs[0];
-    return { id: docData.id, ...docData.data() };
+    if (!snap.empty) {
+      const docData = snap.docs[0];
+      const data = docData.data();
+      return { id: docData.id, ...data, ticket_code: data.code || data.ticket_code || codeUpper };
+    }
   } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, path);
+    console.warn("Firestore get booking error, checking local fallback:", err);
   }
+
+  // Fallback to local storage if Firestore is unreachable or offline
+  try {
+    const stored = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
+    const found = stored.find(
+      (b) =>
+        (b.code && b.code.toUpperCase() === codeUpper) ||
+        (b.ticket_code && b.ticket_code.toUpperCase() === codeUpper)
+    );
+    if (found) {
+      return { ...found, ticket_code: found.code || found.ticket_code || codeUpper };
+    }
+  } catch (e) {
+    console.warn("Error reading local bookings:", e);
+  }
+
+  return null;
 }
 
 export async function getFirestoreBookings() {
   const path = "bookings";
+  let list = [];
   try {
     const snap = await getDocs(collection(db, "bookings"));
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    return list;
+    list = snap.docs.map((d) => {
+      const data = d.data();
+      return { id: d.id, ...data, ticket_code: data.code || data.ticket_code };
+    });
   } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, path);
+    console.warn("Firestore list bookings error, checking local fallback:", err);
   }
+
+  // Merge with local storage bookings to ensure no booking is missed
+  try {
+    const stored = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
+    const existingIds = new Set(list.map((b) => b.id));
+    for (const b of stored) {
+      if (!existingIds.has(b.id)) {
+        list.push({ ...b, ticket_code: b.code || b.ticket_code });
+      }
+    }
+  } catch (e) {
+    console.warn("Local storage bookings merge error:", e);
+  }
+
+  list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return list;
 }
 
 export async function updateFirestoreBookingStatus(bid, status) {

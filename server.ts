@@ -80,6 +80,7 @@ interface Pool {
 interface Booking {
   id: string;
   code: string;
+  ticket_code: string;
   pool_id: string;
   pool_name: string;
   customer_name: string;
@@ -582,9 +583,11 @@ async function startServer() {
     const qty = Number(payload.quantity) || 1;
     if (qty < 1) return res.status(400).json({ detail: "Jumlah tiket minimal 1" });
 
+    const code = genCode();
     const obj: Booking = {
       id: crypto.randomUUID(),
-      code: genCode(),
+      code,
+      ticket_code: code,
       pool_id: payload.pool_id,
       pool_name: pool.name,
       customer_name: payload.customer_name,
@@ -604,9 +607,11 @@ async function startServer() {
 
   apiRouter.get("/bookings/:code", (req, res) => {
     const codeUpper = req.params.code.toUpperCase();
-    const doc = bookings.find((b) => b.code.toUpperCase() === codeUpper);
+    const doc = bookings.find(
+      (b) => b.code.toUpperCase() === codeUpper || (b.ticket_code && b.ticket_code.toUpperCase() === codeUpper)
+    );
     if (!doc) return res.status(404).json({ detail: "Tiket tidak ditemukan" });
-    res.json(doc);
+    res.json({ ...doc, ticket_code: doc.code || doc.ticket_code });
   });
 
   apiRouter.get("/bookings", requireAdmin, (req, res) => {
@@ -720,6 +725,16 @@ async function startServer() {
   // Mount API router
   app.use("/api", apiRouter);
 
+  // Global error handler
+  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error("Server unhandled error:", err);
+    res.status(500).json({ detail: "Terjadi kesalahan pada server" });
+  });
+
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`SwimHub server running on http://0.0.0.0:${PORT} (PID: ${process.pid})`);
+  });
+
   // Vite middleware in dev, static files in production
   const distPath = path.join(process.cwd(), "dist");
   const indexPath = path.join(distPath, "index.html");
@@ -764,16 +779,6 @@ async function startServer() {
       }
     }
   }
-
-  // Global error handler
-  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error("Server unhandled error:", err);
-    res.status(500).json({ detail: "Terjadi kesalahan pada server" });
-  });
-
-  const server = app.listen(PORT, "0.0.0.0", () => {
-    console.log(`SwimHub server running on http://0.0.0.0:${PORT} (PID: ${process.pid})`);
-  });
 
   process.on("SIGTERM", () => {
     console.log("SIGTERM received, closing server...");

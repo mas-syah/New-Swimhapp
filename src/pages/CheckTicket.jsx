@@ -59,16 +59,16 @@ export function CheckTicket() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+    <div className="w-full px-4 py-6 space-y-6">
       {/* Header */}
-      <div className="text-center space-y-2">
-        <div className="w-10 h-10 rounded-lg bg-slate-100 text-[#0B1320] flex items-center justify-center mx-auto mb-2">
-          <Ticket className="w-5 h-5 text-slate-700" />
+      <div className="text-center space-y-1.5">
+        <div className="w-9 h-9 rounded-lg bg-slate-100 text-[#0B1320] flex items-center justify-center mx-auto mb-1.5">
+          <Ticket className="w-4.5 h-4.5 text-slate-700" />
         </div>
-        <h1 className="font-['Outfit'] text-2xl sm:text-3xl font-bold text-[#0B1320]">
+        <h1 className="font-['Outfit'] text-xl font-bold text-[#0B1320]">
           Cek & Verifikasi E-Tiket
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
+        <p className="text-xs text-slate-500 max-w-xs mx-auto">
           Masukkan kode pemesanan tiket Anda untuk mengecek status validitas dan rincian kunjungan.
         </p>
       </div>
@@ -76,7 +76,7 @@ export function CheckTicket() {
       {/* Code Input Form */}
       <form
         onSubmit={handleSearch}
-        className="p-2 sm:p-2.5 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col sm:flex-row gap-2"
+        className="p-2 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col gap-2"
         data-testid="check-ticket-form"
       >
         <div className="flex-1 relative">
@@ -142,7 +142,7 @@ export function CheckTicket() {
                 Kode Booking
               </span>
               <div className="font-mono text-2xl font-bold tracking-wider text-[#0B1320] mt-0.5">
-                {booking.code}
+                {booking.code || booking.ticket_code}
               </div>
             </div>
 

@@ -417,7 +417,7 @@ export function MapPage() {
 
           {/* FLOATING LEFT DRAWER / LOCATIONS LIST */}
           {drawerOpen && (
-            <div className="fixed inset-x-3 bottom-4 top-24 z-[600] md:absolute md:top-20 md:left-4 md:inset-x-auto md:bottom-auto md:w-96 md:max-h-[calc(100vh-110px)] bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-4 transition-all">
+            <div className="fixed inset-x-3 bottom-16 top-24 z-[600] md:absolute md:top-20 md:left-4 md:inset-x-auto md:bottom-auto md:w-96 md:max-h-[calc(100vh-110px)] bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-4 transition-all">
               {/* Drawer Header */}
               <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-white/50">
                 <div>
@@ -536,7 +536,7 @@ export function MapPage() {
 
           {/* FLOATING SELECTED FACILITY DETAIL CARD */}
           {selectedItem && (
-            <div className="fixed bottom-3 left-3 right-3 sm:bottom-6 sm:right-6 sm:left-auto sm:w-96 z-[500] bg-white/98 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl p-3.5 sm:p-4 animate-in fade-in slide-in-from-bottom-4 transition-all">
+            <div className="fixed bottom-16 left-3 right-3 sm:bottom-6 sm:right-6 sm:left-auto sm:w-96 z-[500] bg-white/98 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl p-3.5 sm:p-4 animate-in fade-in slide-in-from-bottom-4 transition-all">
               <button
                 onClick={() => setSelectedItem(null)}
                 className="absolute top-3 right-3 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 z-10"
@@ -634,22 +634,10 @@ export function MapPage() {
               <Navigation className="w-3.5 h-3.5 text-sky-600" />
               <span className="hidden sm:inline">Pusatkan Peta</span>
             </button>
-
-            {/* Floating Legend */}
-            <div className="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200/90 shadow-lg flex items-center gap-3.5 text-xs font-medium text-slate-700">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-200" />
-                <span className="text-[11px]">Kolam ({filteredPools.length})</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-sky-200" />
-                <span className="text-[11px]">Pelatih ({filteredProviders.length})</span>
-              </div>
-            </div>
           </div>
           {/* MOBILE QUICK FLOATING DRAWER TRIGGER PILL */}
           {!drawerOpen && !selectedItem && (
-            <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[450] md:hidden pointer-events-auto">
+            <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[450] md:hidden pointer-events-auto">
               <button
                 onClick={() => setDrawerOpen(true)}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0B1320] text-white text-xs font-semibold shadow-2xl border border-slate-700/60 active:scale-95 transition-transform"

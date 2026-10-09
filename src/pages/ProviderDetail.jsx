@@ -70,7 +70,7 @@ export function ProviderDetail() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full px-4 py-4 space-y-6">
       {/* Breadcrumb & Navigation */}
       <div className="flex items-center justify-between">
         <Link
@@ -92,9 +92,9 @@ export function ProviderDetail() {
       </div>
 
       {/* Main Details Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Hero Image & Details (Span 8) */}
-        <div className="lg:col-span-8 space-y-8">
+      <div className="flex flex-col gap-6">
+        {/* Hero Image & Details */}
+        <div className="space-y-6">
           <div className="rounded-xl overflow-hidden bg-white border border-slate-200/90 shadow-xs">
             {/* Clean Hero Image with Measured Contrast Scrim */}
             <div
@@ -202,8 +202,8 @@ export function ProviderDetail() {
           </div>
         </div>
 
-        {/* Right Column: Sticky Contact Card */}
-        <div className="lg:col-span-4 sticky top-20 space-y-4">
+        {/* Contact Card */}
+        <div className="w-full space-y-4">
           <div className="bg-white rounded-xl p-6 border border-slate-200/90 shadow-xs space-y-5">
             <div>
               <span className="text-[11px] uppercase font-semibold text-slate-400 tracking-wider">
@@ -322,6 +322,35 @@ export function ProviderDetail() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Mobile Sticky Contact Bar */}
+      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] flex items-center justify-between">
+        <div>
+          <span className="text-[10px] text-slate-500 font-medium block">Biaya Layanan</span>
+          <div className="flex items-baseline gap-1">
+            <span className="font-['Outfit'] font-bold text-sm text-[#0B1320] tabular-nums">
+              {formatRupiah(provider.price_from)}
+            </span>
+            <span className="text-[10px] text-slate-500">/{provider.price_unit || "sesi"}</span>
+          </div>
+        </div>
+        {provider.whatsapp && (
+          <a
+            href={waLink(
+              provider.whatsapp,
+              `Halo ${provider.name}, saya melihat profil Anda di SwimHub dan ingin bertanya tentang jadwal & biaya les renang.`
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="mobile-sticky-wa-btn"
+          >
+            <Button className="h-9 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-medium gap-1.5 text-xs shadow-xs">
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Chat WhatsApp</span>
+            </Button>
+          </a>
+        )}
+      </div>
     </div>
   );
 }

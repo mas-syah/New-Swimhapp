@@ -1,6 +1,8 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { MobileFrame } from "@/components/MobileFrame";
 import { Navbar } from "@/components/Navbar";
+import { BottomNav } from "@/components/BottomNav";
 import { Footer } from "@/components/Footer";
 import { Toaster } from "@/components/ui/sonner";
 import { Home } from "@/pages/Home";
@@ -17,9 +19,9 @@ function AppLayout() {
   const isMapPage = location.pathname === "/map";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0A192F] font-['Plus_Jakarta_Sans']">
+    <MobileFrame>
       <Navbar />
-      <main className="flex-1">
+      <main className="flex-1 flex flex-col">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/providers" element={<Providers />} />
@@ -33,8 +35,9 @@ function AppLayout() {
         </Routes>
       </main>
       {!isMapPage && <Footer />}
-      <Toaster position="top-right" richColors closeButton />
-    </div>
+      <BottomNav />
+      <Toaster position="top-center" richColors closeButton />
+    </MobileFrame>
   );
 }
 

@@ -15,6 +15,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Connection test document
+    match /test/{docId} {
+      allow read: if true;
+    }
+
     // Providers collection
     match /providers/{providerId} {
       allow read: if true;
