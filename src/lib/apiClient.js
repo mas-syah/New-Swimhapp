@@ -39,32 +39,41 @@ const axiosInstance = axios.create({ baseURL: API });
 export const api = {
   async get(url, config = {}) {
     try {
+      const [path, queryString] = url.split("?");
+      const params = { ...(config.params || {}) };
+      if (queryString) {
+        const searchParams = new URLSearchParams(queryString);
+        for (const [key, val] of searchParams.entries()) {
+          if (params[key] === undefined) params[key] = val;
+        }
+      }
+
       // Providers
-      if (url === "/providers") {
-        const data = await getFirestoreProviders(config.params);
+      if (path === "/providers") {
+        const data = await getFirestoreProviders(params);
         return { data };
       }
-      if (url.startsWith("/providers/")) {
-        const pid = url.replace("/providers/", "");
+      if (path.startsWith("/providers/")) {
+        const pid = path.replace("/providers/", "");
         const data = await getFirestoreProviderById(pid);
         if (!data) throw { response: { status: 404, data: { detail: "Penyedia tidak ditemukan" } } };
         return { data };
       }
 
       // Pools
-      if (url === "/pools") {
-        const data = await getFirestorePools(config.params);
+      if (path === "/pools") {
+        const data = await getFirestorePools(params);
         return { data };
       }
-      if (url.startsWith("/pools/")) {
-        const pid = url.replace("/pools/", "");
+      if (path.startsWith("/pools/")) {
+        const pid = path.replace("/pools/", "");
         const data = await getFirestorePoolById(pid);
         if (!data) throw { response: { status: 404, data: { detail: "Kolam tidak ditemukan" } } };
         return { data };
       }
 
       // Meta (cities)
-      if (url === "/meta") {
+      if (path === "/meta") {
         const [provs, pools] = await Promise.all([
           getFirestoreProviders(),
           getFirestorePools(),
@@ -74,28 +83,28 @@ export const api = {
       }
 
       // Single Booking by code
-      if (url.startsWith("/bookings/")) {
-        const code = url.replace("/bookings/", "");
+      if (path.startsWith("/bookings/")) {
+        const code = path.replace("/bookings/", "");
         const data = await getFirestoreBookingByCode(code);
         if (!data) throw { response: { status: 404, data: { detail: "Tiket tidak ditemukan" } } };
         return { data };
       }
 
       // All Bookings (Admin)
-      if (url === "/bookings") {
+      if (path === "/bookings") {
         const data = await getFirestoreBookings();
         return { data };
       }
 
       // Reviews
-      if (url === "/reviews") {
-        const { target_type, target_id } = config.params || {};
+      if (path === "/reviews") {
+        const { target_type, target_id } = params;
         const data = await getFirestoreReviews(target_type, target_id);
         return { data };
       }
 
       // Admin Reviews
-      if (url === "/admin/reviews") {
+      if (path === "/admin/reviews") {
         const [revs, provs, pools] = await Promise.all([
           getAllFirestoreReviews(),
           getFirestoreProviders(),
@@ -111,7 +120,7 @@ export const api = {
       }
 
       // Admin Stats
-      if (url === "/stats") {
+      if (path === "/stats") {
         const [provs, pools, books] = await Promise.all([
           getFirestoreProviders(),
           getFirestorePools(),

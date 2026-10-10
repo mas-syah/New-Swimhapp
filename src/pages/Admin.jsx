@@ -72,6 +72,8 @@ export function Admin() {
     verified: true,
     lat: -6.2,
     lng: 106.8,
+    instagram: "",
+    threads: "",
   });
 
   const [showPoolModal, setShowPoolModal] = useState(false);
@@ -85,6 +87,8 @@ export function Admin() {
     depth: "1.4m - 2m",
     open_hours: "06:00 - 21:00",
     phone: "0215678000",
+    instagram: "",
+    threads: "",
     facilities: "Kolam Olimpiade, Ruang Ganti, Loker",
     ticket_types: [
       { name: "Dewasa", price: 50000 },
@@ -171,6 +175,8 @@ export function Admin() {
           : providerForm.specialties,
         lat: Number(providerForm.lat) || -6.2,
         lng: Number(providerForm.lng) || 106.8,
+        instagram: providerForm.instagram?.trim() || "",
+        threads: providerForm.threads?.trim() || "",
       };
 
       await api.post("/providers", payload, { headers: adminHeaders() });
@@ -198,6 +204,8 @@ export function Admin() {
       ...p,
       verified: p.verified !== undefined ? Boolean(p.verified) : true,
       specialties: Array.isArray(p.specialties) ? p.specialties.join(", ") : p.specialties || "",
+      instagram: p.instagram || "",
+      threads: p.threads || "",
     });
     setShowEditProviderModal(true);
   };
@@ -214,6 +222,8 @@ export function Admin() {
           : editingProvider.specialties,
         lat: Number(editingProvider.lat) || -6.2,
         lng: Number(editingProvider.lng) || 106.8,
+        instagram: editingProvider.instagram?.trim() || "",
+        threads: editingProvider.threads?.trim() || "",
       };
 
       await api.put(`/providers/${editingProvider.id}`, payload, { headers: adminHeaders() });
@@ -247,6 +257,8 @@ export function Admin() {
         depth: poolForm.depth,
         open_hours: poolForm.open_hours,
         phone: poolForm.phone,
+        instagram: poolForm.instagram?.trim() || "",
+        threads: poolForm.threads?.trim() || "",
         facilities: typeof poolForm.facilities === "string"
           ? poolForm.facilities.split(",").map((s) => s.trim())
           : poolForm.facilities,
@@ -288,6 +300,8 @@ export function Admin() {
       ...p,
       ticket_types: loadedTicketTypes,
       facilities: Array.isArray(p.facilities) ? p.facilities.join(", ") : p.facilities || "",
+      instagram: p.instagram || "",
+      threads: p.threads || "",
     });
     setShowEditPoolModal(true);
   };
@@ -305,6 +319,8 @@ export function Admin() {
 
       const payload = {
         ...editingPool,
+        instagram: editingPool.instagram?.trim() || "",
+        threads: editingPool.threads?.trim() || "",
         facilities: typeof editingPool.facilities === "string"
           ? editingPool.facilities.split(",").map((s) => s.trim()).filter(Boolean)
           : editingPool.facilities,
@@ -1007,6 +1023,25 @@ export function Admin() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Instagram</label>
+                  <Input
+                    value={providerForm.instagram || ""}
+                    onChange={(e) => setProviderForm({ ...providerForm, instagram: e.target.value })}
+                    placeholder="@username"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Threads</label>
+                  <Input
+                    value={providerForm.threads || ""}
+                    onChange={(e) => setProviderForm({ ...providerForm, threads: e.target.value })}
+                    placeholder="@username"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">Deskripsi</label>
                 <Textarea
@@ -1175,6 +1210,25 @@ export function Admin() {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Instagram</label>
+                  <Input
+                    value={poolForm.instagram || ""}
+                    onChange={(e) => setPoolForm({ ...poolForm, instagram: e.target.value })}
+                    placeholder="@kolam_renang"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Threads</label>
+                  <Input
+                    value={poolForm.threads || ""}
+                    onChange={(e) => setPoolForm({ ...poolForm, threads: e.target.value })}
+                    placeholder="@kolam_renang"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">Deskripsi</label>
                 <Textarea
@@ -1295,6 +1349,25 @@ export function Admin() {
                     <Input
                       value={editingProvider.specialties || ""}
                       onChange={(e) => setEditingProvider({ ...editingProvider, specialties: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Instagram</label>
+                    <Input
+                      value={editingProvider.instagram || ""}
+                      onChange={(e) => setEditingProvider({ ...editingProvider, instagram: e.target.value })}
+                      placeholder="@username"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Threads</label>
+                    <Input
+                      value={editingProvider.threads || ""}
+                      onChange={(e) => setEditingProvider({ ...editingProvider, threads: e.target.value })}
+                      placeholder="@username"
                     />
                   </div>
                 </div>
@@ -1479,6 +1552,25 @@ export function Admin() {
                     value={editingPool.image || ""}
                     onChange={(e) => setEditingPool({ ...editingPool, image: e.target.value })}
                   />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Instagram</label>
+                    <Input
+                      value={editingPool.instagram || ""}
+                      onChange={(e) => setEditingPool({ ...editingPool, instagram: e.target.value })}
+                      placeholder="@kolam_renang"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Threads</label>
+                    <Input
+                      value={editingPool.threads || ""}
+                      onChange={(e) => setEditingPool({ ...editingPool, threads: e.target.value })}
+                      placeholder="@kolam_renang"
+                    />
+                  </div>
                 </div>
 
                 <div>

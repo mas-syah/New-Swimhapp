@@ -140,6 +140,8 @@ export function CsvImportModal({
           verified: item.verified ? "true" : "false",
           lat: item.lat || "",
           lng: item.lng || "",
+          instagram: item.instagram || "",
+          threads: item.threads || "",
           image: item.image || "",
         };
       } else {
@@ -160,6 +162,8 @@ export function CsvImportModal({
           facilities: Array.isArray(item.facilities) ? item.facilities.join(", ") : item.facilities || "",
           lat: item.lat || "",
           lng: item.lng || "",
+          instagram: item.instagram || "",
+          threads: item.threads || "",
           image: item.image || "",
         };
       }
@@ -248,6 +252,8 @@ export function CsvImportModal({
             verified: String(row.verified).toLowerCase() === "true" || row.verified === true,
             lat: Number(row.lat) || -6.2,
             lng: Number(row.lng) || 106.8,
+            instagram: row.instagram ? String(row.instagram).trim() : "",
+            threads: row.threads ? String(row.threads).trim() : "",
             image: row.image ? String(row.image).trim() : "https://images.unsplash.com/photo-1560090995-01632a28895b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200",
           };
 
@@ -283,6 +289,8 @@ export function CsvImportModal({
             time_slots: ["07:00 - 10:00", "10:00 - 13:00", "14:00 - 17:00", "18:00 - 21:00"],
             lat: Number(row.lat) || -6.21,
             lng: Number(row.lng) || 106.8,
+            instagram: row.instagram ? String(row.instagram).trim() : "",
+            threads: row.threads ? String(row.threads).trim() : "",
             image: row.image ? String(row.image).trim() : "https://images.unsplash.com/photo-1558658862-77693bcc4e97?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200",
           };
 

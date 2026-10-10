@@ -21,7 +21,9 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
   const fetchReviews = async () => {
     try {
       setLoading(true);
-      const res = await api.get(`/reviews?target_type=${targetType}&target_id=${targetId}`);
+      const res = await api.get("/reviews", {
+        params: { target_type: targetType, target_id: targetId },
+      });
       setReviews(res.data || []);
     } catch (err) {
       console.error("Gagal mengambil review", err);

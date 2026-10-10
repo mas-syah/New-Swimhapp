@@ -10,7 +10,10 @@ import {
   Navigation, 
   Plus, 
   Minus, 
-  SlidersHorizontal 
+  SlidersHorizontal,
+  LocateFixed,
+  RotateCcw,
+  Loader2
 } from "lucide-react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -27,24 +30,57 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
-// Custom icons
-const poolIcon = new L.Icon({
-  iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png",
-  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
+// Helpers for Price on Map Pins
+function getPoolPrice(pool) {
+  if (pool.ticket_types && pool.ticket_types.length > 0) {
+    const valid = pool.ticket_types
+      .map((t) => Number(t.price))
+      .filter((p) => !isNaN(p) && p > 0);
+    if (valid.length > 0) return Math.min(...valid);
+  }
+  return Number(pool.price_from || pool.price || 0);
+}
 
-const providerIcon = new L.Icon({
-  iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png",
-  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
+function getProviderPrice(provider) {
+  return Number(provider.price_from || provider.price || 0);
+}
+
+function formatPinPrice(price) {
+  if (!price || price <= 0) return "Gratis";
+  return formatRupiah(price);
+}
+
+function createPricePinIcon(priceText, isSelected = false, type = "pool") {
+  return L.divIcon({
+    className: "swimhub-price-marker-div",
+    html: `
+      <div class="swimhub-price-pin ${isSelected ? "is-selected" : ""} is-${type}">
+        <div class="swimhub-price-pill">
+          ${priceText}
+        </div>
+        <div class="swimhub-price-arrow"></div>
+      </div>
+    `,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+    popupAnchor: [0, -32],
+  });
+}
+
+function createUserLocationIcon() {
+  return L.divIcon({
+    className: "swimhub-user-pin-container",
+    html: `
+      <div class="swimhub-user-pin">
+        <div class="swimhub-user-pulse"></div>
+        <div class="swimhub-user-dot"></div>
+      </div>
+    `,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -14],
+  });
+}
 
 const DEFAULT_IMG = "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80";
 
@@ -112,6 +148,11 @@ export function MapPage() {
     }
     return false;
   });
+
+  // Realtime Geolocation state
+  const [userLocation, setUserLocation] = useState(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationToast, setLocationToast] = useState(null);
 
   const defaultCenter = [-6.25, 106.85]; // Jabodetabek center
 
@@ -187,6 +228,64 @@ export function MapPage() {
     }
   };
 
+  const handleLocateUser = () => {
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      setLocationToast({
+        type: "error",
+        message: "Browser Anda tidak mendukung deteksi lokasi (Geolocation).",
+      });
+      setTimeout(() => setLocationToast(null), 3500);
+      return;
+    }
+
+    setIsLocating(true);
+    setLocationToast({
+      type: "loading",
+      message: "Sedang mendeteksi posisi GPS realtime Anda...",
+    });
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        const coords = { lat: latitude, lng: longitude, accuracy };
+        setUserLocation(coords);
+        setIsLocating(false);
+        setLocationToast({
+          type: "success",
+          message: "Lokasi Anda berhasil ditemukan!",
+        });
+        setTimeout(() => setLocationToast(null), 3000);
+
+        if (mapInstance) {
+          mapInstance.flyTo([latitude, longitude], 15, { duration: 1.2 });
+        } else {
+          setFlyTarget({ center: [latitude, longitude], zoom: 15 });
+        }
+      },
+      (err) => {
+        setIsLocating(false);
+        let msg = "Tidak dapat mengakses lokasi. Periksa izin GPS di browser.";
+        if (err.code === 1) {
+          msg = "Akses lokasi ditolak. Silakan izinkan lokasi di pengaturan browser Anda.";
+        } else if (err.code === 2) {
+          msg = "Lokasi tidak dapat ditentukan. Pastikan GPS perangkat Anda aktif.";
+        } else if (err.code === 3) {
+          msg = "Waktu pencarian GPS habis.";
+        }
+        setLocationToast({
+          type: "error",
+          message: msg,
+        });
+        setTimeout(() => setLocationToast(null), 4000);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 30000,
+      }
+    );
+  };
+
   const resetMapCenter = () => {
     setSelectedItem(null);
     if (mapInstance) {
@@ -216,65 +315,120 @@ export function MapPage() {
               <MapController flyTarget={flyTarget} />
 
               {/* Pools Markers */}
-              {filteredPools.map((pool) => (
-                <Marker
-                  key={`pool-${pool.id}`}
-                  position={[pool.lat || -6.2, pool.lng || 106.8]}
-                  icon={poolIcon}
-                  eventHandlers={{
-                    click: () => handleSelectItem("pool", pool),
-                  }}
-                >
-                  <Popup>
-                    <div className="p-1 space-y-1 text-xs">
-                      <span className="font-semibold text-rose-600 uppercase tracking-wider text-[10px]">
-                        Kolam Renang
-                      </span>
-                      <h4 className="font-bold text-sm text-[#0B1320]">{pool.name}</h4>
-                      <p className="text-slate-500 line-clamp-1">{pool.address}</p>
-                      <Link
-                        to={`/pools/${pool.id}`}
-                        state={{ pool }}
-                        className="inline-block mt-2 font-medium text-sky-700 hover:underline"
-                      >
-                        Buka Tiket & Fasilitas →
-                      </Link>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
+              {filteredPools.map((pool) => {
+                const price = getPoolPrice(pool);
+                const priceText = formatPinPrice(price);
+                const isSelected = selectedItem?.type === "pool" && selectedItem?.data?.id === pool.id;
+                const icon = createPricePinIcon(priceText, isSelected, "pool");
+
+                return (
+                  <Marker
+                    key={`pool-${pool.id}-${isSelected ? "sel" : "def"}`}
+                    position={[pool.lat || -6.2, pool.lng || 106.8]}
+                    icon={icon}
+                    eventHandlers={{
+                      click: () => handleSelectItem("pool", pool),
+                    }}
+                  >
+                    <Popup>
+                      <div className="p-1 space-y-1 text-xs">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-semibold text-rose-600 uppercase tracking-wider text-[10px]">
+                            Kolam Renang
+                          </span>
+                          <span className="font-bold text-[#0B2A6F] text-[11px] tabular-nums">
+                            {priceText}
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-sm text-[#0B1320]">{pool.name}</h4>
+                        <p className="text-slate-500 line-clamp-1">{pool.address}</p>
+                        <Link
+                          to={`/pools/${pool.id}`}
+                          state={{ pool }}
+                          className="inline-block mt-2 font-medium text-sky-700 hover:underline"
+                        >
+                          Buka Tiket & Fasilitas →
+                        </Link>
+                      </div>
+                    </Popup>
+                  </Marker>
+                );
+              })}
 
               {/* Providers Markers */}
-              {filteredProviders.map((prov) => (
+              {filteredProviders.map((prov) => {
+                const price = getProviderPrice(prov);
+                const priceText = formatPinPrice(price);
+                const isSelected = selectedItem?.type === "provider" && selectedItem?.data?.id === prov.id;
+                const icon = createPricePinIcon(priceText, isSelected, "provider");
+
+                return (
+                  <Marker
+                    key={`prov-${prov.id}-${isSelected ? "sel" : "def"}`}
+                    position={[prov.lat || -6.25, prov.lng || 106.85]}
+                    icon={icon}
+                    eventHandlers={{
+                      click: () => handleSelectItem("provider", prov),
+                    }}
+                  >
+                    <Popup>
+                      <div className="p-1 space-y-1 text-xs">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-semibold text-sky-700 uppercase tracking-wider text-[10px]">
+                            {typeLabel(prov.type)}
+                          </span>
+                          <span className="font-bold text-[#0B2A6F] text-[11px] tabular-nums">
+                            {priceText}
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-sm text-[#0B1320] flex items-center gap-1.5">
+                          <span>{prov.name}</span>
+                          {prov.verified && <VerifiedBadge size="xs" trainerName={prov.name} />}
+                        </h4>
+                        <p className="text-slate-500 line-clamp-1">{prov.address}</p>
+                        <Link
+                          to={`/providers/${prov.id}`}
+                          state={{ provider: prov }}
+                          className="inline-block mt-2 font-medium text-sky-700 hover:underline"
+                        >
+                          Buka Profil & Kontak →
+                        </Link>
+                      </div>
+                    </Popup>
+                  </Marker>
+                );
+              })}
+
+              {/* Realtime User Location GPS Marker */}
+              {userLocation && (
                 <Marker
-                  key={`prov-${prov.id}`}
-                  position={[prov.lat || -6.25, prov.lng || 106.85]}
-                  icon={providerIcon}
-                  eventHandlers={{
-                    click: () => handleSelectItem("provider", prov),
-                  }}
+                  position={[userLocation.lat, userLocation.lng]}
+                  icon={createUserLocationIcon()}
+                  zIndexOffset={1000}
                 >
-                  <Popup>
-                    <div className="p-1 space-y-1 text-xs">
-                      <span className="font-semibold text-sky-700 uppercase tracking-wider text-[10px]">
-                        {typeLabel(prov.type)}
-                      </span>
-                      <h4 className="font-bold text-sm text-[#0B1320] flex items-center gap-1.5">
-                        <span>{prov.name}</span>
-                        {prov.verified && <VerifiedBadge size="xs" trainerName={prov.name} />}
-                      </h4>
-                      <p className="text-slate-500 line-clamp-1">{prov.address}</p>
-                      <Link
-                        to={`/providers/${prov.id}`}
-                        state={{ provider: prov }}
-                        className="inline-block mt-2 font-medium text-sky-700 hover:underline"
+                  <Popup className="swimhub-custom-popup">
+                    <div className="p-2.5 text-center min-w-[160px]">
+                      <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[#0B2A6F]">
+                        <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
+                        Lokasi Anda Saat Ini
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Akurasi: ±{Math.round(userLocation.accuracy || 15)} meter
+                      </p>
+                      <button
+                        onClick={() => {
+                          if (mapInstance) {
+                            mapInstance.flyTo([userLocation.lat, userLocation.lng], 16, { duration: 1 });
+                          }
+                        }}
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-800 font-bold underline"
                       >
-                        Buka Profil & Kontak →
-                      </Link>
+                        Perbesar ke Posisi Saya
+                      </button>
                     </div>
                   </Popup>
                 </Marker>
-              ))}
+              )}
             </MapContainer>
           </div>
 
@@ -301,10 +455,13 @@ export function MapPage() {
                 <div className="flex items-center gap-2 md:hidden">
                   <button
                     onClick={() => setDrawerOpen(!drawerOpen)}
-                    className="h-10 px-4 rounded-full bg-[#0B2A6F] text-xs font-bold text-white flex items-center gap-1.5 shadow-xs hover:bg-[#123DA0] active:scale-95 transition-all"
+                    className="h-10 px-3.5 rounded-full bg-[#0B2A6F] text-xs font-bold text-white flex items-center gap-1.5 shadow-xs hover:bg-[#123DA0] active:scale-95 transition-all"
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4FF00]" />
-                    <span>{drawerOpen ? "Tutup" : "Daftar"}</span>
+                    <span>{drawerOpen ? "Tutup" : `Daftar (${totalPoints})`}</span>
+                    {filterType !== "all" && (
+                      <span className="w-2 h-2 rounded-full bg-[#D4FF00]" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -345,40 +502,11 @@ export function MapPage() {
                 </select>
               </div>
 
-              {/* Filters & View Switcher */}
-              <div className="flex items-center gap-2.5 overflow-x-auto pb-0.5 md:pb-0 scrollbar-none">
-                {/* Type segmented control */}
-                <div className="inline-flex rounded-full bg-slate-100 p-1 text-sm shrink-0 border border-slate-200">
-                  <button
-                    onClick={() => setFilterType("all")}
-                    className={`h-9 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                      filterType === "all" ? "bg-[#0B2A6F] text-white shadow-xs" : "text-slate-600 hover:text-[#0B2A6F]"
-                    }`}
-                  >
-                    Semua
-                  </button>
-                  <button
-                    onClick={() => setFilterType("pools")}
-                    className={`h-9 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                      filterType === "pools" ? "bg-[#0B2A6F] text-white shadow-xs" : "text-slate-600 hover:text-[#0B2A6F]"
-                    }`}
-                  >
-                    Kolam
-                  </button>
-                  <button
-                    onClick={() => setFilterType("providers")}
-                    className={`h-9 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                      filterType === "providers" ? "bg-[#0B2A6F] text-white shadow-xs" : "text-slate-600 hover:text-[#0B2A6F]"
-                    }`}
-                  >
-                    Pelatih
-                  </button>
-                </div>
-
-                {/* Desktop Toggle Drawer */}
+              {/* Desktop Drawer Toggle (Clean & Space-Saving) */}
+              <div className="hidden md:flex items-center shrink-0">
                 <button
                   onClick={() => setDrawerOpen(!drawerOpen)}
-                  className={`hidden md:flex items-center gap-2 h-11 px-4 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 shadow-xs ${
+                  className={`flex items-center gap-2 h-11 px-4 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 shadow-xs ${
                     drawerOpen
                       ? "bg-[#0B2A6F] text-white"
                       : "bg-white text-[#0B2A6F] border border-slate-200 hover:bg-slate-100"
@@ -386,7 +514,12 @@ export function MapPage() {
                   title="Tampilkan / Sembunyikan Panel Lokasi"
                 >
                   <SlidersHorizontal className="w-4 h-4 text-[#D4FF00]" />
-                  <span>{drawerOpen ? "Tutup Daftar" : `Buka Daftar (${totalPoints})`}</span>
+                  <span>{drawerOpen ? "Tutup Daftar" : `Daftar Lokasi (${totalPoints})`}</span>
+                  {filterType !== "all" && (
+                    <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D4FF00] text-[#0B2A6F]">
+                      {filterType === "pools" ? "Kolam" : "Pelatih"}
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
@@ -429,6 +562,45 @@ export function MapPage() {
                 </button>
               </div>
 
+              {/* Segmented Filter Control Moved Inside Locations Panel to Save Space */}
+              <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/80 rounded-full text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setFilterType("all")}
+                    className={`py-1.5 px-2 rounded-full text-center transition-all truncate text-[11px] sm:text-xs ${
+                      filterType === "all"
+                        ? "bg-[#0B2A6F] text-white shadow-xs"
+                        : "text-slate-600 hover:text-[#0B2A6F]"
+                    }`}
+                  >
+                    Semua ({pools.length + providers.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilterType("pools")}
+                    className={`py-1.5 px-2 rounded-full text-center transition-all truncate text-[11px] sm:text-xs ${
+                      filterType === "pools"
+                        ? "bg-[#0B2A6F] text-white shadow-xs"
+                        : "text-slate-600 hover:text-[#0B2A6F]"
+                    }`}
+                  >
+                    Kolam ({pools.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilterType("providers")}
+                    className={`py-1.5 px-2 rounded-full text-center transition-all truncate text-[11px] sm:text-xs ${
+                      filterType === "providers"
+                        ? "bg-[#0B2A6F] text-white shadow-xs"
+                        : "text-slate-600 hover:text-[#0B2A6F]"
+                    }`}
+                  >
+                    Pelatih ({providers.length})
+                  </button>
+                </div>
+              </div>
+
               {/* Scrollable Items List */}
               <div className="overflow-y-auto p-3 space-y-2.5 max-h-full">
                 {totalPoints === 0 ? (
@@ -436,14 +608,19 @@ export function MapPage() {
                     Tidak ada lokasi yang cocok dengan filter.
                   </div>
                 ) : (
-                  [...filteredPools, ...filteredProviders].map((item) => {
-                    const isPool = Boolean(item.ticket_types);
-                    const isSelected = selectedItem?.data?.id === item.id;
+                  [
+                    ...filteredPools.map((p) => ({ ...p, _itemType: "pool" })),
+                    ...filteredProviders.map((pr) => ({ ...pr, _itemType: "provider" })),
+                  ].map((item) => {
+                    const isPool = item._itemType === "pool";
+                    const isSelected = selectedItem?.type === item._itemType && selectedItem?.data?.id === item.id;
+                    const priceValue = isPool ? getPoolPrice(item) : getProviderPrice(item);
+                    const formattedPrice = formatPinPrice(priceValue);
 
                     return (
                       <div
-                        key={`${isPool ? "pool" : "prov"}-${item.id}`}
-                        onClick={() => handleSelectItem(isPool ? "pool" : "provider", item)}
+                        key={`${item._itemType}-${item.id}`}
+                        onClick={() => handleSelectItem(item._itemType, item)}
                         className={`rounded-[18px] p-3 transition-all cursor-pointer border ${
                           isSelected
                             ? "bg-[#0B2A6F] text-white border-[#0B2A6F] shadow-lg ring-2 ring-[#0B2A6F]/20"
@@ -506,15 +683,9 @@ export function MapPage() {
                                 </span>
                               </div>
 
-                              {isPool && item.ticket_types?.[0] ? (
-                                <span className={`text-[11px] font-bold tabular-nums ${isSelected ? "text-[#D4FF00]" : "text-[#0B2A6F]"}`}>
-                                  {formatRupiah(item.ticket_types[0].price)}
-                                </span>
-                              ) : !isPool ? (
-                                <span className={`text-[10px] font-semibold ${isSelected ? "text-sky-200" : "text-slate-500"}`}>
-                                  Terverifikasi
-                                </span>
-                              ) : null}
+                              <span className={`text-[11px] font-bold tabular-nums ${isSelected ? "text-[#D4FF00]" : "text-[#0B2A6F]"}`}>
+                                {formattedPrice}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -576,17 +747,24 @@ export function MapPage() {
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                   <div>
-                    {selectedItem.type === "pool" && selectedItem.data.ticket_types?.[0] ? (
+                    {selectedItem.type === "pool" ? (
                       <div className="text-[11px] text-slate-500">
                         Mulai dari{" "}
                         <span className="font-bold text-sm text-[#0B2A6F] tabular-nums">
-                          {formatRupiah(selectedItem.data.ticket_types[0].price)}
+                          {formatPinPrice(getPoolPrice(selectedItem.data))}
                         </span>
+                        <span className="text-[10px] text-slate-400">/orang</span>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-slate-600 font-semibold">
-                        Lisensi Terverifikasi
-                      </span>
+                      <div className="text-[11px] text-slate-500">
+                        Mulai dari{" "}
+                        <span className="font-bold text-sm text-[#0B2A6F] tabular-nums">
+                          {formatPinPrice(getProviderPrice(selectedItem.data))}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          /{selectedItem.data.price_unit || "sesi"}
+                        </span>
+                      </div>
                     )}
                   </div>
 
@@ -612,29 +790,70 @@ export function MapPage() {
             </div>
           )}
 
-          {/* FLOATING MAP CONTROLS & LEGEND */}
+      {/* Geolocation Feedback Toast */}
+      {locationToast && (
+        <div className="absolute top-24 sm:top-20 left-1/2 -translate-x-1/2 z-[650] pointer-events-none animate-in fade-in slide-in-from-top-2 duration-200 max-w-[92vw]">
           <div
-            className={`absolute z-[450] flex flex-col items-start gap-2.5 transition-all duration-300 ${
-              selectedItem
-                ? "hidden md:flex md:bottom-6 md:left-[26rem]"
-                : drawerOpen
-                ? "hidden md:flex md:bottom-6 md:left-[26rem]"
-                : "flex bottom-20 left-3 sm:left-4 md:bottom-6 md:left-6"
+            className={`px-4 py-2 rounded-full text-xs font-bold shadow-xl border flex items-center gap-2 backdrop-blur-md ${
+              locationToast.type === "error"
+                ? "bg-rose-50/95 border-rose-200 text-rose-700"
+                : locationToast.type === "success"
+                ? "bg-emerald-50/95 border-emerald-200 text-emerald-800"
+                : "bg-white/95 border-blue-200 text-blue-700"
             }`}
           >
-            {/* Zoom Controls */}
-            <MapZoomButtons map={mapInstance} />
-
-            {/* Recenter Button */}
-            <button
-              onClick={resetMapCenter}
-              className="h-10 px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg text-[#0B2A6F] hover:bg-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95"
-              title="Kembalikan Tampilan Peta Awal"
-            >
-              <Navigation className="w-4 h-4 text-sky-600" />
-              <span className="hidden sm:inline">Pusatkan Peta</span>
-            </button>
+            {locationToast.type === "loading" && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-blue-600" />}
+            {locationToast.type === "success" && <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>}
+            {locationToast.type === "error" && <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>}
+            <span className="truncate">{locationToast.message}</span>
           </div>
+        </div>
+      )}
+
+      {/* FLOATING MAP CONTROLS & LEGEND */}
+      <div
+        className={`absolute z-[450] flex flex-col items-end gap-2.5 transition-all duration-300 ${
+          selectedItem
+            ? "hidden md:flex md:bottom-6 md:right-[26rem]"
+            : "flex bottom-20 right-3 sm:right-4 md:bottom-6 md:right-6"
+        }`}
+      >
+        {/* Zoom Controls */}
+        <MapZoomButtons map={mapInstance} />
+
+        {/* Realtime User Location Button */}
+        <button
+          onClick={handleLocateUser}
+          disabled={isLocating}
+          className={`h-10 px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 ${
+            userLocation
+              ? "text-blue-600 border-blue-300 ring-2 ring-blue-500/20"
+              : "text-[#0B2A6F] border-slate-200/90 hover:bg-slate-100"
+          }`}
+          title="Arahkan Peta ke Lokasi Realtime Saya (GPS)"
+          aria-label="Lokasi Realtime Saya"
+        >
+          {isLocating ? (
+            <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
+          ) : (
+            <LocateFixed className={`w-4 h-4 ${userLocation ? "text-blue-600 animate-pulse" : "text-sky-600"}`} />
+          )}
+          <span className="hidden sm:inline">
+            {isLocating ? "Mencari GPS..." : userLocation ? "Lokasi Saya" : "Cari Posisi Saya"}
+          </span>
+        </button>
+
+        {/* Recenter Button (Reset ke Tampilan Default Peta) */}
+        <button
+          onClick={resetMapCenter}
+          className="h-10 px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg text-[#0B2A6F] hover:bg-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95"
+          title="Kembalikan Tampilan Peta Awal (Default Jabodetabek)"
+          aria-label="Kembalikan Tampilan Peta Awal"
+        >
+          <RotateCcw className="w-4 h-4 text-slate-500" />
+          <span className="hidden sm:inline">Pusatkan Peta</span>
+        </button>
+      </div>
     </div>
   );
 }

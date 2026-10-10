@@ -5,10 +5,15 @@ import { formatRupiah } from "@/lib/apiClient";
 
 export function PoolCard({ pool }) {
   const [imageError, setImageError] = useState(false);
-  const minTicketPrice =
-    pool.ticket_types && pool.ticket_types.length > 0
-      ? Math.min(...pool.ticket_types.map((t) => t.price))
-      : 0;
+  const minTicketPrice = (() => {
+    if (pool.ticket_types && pool.ticket_types.length > 0) {
+      const valid = pool.ticket_types
+        .map((t) => Number(t.price))
+        .filter((p) => !isNaN(p) && p > 0);
+      if (valid.length > 0) return Math.min(...valid);
+    }
+    return Number(pool.price_from || pool.price || 0);
+  })();
 
   return (
     <article

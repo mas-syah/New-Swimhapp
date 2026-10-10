@@ -17,6 +17,7 @@ import {
   Minus,
   Check,
   Copy,
+  Instagram,
 } from "lucide-react";
 import { api, formatRupiah, directionsUrl } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
@@ -268,7 +269,7 @@ export function PoolDetail() {
                       {pool.rating ? pool.rating.toFixed(1) : "4.8"}
                     </span>
                     <span className="text-white/80">
-                      ({pool.review_count || 14})
+                      ({pool.review_count ?? 0})
                     </span>
                   </div>
                 </div>
@@ -415,10 +416,12 @@ export function PoolDetail() {
               )}
 
               {/* Address and Map link */}
-              <div className="pt-3 border-t border-black/5 flex items-center justify-between text-xs text-[#6B7280]">
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#0B2A6F] shrink-0" />
-                  <span className="truncate">{pool.address}</span>
+              <div className="pt-3.5 border-t border-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[#6B7280]">
+                <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+                  <MapPin className="w-4 h-4 text-[#0B2A6F] shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="text-slate-700 font-medium leading-relaxed sm:truncate">
+                    {pool.address}
+                  </span>
                 </div>
                 <a
                   href={directionsUrl({
@@ -429,12 +432,48 @@ export function PoolDetail() {
                   })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-bold text-[#0B2A6F] hover:underline flex items-center gap-1 shrink-0 ml-2"
+                  className="block shrink-0"
+                  title="Petunjuk Arah Google Maps"
                 >
-                  <Navigation className="w-3.5 h-3.5" />
-                  Petunjuk Arah
+                  <Button
+                    variant="ghost"
+                    className="h-10 rounded-full text-[#6B7280] hover:text-[#121826] font-semibold gap-2 text-xs"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-[#0B2A6F]" />
+                    Petunjuk Arah Google Maps
+                  </Button>
                 </a>
               </div>
+
+              {/* Social Media Links for Pool */}
+              {(pool.instagram || pool.threads) && (
+                <div className="pt-3 border-t border-black/5 flex items-center justify-start flex-wrap gap-4 text-xs text-[#6B7280]">
+                  {pool.instagram && (
+                    <a
+                      href={`https://instagram.com/${pool.instagram.replace(/^@/, "")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
+                      title="Kunjungi Instagram Resmi Kolam"
+                    >
+                      <Instagram className="w-3.5 h-3.5 text-pink-600" />
+                      <span>@{pool.instagram.replace(/^@/, "")}</span>
+                    </a>
+                  )}
+                  {pool.threads && (
+                    <a
+                      href={`https://threads.net/@${pool.threads.replace(/^@/, "")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
+                      title="Kunjungi Threads Resmi Kolam"
+                    >
+                      <span className="font-mono text-xs font-black px-1 rounded bg-black text-white leading-none py-0.5">@</span>
+                      <span>@{pool.threads.replace(/^@/, "")}</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -470,17 +509,26 @@ export function PoolDetail() {
                       type="button"
                       key={tt.name}
                       onClick={() => setSelectedTicketType(tt.name)}
-                      className={`min-h-[52px] p-3.5 rounded-[20px] border text-left flex items-center justify-between transition-all cursor-pointer ${
+                      className={`min-h-[58px] p-3 rounded-[18px] border text-left flex flex-col justify-between transition-all cursor-pointer ${
                         selectedTicketType === tt.name
-                          ? "border-[#0B2A6F] bg-blue-50 shadow-xs ring-1 ring-[#0B2A6F]/20"
+                          ? "border-[#0B2A6F] bg-blue-50/80 shadow-xs ring-1.5 ring-[#0B2A6F]"
                           : "border-slate-200 bg-slate-50 hover:bg-slate-100"
                       }`}
                       data-testid={`ticket-type-${tt.name.toLowerCase()}`}
                     >
-                      <span className="text-xs sm:text-sm font-bold text-slate-800 truncate pr-1">{tt.name}</span>
-                      <span className="font-['Sora'] font-extrabold text-xs sm:text-sm text-[#0B2A6F] tabular-nums shrink-0">
-                        {formatRupiah(tt.price)}
-                      </span>
+                      <div className="flex items-start justify-between gap-1 w-full">
+                        <span className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                          {tt.name}
+                        </span>
+                        {selectedTicketType === tt.name && (
+                          <span className="w-2 h-2 rounded-full bg-[#0B2A6F] shrink-0 mt-1" />
+                        )}
+                      </div>
+                      <div className="mt-1">
+                        <span className="font-['Sora'] font-extrabold text-xs sm:text-sm text-[#0B2A6F] tabular-nums">
+                          {formatRupiah(tt.price)}
+                        </span>
+                      </div>
                     </button>
                   ))}
                 </div>
@@ -686,7 +734,10 @@ export function PoolDetail() {
 
       {/* Photo Gallery Lightbox Dialog */}
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
-        <DialogContent className="max-w-4xl p-0 overflow-hidden bg-slate-950/95 border-white/10 text-white rounded-[24px]">
+        <DialogContent
+          hideCloseButton
+          className="max-w-4xl p-0 overflow-hidden bg-slate-950/95 border-white/10 text-white rounded-[24px]"
+        >
           <div className="relative flex flex-col items-center justify-between min-h-[60vh] max-h-[85vh] p-4 sm:p-6">
             <div className="w-full flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2 min-w-0">

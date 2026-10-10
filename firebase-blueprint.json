@@ -23,6 +23,8 @@
         "verified": { "type": "boolean" },
         "lat": { "type": "number" },
         "lng": { "type": "number" },
+        "instagram": { "type": "string", "maxLength": 100 },
+        "threads": { "type": "string", "maxLength": 100 },
         "created_at": { "type": "string" }
       },
       "required": ["name", "type", "city"]
@@ -49,6 +51,8 @@
         "time_slots": { "type": "array" },
         "lat": { "type": "number" },
         "lng": { "type": "number" },
+        "instagram": { "type": "string", "maxLength": 100 },
+        "threads": { "type": "string", "maxLength": 100 },
         "created_at": { "type": "string" }
       },
       "required": ["name", "city"]

@@ -284,6 +284,28 @@ const initialPools = [
   },
 ];
 
+// Initial Seed Data to ensure instant readiness
+export const initialReviews = [
+  {
+    id: "rev-1",
+    target_type: "provider",
+    target_id: "prov-1",
+    name: "Budi Santoso",
+    rating: 5,
+    comment: "Pelatih sangat sabar dan metodenya sangat mudah dipahami pemula. Sangat recommended!",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "rev-2",
+    target_type: "pool",
+    target_id: "pool-1",
+    name: "Rina Wijaya",
+    rating: 5,
+    comment: "Air kolam bersih, fasilitas ruang ganti dan shower sangat terawat. Standar olimpiade terbaik!",
+    created_at: new Date().toISOString(),
+  },
+];
+
 // Helper: Seed initial data if Firestore collection is empty
 export async function ensureFirestoreSeeded() {
   try {
@@ -294,6 +316,12 @@ export async function ensureFirestoreSeeded() {
       }
       for (const p of initialPools) {
         await setDoc(doc(db, "pools", p.id), p);
+      }
+    }
+    const revSnap = await getDocs(collection(db, "reviews"));
+    if (revSnap.empty) {
+      for (const r of initialReviews) {
+        await setDoc(doc(db, "reviews", r.id), r);
       }
     }
   } catch (err) {
@@ -612,17 +640,42 @@ export async function updateFirestoreBookingStatus(bid, status) {
 export async function getFirestoreReviews(targetType, targetId) {
   const path = "reviews";
   try {
-    const q = query(
-      collection(db, "reviews"),
-      where("target_type", "==", targetType),
-      where("target_id", "==", targetId)
-    );
+    let q;
+    if (targetType && targetId) {
+      q = query(
+        collection(db, "reviews"),
+        where("target_type", "==", targetType),
+        where("target_id", "==", targetId)
+      );
+    } else {
+      q = collection(db, "reviews");
+    }
     const snap = await getDocs(q);
     const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     return list;
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function recomputeFirestoreRating(targetType, targetId) {
+  if (!targetType || !targetId) return;
+  try {
+    const reviews = await getFirestoreReviews(targetType, targetId);
+    const count = reviews.length;
+    const avg =
+      count > 0
+        ? Math.round((reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / count) * 10) / 10
+        : 5.0;
+
+    const collectionName = targetType === "provider" ? "providers" : "pools";
+    await updateDoc(doc(db, collectionName, targetId), {
+      review_count: count,
+      rating: avg,
+    });
+  } catch (err) {
+    console.warn("recomputeFirestoreRating failed:", err);
   }
 }
 
@@ -640,6 +693,8 @@ export async function addFirestoreReview(payload) {
       created_at: new Date().toISOString(),
     };
     await setDoc(doc(db, "reviews", id), review);
+    // Recompute target rating & review_count
+    await recomputeFirestoreRating(payload.target_type, payload.target_id);
     return review;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, path);
@@ -661,7 +716,24 @@ export async function getAllFirestoreReviews() {
 export async function deleteFirestoreReview(rid) {
   const path = `reviews/${rid}`;
   try {
+    let targetType = null;
+    let targetId = null;
+    try {
+      const snap = await getDoc(doc(db, "reviews", rid));
+      if (snap.exists()) {
+        const d = snap.data();
+        targetType = d.target_type;
+        targetId = d.target_id;
+      }
+    } catch (e) {
+      console.warn("Could not read review before delete:", e);
+    }
+
     await deleteDoc(doc(db, "reviews", rid));
+
+    if (targetType && targetId) {
+      await recomputeFirestoreRating(targetType, targetId);
+    }
     return true;
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);

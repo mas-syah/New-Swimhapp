@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import {
   Star,
   Clock,
-  Phone,
   MessageCircle,
   Navigation,
   Globe,
@@ -157,7 +156,7 @@ export function ProviderDetail() {
                       {provider.rating ? provider.rating.toFixed(1) : "5.0"}
                     </span>
                     <span className="text-white/80">
-                      ({provider.review_count || 18})
+                      ({provider.review_count ?? 0})
                     </span>
                   </div>
                 </div>
@@ -276,11 +275,11 @@ export function ProviderDetail() {
             </div>
 
             <div className="space-y-2.5 pt-2 border-t border-black/5">
-              {provider.whatsapp && (
+              {(provider.whatsapp || provider.phone) && (
                 <a
                   href={waLink(
-                    provider.whatsapp,
-                    `Halo ${provider.name}, saya melihat profil Anda di Next Wave dan berminat konsultasi untuk kelas/pelatihan renang.`
+                    provider.whatsapp || provider.phone,
+                    `Halo ${provider.name}, saya melihat profil Anda di SwimHub dan berminat konsultasi untuk kelas/pelatihan renang.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -290,15 +289,6 @@ export function ProviderDetail() {
                   <Button className="w-full h-12 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white font-bold gap-2 text-xs sm:text-sm shadow-[0_12px_24px_rgba(11,42,111,0.22)]">
                     <MessageCircle className="w-4 h-4 text-[#D6FF57]" />
                     Hubungi via WhatsApp
-                  </Button>
-                </a>
-              )}
-
-              {provider.phone && (
-                <a href={`tel:${provider.phone}`} className="block">
-                  <Button variant="outline" className="w-full h-11 rounded-full text-slate-800 font-semibold gap-2 text-xs border-slate-200 hover:bg-slate-50">
-                    <Phone className="w-3.5 h-3.5 text-[#0B2A6F]" />
-                    Telepon Langsung ({provider.phone})
                   </Button>
                 </a>
               )}
@@ -321,17 +311,30 @@ export function ProviderDetail() {
               </a>
             </div>
 
-            {(provider.instagram || provider.website) && (
-              <div className="pt-3 border-t border-black/5 flex items-center justify-center gap-4 text-xs text-[#6B7280]">
+            {(provider.instagram || provider.threads || provider.website) && (
+              <div className="pt-3 border-t border-black/5 flex items-center justify-center flex-wrap gap-4 text-xs text-[#6B7280]">
                 {provider.instagram && (
                   <a
-                    href={`https://instagram.com/${provider.instagram}`}
+                    href={`https://instagram.com/${provider.instagram.replace(/^@/, "")}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 hover:text-[#0B2A6F] font-semibold transition-colors"
+                    className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
+                    title="Kunjungi Instagram"
                   >
-                    <Instagram className="w-3.5 h-3.5" />
-                    <span>@{provider.instagram}</span>
+                    <Instagram className="w-3.5 h-3.5 text-pink-600" />
+                    <span>@{provider.instagram.replace(/^@/, "")}</span>
+                  </a>
+                )}
+                {provider.threads && (
+                  <a
+                    href={`https://threads.net/@${provider.threads.replace(/^@/, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
+                    title="Kunjungi Threads"
+                  >
+                    <span className="font-mono text-xs font-black px-1 rounded bg-black text-white leading-none py-0.5">@</span>
+                    <span>@{provider.threads.replace(/^@/, "")}</span>
                   </a>
                 )}
                 {provider.website && (
@@ -339,9 +342,9 @@ export function ProviderDetail() {
                     href={provider.website.startsWith("http") ? provider.website : `https://${provider.website}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 hover:text-[#0B2A6F] font-semibold transition-colors"
+                    className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
                   >
-                    <Globe className="w-3.5 h-3.5" />
+                    <Globe className="w-3.5 h-3.5 text-sky-600" />
                     <span>Website</span>
                   </a>
                 )}

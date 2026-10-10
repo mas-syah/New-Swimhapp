@@ -48,10 +48,11 @@ interface Provider {
   verified: boolean;
   lat: number;
   lng: number;
-  instagram: string;
-  facebook: string;
-  tiktok: string;
-  website: string;
+  instagram?: string;
+  threads?: string;
+  facebook?: string;
+  tiktok?: string;
+  website?: string;
   created_at: string;
 }
 
@@ -74,6 +75,8 @@ interface Pool {
   time_slots: string[];
   lat: number;
   lng: number;
+  instagram?: string;
+  threads?: string;
   created_at: string;
 }
 

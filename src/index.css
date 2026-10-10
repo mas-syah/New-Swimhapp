@@ -97,6 +97,94 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: 0.75rem;
 }
 
+/* Custom Leaflet Map Price Pins */
+.swimhub-price-marker-div {
+  background: transparent !important;
+  border: none !important;
+}
+
+.swimhub-price-pin {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+  filter: drop-shadow(0 4px 8px rgba(11, 42, 111, 0.22));
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), z-index 0.2s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.swimhub-price-pin:hover {
+  transform: translate(-50%, -105%) scale(1.08);
+  z-index: 1000 !important;
+}
+
+.swimhub-price-pin.is-selected {
+  transform: translate(-50%, -106%) scale(1.12);
+  z-index: 2000 !important;
+}
+
+.swimhub-price-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  font-family: 'Sora', 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  background-color: #ffffff;
+  color: #0B2A6F;
+  border: 1.5px solid #0B2A6F;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  letter-spacing: -0.01em;
+  transition: all 0.2s ease;
+}
+
+.swimhub-price-pin.is-pool .swimhub-price-pill {
+  border-color: #0B2A6F;
+  color: #0B2A6F;
+}
+
+.swimhub-price-pin.is-provider .swimhub-price-pill {
+  border-color: #0284C7;
+  color: #0369A1;
+}
+
+.swimhub-price-pin.is-selected .swimhub-price-pill {
+  background-color: #0B2A6F !important;
+  color: #D4FF00 !important;
+  border-color: #0B2A6F !important;
+  box-shadow: 0 6px 18px rgba(11, 42, 111, 0.45);
+}
+
+.swimhub-price-arrow {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #0B2A6F;
+  margin-top: -1px;
+  transition: border-top-color 0.2s;
+}
+
+.swimhub-price-pin.is-pool .swimhub-price-arrow {
+  border-top-color: #0B2A6F;
+}
+
+.swimhub-price-pin.is-provider .swimhub-price-arrow {
+  border-top-color: #0284C7;
+}
+
+.swimhub-price-pin.is-selected .swimhub-price-arrow {
+  border-top-color: #0B2A6F !important;
+}
+
 /* Shimmer Skeleton Animation */
 @keyframes shimmer {
   0% {
@@ -126,4 +214,40 @@ h1, h2, h3, h4, h5, h6 {
     rgba(255, 255, 255, 0) 100%
   );
   animation: shimmer 1.5s infinite;
+}
+
+/* User Realtime Location GPS Marker */
+.swimhub-user-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  position: relative;
+}
+
+.swimhub-user-pulse {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background-color: rgba(37, 99, 235, 0.3);
+  animation: userPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.swimhub-user-dot {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: #2563eb;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.55);
+}
+
+@keyframes userPing {
+  75%, 100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
