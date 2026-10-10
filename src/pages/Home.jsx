@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Search, MapPin, Sparkles, Waves, ShieldCheck, ArrowRight, Sun, Award, Wind, Compass } from "lucide-react";
+import { Search, MapPin, Sparkles, Waves, ArrowRight, Award, Wind, Compass, ChevronLeft, ChevronRight, ChevronDown, Layers, X, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { api } from "@/lib/apiClient";
 import { ProviderCard } from "@/components/ProviderCard";
 import { PoolCard } from "@/components/PoolCard";
@@ -14,6 +14,39 @@ export function Home() {
   const [selectedCity, setSelectedCity] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [serviceType, setServiceType] = useState("all");
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+
+  // Slider Refs
+  const providersSliderRef = useRef(null);
+  const poolsSliderRef = useRef(null);
+
+  // Prevent background scrolling and handle ESC key when search modal is open
+  useEffect(() => {
+    if (isSearchModalOpen) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const handleKeyDown = (e) => {
+        if (e.key === "Escape") {
+          setIsSearchModalOpen(false);
+        }
+      };
+      window.addEventListener("keydown", handleKeyDown);
+      return () => {
+        document.body.style.overflow = originalOverflow;
+        window.removeEventListener("keydown", handleKeyDown);
+      };
+    }
+  }, [isSearchModalOpen]);
+
+  const scrollSlider = (ref, direction) => {
+    if (ref.current) {
+      const scrollAmount = ref.current.clientWidth * 0.75;
+      ref.current.scrollBy({
+        left: direction * scrollAmount,
+        behavior: "smooth",
+      });
+    }
+  };
 
   // Data State
   const [providers, setProviders] = useState([]);
@@ -51,20 +84,45 @@ export function Home() {
     }
   };
 
-  // Filter items based on activeCategory
+  // Filter items based on activeCategory, searchQuery, selectedCity, and serviceType
   const filteredProviders = providers.filter((p) => {
-    if (activeCategory === "all") return true;
-    if (activeCategory === "pools") return false;
-    if (activeCategory === "sekolah") return p.type === "sekolah";
-    if (activeCategory === "coach") return p.type === "coach";
-    if (activeCategory === "club") return p.type === "club";
-    if (activeCategory === "terapi") return p.type === "terapi";
-    if (activeCategory === "anak") {
-      return (
+    if (activeCategory === "all") {
+      // pass
+    } else if (activeCategory === "pools") {
+      return false;
+    } else if (activeCategory === "sekolah" && p.type !== "sekolah") {
+      return false;
+    } else if (activeCategory === "coach" && p.type !== "coach") {
+      return false;
+    } else if (activeCategory === "club" && p.type !== "club") {
+      return false;
+    } else if (activeCategory === "terapi" && p.type !== "terapi") {
+      return false;
+    } else if (activeCategory === "anak") {
+      const matchAnak =
         p.specialties?.some((s) => s.toLowerCase().includes("anak")) ||
-        p.description?.toLowerCase().includes("anak")
-      );
+        p.description?.toLowerCase().includes("anak");
+      if (!matchAnak) return false;
     }
+
+    if (serviceType !== "all" && serviceType !== "pools" && p.type !== serviceType) {
+      return false;
+    }
+
+    if (selectedCity !== "all" && p.city?.toLowerCase() !== selectedCity.toLowerCase()) {
+      return false;
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const match =
+        p.name?.toLowerCase().includes(q) ||
+        p.city?.toLowerCase().includes(q) ||
+        p.description?.toLowerCase().includes(q) ||
+        p.specialties?.some((s) => s.toLowerCase().includes(q));
+      if (!match) return false;
+    }
+
     return true;
   });
 
@@ -78,171 +136,380 @@ export function Home() {
       return false;
     }
     if (activeCategory === "anak") {
-      return p.facilities?.some((f) => f.toLowerCase().includes("anak"));
+      const hasAnak = p.facilities?.some((f) => f.toLowerCase().includes("anak"));
+      if (!hasAnak) return false;
     }
+
+    if (serviceType !== "all" && serviceType !== "pools") {
+      return false;
+    }
+
+    if (selectedCity !== "all" && p.city?.toLowerCase() !== selectedCity.toLowerCase()) {
+      return false;
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const match =
+        p.name?.toLowerCase().includes(q) ||
+        p.city?.toLowerCase().includes(q) ||
+        p.address?.toLowerCase().includes(q) ||
+        p.facilities?.some((f) => f.toLowerCase().includes(q));
+      if (!match) return false;
+    }
+
     return true;
   });
 
+  const hasActiveFilters = searchQuery.trim() !== "" || selectedCity !== "all" || serviceType !== "all";
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setSelectedCity("all");
+    setServiceType("all");
+    setActiveCategory("all");
+  };
+
+  const getServiceLabel = (type) => {
+    switch (type) {
+      case "coach":
+        return "Pelatih Privat";
+      case "sekolah":
+        return "Sekolah Renang";
+      case "pools":
+        return "Tiket Kolam Renang";
+      case "club":
+        return "Klub Renang";
+      case "terapi":
+        return "Terapi Air (Hydro)";
+      default:
+        return "Semua Layanan";
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-28 text-[#0F172A]">
-      <div className="mx-auto max-w-[1280px] px-5 sm:px-6 md:px-10 py-6 md:py-10 space-y-8 md:space-y-10">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-10 pt-3 sm:pt-6 md:py-10 pb-6 space-y-5 sm:space-y-8 md:space-y-10">
         {/* 1. SIGNATURE HERO BANNER */}
         <section>
-          <div className="relative overflow-hidden rounded-[32px] bg-white border border-slate-200/80 p-8 md:p-12 shadow-[0_20px_50px_rgba(11,42,111,0.06)]">
+          <div className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] bg-white border border-slate-200/80 p-5 sm:p-8 md:p-12 shadow-[0_20px_50px_rgba(11,42,111,0.06)]">
             {/* Ambient Ocean Gradient Orbs */}
             <div className="pointer-events-none absolute -right-24 -top-24 w-[450px] h-[450px] rounded-full bg-gradient-to-br from-sky-200/40 to-blue-300/30 blur-2xl" />
             <div className="pointer-events-none absolute -right-10 top-10 w-[220px] h-[220px] rounded-full bg-[#D4FF00]/30 blur-[50px]" />
 
             <div className="relative z-10 max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/80 border border-blue-100 text-[11px] font-bold uppercase tracking-wider text-[#0B2A6F]">
+              <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/80 border border-blue-100 text-[11px] font-bold uppercase tracking-wider text-[#0B2A6F]">
                 <Waves size={13} className="text-[#0284C7]" />
                 <span>Direktori Renang No. 1 Indonesia</span>
               </div>
 
-              <h1 className="mt-5 text-[36px] sm:text-[52px] md:text-[64px] leading-[1.02] tracking-[-0.035em] font-extrabold font-['Sora'] text-[#0B2A6F]">
+              <h1 className="text-[26px] sm:text-[52px] md:text-[64px] leading-[1.15] sm:leading-[1.02] tracking-[-0.035em] font-extrabold font-['Sora'] text-[#0B2A6F]">
                 Temukan <span className="instrument font-normal text-[#0284C7] italic">les renang</span> & tiket kolam terbaik
               </h1>
 
-              <p className="mt-5 max-w-[600px] text-[15px] sm:text-[16px] leading-[1.65] text-slate-600 font-normal">
+              <p className="hidden sm:block mt-5 max-w-[600px] text-[15px] sm:text-[16px] leading-[1.65] text-slate-600 font-normal">
                 Platform lengkap untuk mencari pelatih renang privat bersertifikat, sekolah & akademi renang, terapi air (hydrotherapy), dan reservasi tiket masuk kolam renang instan di kotamu.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="hidden sm:flex mt-8 flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    const el = document.getElementById("search-console-section");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="px-6 h-12 rounded-full bg-[#0B2A6F] text-white hover:bg-[#123DA0] text-[13px] font-bold flex items-center gap-2.5 shadow-[0_10px_24px_rgba(11,42,111,0.22)] transition-all active:scale-[0.98]"
+                  onClick={() => setIsSearchModalOpen(true)}
+                  className="px-6 h-12 rounded-full bg-[#0B2A6F] text-white hover:bg-[#123DA0] text-[13px] font-bold flex items-center gap-2.5 shadow-[0_10px_24px_rgba(11,42,111,0.22)] transition-all active:scale-[0.98] cursor-pointer"
                 >
+                  <Search className="w-4 h-4 text-[#D4FF00]" />
                   <span>Mulai Cari Sekarang</span>
-                  <div className="w-2 h-2 rounded-full bg-[#D4FF00]" />
                 </button>
-
-                <div className="px-4 h-12 rounded-full bg-slate-50 border border-slate-200 text-[13px] font-bold flex items-center gap-2 text-slate-800">
-                  <ShieldCheck className="w-4 h-4 text-[#0284C7]" />
-                  <span>Pelatih & Kolam Terverifikasi</span>
-                </div>
-
-                <div className="px-4 h-12 rounded-full bg-amber-50 border border-amber-200/60 text-[12px] font-semibold flex items-center gap-2 text-amber-900">
-                  <Sun className="w-4 h-4 text-amber-500" />
-                  <span>Tiket Digital Instan</span>
-                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 2. SEARCH CONSOLE (CLEAN FLOATING PILL SEARCH CARD) */}
-        <section id="search-console-section">
-          <form
-            onSubmit={handleSearchSubmit}
-            className="bg-white rounded-[28px] p-6 shadow-[0_16px_36px_rgba(11,42,111,0.05)] border border-slate-200/80 flex flex-col gap-4"
-            data-testid="swimhub-search-console"
+        {/* 2. SLEEK SEARCH TRIGGER PILL & MODAL POPUP (OPSI A) */}
+        <section id="search-console-section" className="space-y-3">
+          {/* Floating Pill Trigger Bar */}
+          <div
+            onClick={() => setIsSearchModalOpen(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setIsSearchModalOpen(true);
+              }
+            }}
+            className="group relative bg-white hover:bg-slate-50/80 rounded-full p-2.5 sm:p-3 shadow-[0_12px_36px_rgba(11,42,111,0.06)] hover:shadow-[0_16px_40px_rgba(11,42,111,0.12)] border border-slate-200/90 hover:border-[#0B2A6F]/40 flex items-center justify-between gap-3 cursor-pointer transition-all active:scale-[0.995]"
+            data-testid="search-modal-trigger"
           >
-            <div className="flex flex-col md:flex-row gap-3">
-              {/* Query input */}
-              <div className="relative flex-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
-                  Kata Kunci
-                </span>
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Nama pelatih, akademi renang, atau kolam..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-12 pl-11 pr-4 rounded-full border border-slate-200 bg-slate-50 text-[13px] text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:bg-white focus:border-[#0B2A6F] focus:shadow-[0_0_0_4px_rgba(11,42,111,0.08)] transition-all"
-                    data-testid="search-query-input"
-                  />
-                </div>
+            <div className="flex items-center gap-3 pl-2.5 sm:pl-3.5 min-w-0 flex-1">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-50 text-[#0B2A6F] flex items-center justify-center shrink-0 group-hover:bg-[#0B2A6F] group-hover:text-white transition-all shadow-xs">
+                <Search className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               </div>
 
-              {/* City selector */}
-              <div className="w-full md:w-56">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
-                  Pilih Kota / Area
-                </span>
-                <div className="relative">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
-                    value={selectedCity}
-                    onChange={(e) => setSelectedCity(e.target.value)}
-                    className="w-full h-12 pl-9 pr-6 rounded-full border border-slate-200 bg-slate-50 text-[13px] text-slate-900 font-semibold focus:outline-none focus:bg-white focus:border-[#0B2A6F] appearance-none cursor-pointer truncate transition-all"
-                    data-testid="search-city-select"
-                  >
-                    <option value="all">Semua Kota</option>
-                    {cities.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+              <div className="flex flex-col min-w-0">
+                <div className="text-[13px] sm:text-[14px] font-bold text-slate-900 truncate">
+                  {searchQuery ? (
+                    <span className="text-[#0B2A6F]">"{searchQuery}"</span>
+                  ) : (
+                    "Cari les renang, pelatih privat, atau tiket kolam..."
+                  )}
                 </div>
-              </div>
-
-              {/* Program selector */}
-              <div className="w-full md:w-56">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
-                  Jenis Layanan
-                </span>
-                <div className="relative">
-                  <Waves className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
-                    value={serviceType}
-                    onChange={(e) => setServiceType(e.target.value)}
-                    className="w-full h-12 pl-9 pr-6 rounded-full border border-slate-200 bg-slate-50 text-[13px] text-slate-900 font-semibold focus:outline-none focus:bg-white focus:border-[#0B2A6F] appearance-none cursor-pointer truncate transition-all"
-                    data-testid="search-type-select"
-                  >
-                    <option value="all">Semua Layanan</option>
-                    <option value="coach">Pelatih Privat</option>
-                    <option value="sekolah">Sekolah Renang</option>
-                    <option value="pools">Kolam Renang & Tiket</option>
-                    <option value="club">Klub Renang</option>
-                    <option value="terapi">Terapi Air (Hydro)</option>
-                  </select>
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 truncate">
+                  <span className="inline-flex items-center gap-1 text-[#0284C7]">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>{selectedCity === "all" ? "Semua Kota" : selectedCity}</span>
+                  </span>
+                  <span className="inline-block w-1 h-1 rounded-full bg-slate-300" />
+                  <span className="truncate">{getServiceLabel(serviceType)}</span>
                 </div>
-              </div>
-
-              {/* Submit CTA */}
-              <div className="flex items-end">
-                <Button
-                  type="submit"
-                  variant="navy"
-                  className="w-full md:w-auto h-12 px-7 rounded-full font-bold text-xs gap-2 shadow-[0_10px_24px_rgba(11,42,111,0.22)]"
-                  data-testid="search-submit-btn"
-                >
-                  <Search className="w-4 h-4 text-[#D4FF00]" />
-                  <span>Cari</span>
-                </Button>
               </div>
             </div>
 
-            {/* Quick tags */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none pt-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
-                Pencarian Populer:
+            <div className="flex items-center gap-2 shrink-0 pr-1">
+              <span className="h-10 sm:h-11 px-4 sm:px-6 rounded-full bg-[#0B2A6F] text-white group-hover:bg-[#123DA0] font-bold text-xs sm:text-[13px] flex items-center gap-2 shadow-[0_4px_16px_rgba(11,42,111,0.22)] transition-all">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4FF00]" />
+                <span className="hidden sm:inline">Cari & Filter</span>
+                <span className="sm:hidden">Cari</span>
               </span>
-              {["Jakarta", "Bandung", "Surabaya", "Pelatih Privat", "Olimpiade 50m", "Anak & Balita"].map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => {
-                    if (tag === "Jakarta" || tag === "Bandung" || tag === "Surabaya") setSelectedCity(tag);
-                    else if (tag === "Pelatih Privat") setServiceType("coach");
-                    else if (tag === "Anak & Balita") setActiveCategory("anak");
-                    else if (tag === "Olimpiade 50m") setServiceType("pools");
-                  }}
-                  className="shrink-0 h-8 px-3.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-semibold transition-all border border-slate-200/60"
-                >
-                  {tag}
-                </button>
-              ))}
             </div>
-          </form>
+          </div>
+
+          {/* Active Filter Chips (if any filter is applied) */}
+          {hasActiveFilters && (
+            <div className="flex items-center flex-wrap gap-2 px-2 text-xs">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                Filter Aktif:
+              </span>
+              {searchQuery.trim() && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0B2A6F] border border-blue-200/80 font-semibold">
+                  <span>Kata Kunci: "{searchQuery}"</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSearchQuery("");
+                    }}
+                    className="hover:text-red-500 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {selectedCity !== "all" && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200 font-semibold">
+                  <MapPin className="w-3 h-3 text-[#0284C7]" />
+                  <span>{selectedCity}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedCity("all");
+                    }}
+                    className="hover:text-red-500 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {serviceType !== "all" && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 font-semibold">
+                  <Waves className="w-3 h-3 text-indigo-600" />
+                  <span>{getServiceLabel(serviceType)}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setServiceType("all");
+                    }}
+                    className="hover:text-red-500 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-red-600 transition-colors cursor-pointer ml-1"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset Semua</span>
+              </button>
+            </div>
+          )}
         </section>
+
+        {/* SEARCH & FILTER POPUP MODAL (OPSI A - FULL SCREEN) */}
+        {isSearchModalOpen && (
+          <div
+            className="fixed inset-0 z-[100] bg-white overflow-y-auto flex flex-col animate-in fade-in duration-200"
+            onClick={() => setIsSearchModalOpen(false)}
+          >
+            <div
+              className="relative w-full max-w-2xl mx-auto min-h-screen flex flex-col bg-white"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header: Menempel pas di atas tanpa sisa ruang kosong */}
+              <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between shrink-0 shadow-xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-[#0B2A6F] flex items-center justify-center shrink-0">
+                    <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#0284C7]" />
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold font-['Sora'] text-[#0B2A6F] leading-tight">
+                      Cari Kolam & Les Renang
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-slate-500">
+                      Filter berdasarkan kata kunci, area kota, dan jenis program
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsSearchModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+                  aria-label="Tutup pop-up pencarian"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Form Content */}
+              <form
+                onSubmit={(e) => {
+                  handleSearchSubmit(e);
+                  setIsSearchModalOpen(false);
+                }}
+                className="p-4 sm:p-6 flex-1 flex flex-col justify-between"
+              >
+                <div className="space-y-4">
+                  {/* 1. Keyword Input */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      aria-label="Kata kunci pencarian"
+                      placeholder="Cari nama pelatih, akademi renang, atau kolam..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full h-12 pl-11 pr-10 rounded-2xl border border-slate-200 bg-slate-50 text-[13px] text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:bg-white focus:border-[#0B2A6F] focus:shadow-[0_0_0_4px_rgba(11,42,111,0.08)] transition-all"
+                      autoFocus
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        aria-label="Hapus kata kunci"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 2. City Selector */}
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <select
+                      value={selectedCity}
+                      aria-label="Pilih kota atau lokasi"
+                      onChange={(e) => setSelectedCity(e.target.value)}
+                      className="w-full h-12 pl-11 pr-10 rounded-2xl border border-slate-200 bg-slate-50 text-[13px] text-slate-900 font-semibold focus:outline-none focus:bg-white focus:border-[#0B2A6F] appearance-none cursor-pointer transition-all"
+                    >
+                      <option value="all">Semua Kota (Seluruh Indonesia)</option>
+                      {cities.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+
+                  {/* 3. Service Type Selector */}
+                  <div className="relative">
+                    <Layers className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <select
+                      value={serviceType}
+                      aria-label="Pilih jenis layanan"
+                      onChange={(e) => setServiceType(e.target.value)}
+                      className="w-full h-12 pl-11 pr-10 rounded-2xl border border-slate-200 bg-slate-50 text-[13px] text-slate-900 font-semibold focus:outline-none focus:bg-white focus:border-[#0B2A6F] appearance-none cursor-pointer transition-all"
+                    >
+                      <option value="all">Semua Layanan (Pelatih, Kolam, Klub, Terapi)</option>
+                      <option value="coach">Pelatih Privat</option>
+                      <option value="sekolah">Sekolah Renang</option>
+                      <option value="pools">Tiket Kolam</option>
+                      <option value="club">Klub Renang</option>
+                      <option value="terapi">Terapi Air</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+
+                  {/* 4. Quick Suggestions */}
+                  <div className="pt-2">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-2">
+                      Pencarian Cepat / Rekomendasi:
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {["Jakarta", "Bandung", "Surabaya", "Pelatih Privat", "Olimpiade 50m", "Anak & Balita"].map(
+                        (tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              if (tag === "Jakarta" || tag === "Bandung" || tag === "Surabaya") {
+                                setSelectedCity(tag);
+                              } else if (tag === "Pelatih Privat") {
+                                setServiceType("coach");
+                              } else if (tag === "Anak & Balita") {
+                                setActiveCategory("anak");
+                              } else if (tag === "Olimpiade 50m") {
+                                setServiceType("pools");
+                              }
+                            }}
+                            className="h-8 px-3.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200/60 transition-all cursor-pointer"
+                          >
+                            {tag}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Action Buttons */}
+                <div className="pt-6 mt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="text-xs font-bold text-slate-500 hover:text-red-600 flex items-center gap-1.5 cursor-pointer order-2 sm:order-1 py-2"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset Filter</span>
+                  </button>
+
+                  <div className="flex items-center gap-2 w-full sm:w-auto order-1 sm:order-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsSearchModalOpen(false)}
+                      className="flex-1 sm:flex-none h-12 px-5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Terapkan di Beranda
+                    </button>
+                    <Button
+                      type="submit"
+                      variant="navy"
+                      className="flex-1 sm:flex-none h-12 px-6 rounded-full font-bold text-xs gap-2 shadow-[0_8px_20px_rgba(11,42,111,0.22)] cursor-pointer"
+                    >
+                      <Search className="w-4 h-4 text-[#D4FF00]" />
+                      <span>Buka Halaman Hasil</span>
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* 3. MAIN CONTENT (LESSONS & POOLS WITH RESPONSIVE GRID) */}
         <main className="space-y-8">
@@ -271,7 +538,7 @@ export function Home() {
               {/* Lessons & Coaches Section */}
               {filteredProviders.length > 0 && (
                 <div className="space-y-4">
-                  <div className="flex items-end justify-between">
+                  <div className="flex items-end justify-between gap-4">
                     <div>
                       <h2 className="font-['Sora'] text-xl md:text-2xl font-bold text-[#0B2A6F]">
                         Pelatih Renang & Akademi Pilihan
@@ -280,16 +547,75 @@ export function Home() {
                         Instruktur berlisensi dengan kurikulum privat terarah untuk anak & dewasa.
                       </p>
                     </div>
-                    <Link to="/providers" className="text-xs font-bold text-[#0B2A6F] hover:underline">
-                      Lihat Semua ({filteredProviders.length}) →
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/providers"
+                        className="hidden sm:inline-flex text-xs font-bold text-[#0B2A6F] hover:underline mr-2"
+                      >
+                        Lihat Semua ({filteredProviders.length}) →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => scrollSlider(providersSliderRef, -1)}
+                        aria-label="Geser ke kiri"
+                        className="w-8 h-8 md:w-9 md:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 flex items-center justify-center text-slate-700 shadow-xs hover:border-slate-300 transition-all cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollSlider(providersSliderRef, 1)}
+                        aria-label="Geser ke kanan"
+                        className="w-8 h-8 md:w-9 md:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 flex items-center justify-center text-slate-700 shadow-xs hover:border-slate-300 transition-all cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
-                  {/* 3-Column Responsive Grid matching artifact */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {/* Horizontal Slider: Minimal 4 items visible on desktop + Action Card at end */}
+                  <div
+                    ref={providersSliderRef}
+                    className="flex items-stretch gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory py-3 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  >
                     {filteredProviders.map((prov) => (
-                      <ProviderCard key={prov.id} provider={prov} />
+                      <div
+                        key={prov.id}
+                        className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col"
+                      >
+                        <ProviderCard provider={prov} />
+                      </div>
                     ))}
+
+                    {/* Action Card: Lihat Semua di akhir slider */}
+                    <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col">
+                      <Link
+                        to="/providers"
+                        className="group bg-gradient-to-br from-blue-50/90 via-sky-50/50 to-white rounded-[24px] border-2 border-dashed border-blue-200 hover:border-blue-500 shadow-[0_20px_40px_rgba(11,42,111,0.06)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.12)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-5 flex flex-col justify-between items-center text-center cursor-pointer flex-1 h-full"
+                      >
+                        <div className="my-auto flex flex-col items-center">
+                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0B2A6F] to-[#2EC4B6] text-white flex items-center justify-center shadow-md shadow-blue-900/15 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+                            <Compass className="w-6 h-6" />
+                          </div>
+                          <h3 className="mt-3.5 font-['Sora'] text-base font-bold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
+                            Lihat Semua Pelatih
+                          </h3>
+                          <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-blue-100/80 text-[#0B2A6F] rounded-full text-[11px] font-semibold">
+                            Total {filteredProviders.length} Pelatih & Akademi
+                          </span>
+                          <p className="text-[11px] text-slate-500 mt-2 leading-relaxed max-w-[200px]">
+                            Jelajahi seluruh daftar lengkap dengan filter kota dan tarif sesi.
+                          </p>
+                        </div>
+
+                        <div className="w-full pt-3 border-t border-blue-100/80">
+                          <span className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0B2A6F] group-hover:bg-[#2EC4B6] text-white font-bold text-xs shadow-sm transition-colors duration-200">
+                            <span>Buka Katalog Pelatih</span>
+                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               )}
@@ -297,7 +623,7 @@ export function Home() {
               {/* Waves & Pools Section */}
               {filteredPools.length > 0 && (
                 <div className="space-y-4">
-                  <div className="flex items-end justify-between">
+                  <div className="flex items-end justify-between gap-4">
                     <div>
                       <h2 className="font-['Sora'] text-xl md:text-2xl font-bold text-[#0B2A6F]">
                         Kolam Renang & Tiket Masuk
@@ -306,16 +632,75 @@ export function Home() {
                         Standar olimpiade, kolam air hangat, dan wahana rekreasi keluarga.
                       </p>
                     </div>
-                    <Link to="/pools" className="text-xs font-bold text-[#0B2A6F] hover:underline">
-                      Lihat Semua ({filteredPools.length}) →
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/pools"
+                        className="hidden sm:inline-flex text-xs font-bold text-[#0B2A6F] hover:underline mr-2"
+                      >
+                        Lihat Semua ({filteredPools.length}) →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => scrollSlider(poolsSliderRef, -1)}
+                        aria-label="Geser ke kiri"
+                        className="w-8 h-8 md:w-9 md:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 flex items-center justify-center text-slate-700 shadow-xs hover:border-slate-300 transition-all cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollSlider(poolsSliderRef, 1)}
+                        aria-label="Geser ke kanan"
+                        className="w-8 h-8 md:w-9 md:h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 flex items-center justify-center text-slate-700 shadow-xs hover:border-slate-300 transition-all cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
-                  {/* 3-Column Responsive Grid matching artifact */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {/* Horizontal Slider: Minimal 4 items visible on desktop + Action Card at end */}
+                  <div
+                    ref={poolsSliderRef}
+                    className="flex items-stretch gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory py-3 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  >
                     {filteredPools.map((pool) => (
-                      <PoolCard key={pool.id} pool={pool} />
+                      <div
+                        key={pool.id}
+                        className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col"
+                      >
+                        <PoolCard pool={pool} />
+                      </div>
                     ))}
+
+                    {/* Action Card: Lihat Semua di akhir slider */}
+                    <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col">
+                      <Link
+                        to="/pools"
+                        className="group bg-gradient-to-br from-blue-50/90 via-sky-50/50 to-white rounded-[24px] border-2 border-dashed border-blue-200 hover:border-blue-500 shadow-[0_20px_40px_rgba(11,42,111,0.06)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.12)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-5 flex flex-col justify-between items-center text-center cursor-pointer flex-1 h-full"
+                      >
+                        <div className="my-auto flex flex-col items-center">
+                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0B2A6F] to-[#2EC4B6] text-white flex items-center justify-center shadow-md shadow-blue-900/15 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+                            <Waves className="w-6 h-6" />
+                          </div>
+                          <h3 className="mt-3.5 font-['Sora'] text-base font-bold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
+                            Lihat Semua Kolam
+                          </h3>
+                          <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-blue-100/80 text-[#0B2A6F] rounded-full text-[11px] font-semibold">
+                            Total {filteredPools.length} Kolam Renang
+                          </span>
+                          <p className="text-[11px] text-slate-500 mt-2 leading-relaxed max-w-[200px]">
+                            Jelajahi seluruh fasilitas kolam renang lengkap dengan tiket masuk.
+                          </p>
+                        </div>
+
+                        <div className="w-full pt-3 border-t border-blue-100/80">
+                          <span className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0B2A6F] group-hover:bg-[#2EC4B6] text-white font-bold text-xs shadow-sm transition-colors duration-200">
+                            <span>Buka Katalog Kolam</span>
+                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               )}

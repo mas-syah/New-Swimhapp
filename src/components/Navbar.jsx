@@ -8,10 +8,10 @@ export function Navbar() {
 
   const navLinks = [
     { label: "Beranda", path: "/" },
-    { label: "Les & Pelatih", path: "/providers" },
-    { label: "Kolam Renang", path: "/pools" },
-    { label: "Peta Fasilitas", path: "/map" },
-    { label: "Cek Tiket", path: "/check-ticket" },
+    { label: "Les", path: "/providers" },
+    { label: "Kolam", path: "/pools" },
+    { label: "Peta", path: "/map" },
+    { label: "Tiket", path: "/check-ticket" },
   ];
 
   const isActive = (p) => {
@@ -21,7 +21,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/85 border-b border-slate-200/80 transition-all">
+    <header className="hidden md:block sticky top-0 z-50 backdrop-blur-xl bg-white/85 border-b border-slate-200/80 transition-all">
       <div className="mx-auto max-w-[1280px] px-5 sm:px-6 md:px-10 h-[72px] flex items-center justify-between">
         {/* Brand Logo Lockup */}
         <Link to="/" className="flex items-center gap-3 group" data-testid="brand-logo">

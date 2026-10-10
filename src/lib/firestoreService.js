@@ -58,7 +58,7 @@ const initialProviders = [
     price_unit: "bulan",
     phone: "081234567001",
     whatsapp: "6281234567001",
-    rating: 4.9,
+    rating: 5.0,
     review_count: 1,
     specialties: ["Anak-anak", "Dewasa", "Gaya Bebas", "Gaya Dada"],
     schedule: "Senin - Sabtu, 08:00 - 20:00",
@@ -80,7 +80,7 @@ const initialProviders = [
     price_unit: "bulan",
     phone: "081234567002",
     whatsapp: "6281234567002",
-    rating: 4.8,
+    rating: 0,
     review_count: 0,
     specialties: ["Kompetisi", "Komunitas", "Latihan Atlet"],
     schedule: "Selasa, Kamis, Sabtu, 16:00 - 21:00",
@@ -102,7 +102,7 @@ const initialProviders = [
     price_unit: "sesi",
     phone: "081234567003",
     whatsapp: "6281234567003",
-    rating: 5.0,
+    rating: 0,
     review_count: 0,
     specialties: ["Privat", "Teknik Lanjutan", "Persiapan Lomba"],
     schedule: "Fleksibel sesuai kesepakatan",
@@ -124,7 +124,7 @@ const initialProviders = [
     price_unit: "sesi",
     phone: "081234567004",
     whatsapp: "6281234567004",
-    rating: 4.9,
+    rating: 0,
     review_count: 0,
     specialties: ["Hidroterapi", "Rehabilitasi", "Relaksasi", "Lansia"],
     schedule: "Senin - Jumat, 09:00 - 17:00",
@@ -146,7 +146,7 @@ const initialProviders = [
     price_unit: "bulan",
     phone: "081234567005",
     whatsapp: "6281234567005",
-    rating: 4.7,
+    rating: 0,
     review_count: 0,
     specialties: ["Anak-anak", "Balita", "Water Play"],
     schedule: "Setiap hari, 08:00 - 18:00",
@@ -168,7 +168,7 @@ const initialProviders = [
     price_unit: "sesi",
     phone: "081234567006",
     whatsapp: "6281234567006",
-    rating: 4.9,
+    rating: 0,
     review_count: 0,
     specialties: ["Pemula Dewasa", "Anti Takut Air", "Privat Wanita"],
     schedule: "Fleksibel",
@@ -197,7 +197,7 @@ const initialPools = [
     phone: "0215678001",
     depth: "1.4m - 3m",
     length: "50m",
-    rating: 4.8,
+    rating: 5.0,
     review_count: 1,
     lat: -6.2185,
     lng: 106.8017,
@@ -231,7 +231,7 @@ const initialPools = [
     phone: "0225678002",
     depth: "0.6m - 1.8m",
     length: "25m",
-    rating: 4.6,
+    rating: 0,
     review_count: 0,
     lat: -6.8926,
     lng: 107.606,
@@ -264,7 +264,7 @@ const initialPools = [
     phone: "0315678003",
     depth: "1.2m - 2m",
     length: "25m",
-    rating: 4.9,
+    rating: 0,
     review_count: 0,
     lat: -7.279,
     lng: 112.781,
@@ -338,6 +338,9 @@ export async function getFirestoreProviders({ type, city, q } = {}) {
   try {
     const snap = await getDocs(collection(db, path));
     let list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (list.length === 0) {
+      list = [...initialProviders];
+    }
 
     if (type && type !== "all") {
       list = list.filter((p) => p.type === type);
@@ -356,7 +359,15 @@ export async function getFirestoreProviders({ type, city, q } = {}) {
     }
     return list;
   } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, path);
+    console.warn("Firestore providers read notice, using fallback data:", err);
+    let list = [...initialProviders];
+    if (type && type !== "all") list = list.filter((p) => p.type === type);
+    if (city && city !== "all") list = list.filter((p) => p.city?.toLowerCase() === city.toLowerCase());
+    if (q) {
+      const qLower = q.toLowerCase();
+      list = list.filter((p) => (p.name || "").toLowerCase().includes(qLower));
+    }
+    return list;
   }
 }
 
@@ -364,10 +375,11 @@ export async function getFirestoreProviderById(pid) {
   const path = `providers/${pid}`;
   try {
     const snap = await getDoc(doc(db, "providers", pid));
-    if (!snap.exists()) return null;
-    return { id: snap.id, ...snap.data() };
+    if (snap.exists()) return { id: snap.id, ...snap.data() };
+    return initialProviders.find((p) => p.id === pid) || null;
   } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+    console.warn("Firestore provider read notice, using fallback:", err);
+    return initialProviders.find((p) => p.id === pid) || null;
   }
 }
 
@@ -379,7 +391,7 @@ export async function addFirestoreProvider(data) {
       ...data,
       id,
       created_at: new Date().toISOString(),
-      rating: data.rating ?? 4.8,
+      rating: data.rating ?? 0,
       review_count: 0,
     };
     await setDoc(doc(db, "providers", id), payload);
@@ -415,6 +427,9 @@ export async function getFirestorePools({ city, q } = {}) {
   try {
     const snap = await getDocs(collection(db, path));
     let list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (list.length === 0) {
+      list = [...initialPools];
+    }
 
     if (city && city !== "all") {
       list = list.filter((p) => p.city?.toLowerCase() === city.toLowerCase());
@@ -430,7 +445,14 @@ export async function getFirestorePools({ city, q } = {}) {
     }
     return list;
   } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, path);
+    console.warn("Firestore pools read notice, using fallback data:", err);
+    let list = [...initialPools];
+    if (city && city !== "all") list = list.filter((p) => p.city?.toLowerCase() === city.toLowerCase());
+    if (q) {
+      const qLower = q.toLowerCase();
+      list = list.filter((p) => (p.name || "").toLowerCase().includes(qLower));
+    }
+    return list;
   }
 }
 
@@ -438,10 +460,11 @@ export async function getFirestorePoolById(pid) {
   const path = `pools/${pid}`;
   try {
     const snap = await getDoc(doc(db, "pools", pid));
-    if (!snap.exists()) return null;
+    if (!snap.exists()) return initialPools.find((p) => p.id === pid) || null;
     return { id: snap.id, ...snap.data() };
   } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+    console.warn("Firestore pool read notice, using fallback:", err);
+    return initialPools.find((p) => p.id === pid) || null;
   }
 }
 
@@ -453,7 +476,7 @@ export async function addFirestorePool(data) {
       ...data,
       id,
       created_at: new Date().toISOString(),
-      rating: data.rating ?? 4.7,
+      rating: data.rating ?? 0,
       review_count: 0,
       gallery: data.gallery || [],
       facilities: data.facilities || [],
@@ -667,7 +690,7 @@ export async function recomputeFirestoreRating(targetType, targetId) {
     const avg =
       count > 0
         ? Math.round((reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / count) * 10) / 10
-        : 5.0;
+        : 0;
 
     const collectionName = targetType === "provider" ? "providers" : "pools";
     await updateDoc(doc(db, collectionName, targetId), {

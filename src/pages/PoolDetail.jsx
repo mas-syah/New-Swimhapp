@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -65,6 +65,38 @@ export function PoolDetail() {
   const [confirmedBooking, setConfirmedBooking] = useState(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+
+  // Floating tariff & action bar: auto-hide when scrolled to or past the tariff/booking card section
+  const [showFloatingTariff, setShowFloatingTariff] = useState(true);
+  const cardSectionRef = useRef(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!cardSectionRef.current) return;
+      const rect = cardSectionRef.current.getBoundingClientRect();
+      const windowHeight = window.innerHeight;
+
+      // When the card section top enters viewport (within 80px from bottom), hide floating bar
+      if (rect.top <= windowHeight - 80) {
+        setShowFloatingTariff(false);
+      } else {
+        setShowFloatingTariff(true);
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [pool]);
+
+  const scrollToBooking = () => {
+    if (cardSectionRef.current) {
+      cardSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      const el = document.getElementById("booking-section");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   const fetchPool = async () => {
     try {
@@ -263,15 +295,22 @@ export function PoolDetail() {
                   <span className="inline-flex items-center gap-1 bg-[#D6FF57] text-[#121826] text-[10px] font-extrabold uppercase px-3 py-1 rounded-full shadow-sm">
                     Wave Facility
                   </span>
-                  <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span className="font-extrabold text-white tabular-nums">
-                      {pool.rating ? pool.rating.toFixed(1) : "4.8"}
-                    </span>
-                    <span className="text-white/80">
-                      ({pool.review_count ?? 0})
-                    </span>
-                  </div>
+                  {pool.review_count > 0 && pool.rating > 0 ? (
+                    <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      <span className="font-extrabold text-white tabular-nums">
+                        {Number(pool.rating).toFixed(1)}
+                      </span>
+                      <span className="text-white/80">
+                        ({pool.review_count})
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
+                      <span className="font-bold text-white/90">Baru</span>
+                      <span className="text-white/70">(0 ulasan)</span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -321,67 +360,52 @@ export function PoolDetail() {
 
             {/* Gallery Thumbnails */}
             {allImages.length > 1 && (
-              <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar scrollbar-none">
-                <div className="flex items-center gap-2.5 shrink-0">
-                  {allImages.map((imgUrl, idx) => {
-                    const isSelected = currentImage === imgUrl;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedImage(imgUrl);
-                          setImageError(false);
-                        }}
-                        className={`group/thumb relative w-20 h-14 rounded-[14px] overflow-hidden shrink-0 transition-all duration-200 cursor-pointer focus:outline-none bg-slate-200 ${
-                          isSelected
-                            ? "border-2 border-[#0B2A6F] ring-2 ring-[#0B2A6F]/25 shadow-md scale-105 opacity-100"
-                            : "border border-black/10 opacity-70 hover:opacity-100 hover:scale-[1.03] active:scale-95"
+              <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5 overflow-x-auto no-scrollbar scrollbar-none">
+                {allImages.map((imgUrl, idx) => {
+                  const isSelected = currentImage === imgUrl;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedImage(imgUrl);
+                        setImageError(false);
+                      }}
+                      className={`group/thumb relative w-20 h-14 rounded-[14px] overflow-hidden shrink-0 transition-all duration-200 cursor-pointer focus:outline-none bg-slate-200 ${
+                        isSelected
+                          ? "border-2 border-[#0B2A6F] ring-2 ring-[#0B2A6F]/25 shadow-md scale-105 opacity-100"
+                          : "border border-black/10 opacity-70 hover:opacity-100 hover:scale-[1.03] active:scale-95"
+                      }`}
+                      aria-label={`Pilih foto ${idx + 1}`}
+                    >
+                      {/* Shimmer skeleton while thumbnail image is loading */}
+                      {!loadedThumbnails[imgUrl] && (
+                        <div className="absolute inset-0 bg-slate-200 animate-shimmer z-0" />
+                      )}
+
+                      <img
+                        src={imgUrl}
+                        alt={`Thumbnail ${idx + 1}`}
+                        className={`w-full h-full object-cover transition-opacity duration-300 ${
+                          loadedThumbnails[imgUrl] ? "opacity-100" : "opacity-0"
                         }`}
-                        aria-label={`Pilih foto ${idx + 1}`}
-                      >
-                        {/* Shimmer skeleton while thumbnail image is loading */}
-                        {!loadedThumbnails[imgUrl] && (
-                          <div className="absolute inset-0 bg-slate-200 animate-shimmer z-0" />
-                        )}
-
-                        <img
-                          src={imgUrl}
-                          alt={`Thumbnail ${idx + 1}`}
-                          className={`w-full h-full object-cover transition-opacity duration-300 ${
-                            loadedThumbnails[imgUrl] ? "opacity-100" : "opacity-0"
-                          }`}
-                          referrerPolicy="no-referrer"
-                          onLoad={() =>
-                            setLoadedThumbnails((prev) => ({ ...prev, [imgUrl]: true }))
-                          }
-                        />
-                        {isSelected && (
-                          <span className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-[#D6FF57] ring-1 ring-black/20" />
-                        )}
-                        {idx === 0 && (
-                          <span className="absolute top-1 left-1 bg-black/60 backdrop-blur-xs text-[9px] text-white font-extrabold px-1.5 py-0.2 rounded-full">
-                            Utama
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const idx = allImages.indexOf(currentImage);
-                    setLightboxIndex(idx >= 0 ? idx : 0);
-                    setLightboxOpen(true);
-                  }}
-                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#0B2A6F] bg-white border border-slate-200 hover:bg-slate-100 transition-colors shadow-2xs cursor-pointer ml-auto"
-                >
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Lihat Full ({allImages.length})</span>
-                </button>
+                        referrerPolicy="no-referrer"
+                        onLoad={() =>
+                          setLoadedThumbnails((prev) => ({ ...prev, [imgUrl]: true }))
+                        }
+                      />
+                      {isSelected && (
+                        <span className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-[#D6FF57] ring-1 ring-black/20" />
+                      )}
+                      {idx === 0 && (
+                        <span className="absolute top-1 left-1 bg-black/60 backdrop-blur-xs text-[9px] text-white font-extrabold px-1.5 py-0.2 rounded-full">
+                          Utama
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -416,10 +440,10 @@ export function PoolDetail() {
               )}
 
               {/* Address and Map link */}
-              <div className="pt-3.5 border-t border-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[#6B7280]">
-                <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+              <div className="pt-3.5 border-t border-black/5 space-y-2.5 text-xs text-[#6B7280]">
+                <div className="flex items-start sm:items-center gap-2 min-w-0">
                   <MapPin className="w-4 h-4 text-[#0B2A6F] shrink-0 mt-0.5 sm:mt-0" />
-                  <span className="text-slate-700 font-medium leading-relaxed sm:truncate">
+                  <span className="text-slate-700 font-medium leading-relaxed">
                     {pool.address}
                   </span>
                 </div>
@@ -432,12 +456,11 @@ export function PoolDetail() {
                   })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block shrink-0"
-                  title="Petunjuk Arah Google Maps"
+                  className="block"
                 >
                   <Button
                     variant="ghost"
-                    className="h-10 rounded-full text-[#6B7280] hover:text-[#121826] font-semibold gap-2 text-xs"
+                    className="w-full h-10 rounded-full text-[#6B7280] hover:text-[#121826] font-semibold gap-2 text-xs"
                   >
                     <Navigation className="w-3.5 h-3.5 text-[#0B2A6F]" />
                     Petunjuk Arah Google Maps
@@ -484,7 +507,7 @@ export function PoolDetail() {
         </div>
 
         {/* Booking Widget Column */}
-        <div id="booking-section" className="lg:col-span-5 lg:sticky lg:top-24 w-full">
+        <div id="booking-section" ref={cardSectionRef} className="lg:col-span-5 lg:sticky lg:top-24 w-full">
           <div
             className="bg-white rounded-[28px] p-5 border border-[#E5E7EB] shadow-[0_12px_32px_rgba(11,42,111,0.08)] space-y-4"
             data-testid="pool-booking-widget"
@@ -823,25 +846,31 @@ export function PoolDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Mobile Sticky Booking Bar */}
-      <div className="lg:hidden fixed bottom-[76px] left-4 right-4 z-40 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_12px_32px_rgba(11,42,111,0.15)] flex items-center justify-between">
+      {/* Floating Tariff & Action Bar (Auto-hide ketika scroll melewati card section tarif) */}
+      <div
+        className={`lg:hidden fixed bottom-[84px] md:bottom-5 left-4 right-4 max-w-md md:max-w-lg mx-auto z-40 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_16px_36px_rgba(11,42,111,0.18)] flex items-center justify-between transition-all duration-300 ease-in-out ${
+          showFloatingTariff
+            ? "opacity-100 translate-y-0 pointer-events-auto"
+            : "opacity-0 translate-y-4 pointer-events-none"
+        }`}
+      >
         <div>
-          <span className="text-[10px] text-slate-500 font-semibold block uppercase tracking-wider">Mulai dari</span>
-          <span className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F] tabular-nums">
-            {formatRupiah(totalPrice || 0)}
-          </span>
+          <span className="text-[10px] text-slate-500 font-semibold block uppercase tracking-wider">Tiket Masuk</span>
+          <div className="flex items-baseline gap-1">
+            <span className="font-['Sora'] font-extrabold text-sm sm:text-base text-[#0B2A6F] tabular-nums">
+              {formatRupiah(unitPrice || pool?.ticket_types?.[0]?.price || pool?.price_from || pool?.price || 0)}
+            </span>
+            <span className="text-[10px] text-slate-500 font-medium">/orang</span>
+          </div>
         </div>
         <Button
           type="button"
-          onClick={() => {
-            const el = document.getElementById("booking-section");
-            if (el) el.scrollIntoView({ behavior: "smooth" });
-          }}
-          variant="navy"
-          className="h-9 px-4 text-xs font-bold rounded-full shadow-xs"
+          onClick={scrollToBooking}
+          className="h-10 px-5 text-xs sm:text-sm font-bold rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white shadow-md active:scale-95 transition-all gap-1.5"
           data-testid="mobile-sticky-book-btn"
         >
-          Pesan Tiket Sekarang
+          <Waves className="w-3.5 h-3.5 text-[#D4FF00]" />
+          <span>Pesan Tiket</span>
         </Button>
       </div>
     </motion.div>

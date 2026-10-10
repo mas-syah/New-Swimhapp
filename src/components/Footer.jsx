@@ -8,7 +8,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="w-full px-5 sm:px-6 md:px-10 pb-20 md:pb-10 pt-4">
+    <footer className="hidden md:block w-full px-5 sm:px-6 md:px-10 pb-10 pt-4">
       <div className="mx-auto max-w-[1280px] rounded-[32px] bg-[#0B2A6F] text-white p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 shadow-[0_20px_48px_rgba(11,42,111,0.25)]">
         <div>
           <div className="flex items-center gap-3">
@@ -22,7 +22,7 @@ export function Footer() {
             <span className="font-['Sora'] font-black tracking-tight text-[20px]">
               SwimHub Indonesia
             </span>
-            <span className="px-3 py-1 rounded-full bg-white/10 text-[11px] font-bold text-[#D4FF00]">
+            <span className="hidden md:inline-flex items-center px-3 py-1 rounded-full bg-white/10 text-[11px] font-bold text-[#D4FF00]">
               Direktori Renang Terpercaya
             </span>
           </div>
@@ -31,7 +31,7 @@ export function Footer() {
             Platform direktori terpadu untuk menemukan pelatih renang berlisensi, les renang privat anak & dewasa, fasilitas terapi air (hydrotherapy), dan pemesanan tiket kolam renang seluruh Indonesia.
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4 text-xs font-semibold text-white/80">
+          <div className="mt-6 hidden md:flex flex-wrap items-center gap-4 text-xs font-semibold text-white/80">
             <Link to="/providers" className="hover:text-white transition-colors">
               Les & Pelatih Privat
             </Link>

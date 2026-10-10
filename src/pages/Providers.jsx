@@ -67,13 +67,13 @@ export function Providers() {
       <div className="space-y-4 border-b border-slate-200/80 pb-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B2A6F] bg-[#D4FF00] px-3 py-1 rounded-full inline-block mb-1 shadow-2xs">
+            <span className="hidden sm:inline-block text-[11px] font-extrabold uppercase tracking-wider text-[#0B2A6F] bg-[#D4FF00] px-3 py-1 rounded-full mb-1 shadow-2xs">
               Instruktur Berlisensi
             </span>
-            <h1 className="font-['Sora'] text-2xl md:text-3xl font-extrabold text-[#0B2A6F] tracking-tight mt-1">
+            <h1 className="font-['Sora'] text-2xl md:text-3xl font-extrabold text-[#0B2A6F] tracking-tight mt-0 sm:mt-1">
               Les Renang Privat & Akademi
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            <p className="hidden sm:block text-xs sm:text-sm text-slate-500 mt-1">
               Menampilkan {providers.length} pelatih & akademi renang terverifikasi
             </p>
           </div>
@@ -177,7 +177,7 @@ export function Providers() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
           {providers.map((prov, index) => (
             <motion.div
               key={prov.id}

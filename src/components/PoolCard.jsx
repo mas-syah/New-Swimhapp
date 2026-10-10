@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Star, Waves } from "lucide-react";
 import { formatRupiah } from "@/lib/apiClient";
 
 export function PoolCard({ pool }) {
+  const navigate = useNavigate();
   const [imageError, setImageError] = useState(false);
   const minTicketPrice = (() => {
     if (pool.ticket_types && pool.ticket_types.length > 0) {
@@ -17,18 +18,20 @@ export function PoolCard({ pool }) {
 
   return (
     <article
-      className="group bg-white rounded-[24px] p-3.5 border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.08)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.14)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 flex flex-col justify-between"
+      onClick={() => navigate(`/pools/${pool.id}`, { state: { pool } })}
+      className="group bg-white rounded-[24px] overflow-hidden border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.08)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.14)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 flex flex-col justify-between cursor-pointer h-full"
       data-testid={`pool-card-${pool.id}`}
     >
-      <div>
-        {/* Clickable Image Container with 16px radius & Badge */}
-        <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#2EC4B6] via-[#5AA2D8] to-[#8FC3E8] rounded-[16px] border border-black/5">
+      <div className="flex flex-col h-full">
+        {/* Clickable Image Container with flush top, left, and right */}
+        <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#2EC4B6] via-[#5AA2D8] to-[#8FC3E8]">
           <Link
             to={`/pools/${pool.id}`}
             state={{ pool }}
             className="block w-full h-full cursor-pointer relative"
             data-testid={`pool-card-image-${pool.id}`}
             aria-label={`Buka detail ${pool.name}`}
+            onClick={(e) => e.stopPropagation()}
           >
             {!imageError && pool.image ? (
               <img
@@ -51,59 +54,75 @@ export function PoolCard({ pool }) {
           </Link>
 
           {/* Category Badge */}
-          <div className="absolute top-3 left-3 z-10">
+          <div className="absolute top-3 left-3 z-10 pointer-events-none">
             <span className="inline-flex items-center gap-1 bg-white/95 backdrop-blur-sm text-[#0B2A6F] text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
               <span>Kolam Renang</span>
             </span>
           </div>
 
-          {/* Floating Info Pill on image */}
-          <div className="absolute bottom-3 left-3 z-10 pointer-events-none">
-            <div className="px-2.5 py-1 rounded-full bg-[#0B2A6F]/90 backdrop-blur-sm text-white text-[11px] font-bold flex items-center gap-1 shadow-xs">
-              <span>◍ {pool.city} • {pool.length || "50m"}</span>
+          {/* Top-right Location Badge */}
+          <div className="absolute top-3 right-3 z-10 pointer-events-none">
+            <div className="px-2.5 py-1 rounded-full bg-[#111827]/85 backdrop-blur-sm text-white text-[11px] font-semibold flex items-center gap-1 shadow-xs">
+              <span className="text-amber-300 text-[10px]">📍</span>
+              <span>{pool.city}</span>
             </div>
           </div>
+
+          {/* Floating Info Pill on image */}
+          {pool.length && (
+            <div className="absolute bottom-3 left-3 z-10 pointer-events-none">
+              <div className="px-2.5 py-1 rounded-full bg-[#111827]/80 backdrop-blur-sm text-white text-[10px] font-medium flex items-center gap-1 shadow-xs">
+                <span>Panjang {pool.length}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Content details */}
-        <div className="p-2 pt-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <Link to={`/pools/${pool.id}`} state={{ pool }}>
-                <h3 className="font-['Sora'] font-bold text-[16px] text-[#0B2A6F] group-hover:text-[#0284C7] transition-colors leading-tight line-clamp-1">
-                  {pool.name}
-                </h3>
-              </Link>
-              <p className="mt-1 text-[12px] text-slate-500 line-clamp-1">
-                {pool.address || pool.city}
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <div className="font-['Sora'] font-[800] text-[#0B2A6F] text-[16px] tracking-tight tabular-nums">
-                {minTicketPrice > 0 ? formatRupiah(minTicketPrice) : "Gratis Masuk"}
-              </div>
-              <div className="text-[10px] text-slate-400">/orang</div>
-            </div>
+        <div className="p-4 flex-1 flex flex-col justify-between">
+          <div>
+            <Link
+              to={`/pools/${pool.id}`}
+              state={{ pool }}
+              onClick={(e) => e.stopPropagation()}
+              className="block group/title"
+            >
+              <h3 className="font-['Sora'] font-bold text-[16px] text-[#0B2A6F] group-hover:text-[#0284C7] transition-colors leading-tight line-clamp-1">
+                {pool.name}
+              </h3>
+            </Link>
+            <p className="mt-1.5 text-[12px] text-slate-500 line-clamp-2 leading-relaxed">
+              {pool.description || pool.address || pool.city}
+            </p>
           </div>
 
-          {/* Specs chips & CTA buttons */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+          {/* Specs chips & Price */}
+          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <div className="h-7 px-2.5 rounded-full bg-slate-100 text-[11px] font-bold flex items-center gap-1 text-slate-700">
-                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                <span>{pool.rating ? pool.rating.toFixed(1) : "4.9"}</span>
-              </div>
-              <div className="h-7 px-2.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold flex items-center">
-                Kedalaman {pool.depth || "1.5m"}
+              <div className="h-7 px-2.5 rounded-full bg-slate-50 border border-slate-100 text-[11px] font-bold flex items-center gap-1 text-slate-700">
+                {pool.review_count > 0 && pool.rating > 0 ? (
+                  <>
+                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                    <span>{Number(pool.rating).toFixed(1)}</span>
+                    <span className="text-slate-400 font-normal text-[10px]">({pool.review_count})</span>
+                  </>
+                ) : (
+                  <span className="text-slate-600 font-medium text-[10px]">Baru</span>
+                )}
               </div>
             </div>
 
-            <Link to={`/pools/${pool.id}`} state={{ pool }} data-testid={`pool-book-btn-${pool.id}`}>
-              <button className="h-7 px-3.5 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] active:scale-95 text-white text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_12px_rgba(11,42,111,0.2)] transition-all">
-                <span>Tiket</span>
-                <span className="text-[#D4FF00]">+</span>
-              </button>
-            </Link>
+            <div className="text-right shrink-0">
+              <span className="text-[10px] text-slate-400 font-medium block leading-none mb-0.5">Tiket</span>
+              <div className="flex items-baseline justify-end gap-0.5">
+                <span className="font-['Sora'] font-[800] text-[#0B2A6F] text-[16px] tracking-tight tabular-nums">
+                  {minTicketPrice > 0 ? formatRupiah(minTicketPrice) : "Gratis Masuk"}
+                </span>
+                {minTicketPrice > 0 && (
+                  <span className="text-[11px] text-slate-400 font-normal">/org</span>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

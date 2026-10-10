@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { 
   MapPin, 
+  ChevronDown,
   Star, 
   ArrowRight, 
   Search, 
@@ -15,7 +16,7 @@ import {
   RotateCcw,
   Loader2
 } from "lucide-react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { api, typeLabel, formatRupiah } from "@/lib/apiClient";
@@ -29,6 +30,16 @@ L.Icon.Default.mergeOptions({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
+
+// Helper component to dismiss detail card on tapping empty map canvas
+function MapClickHandler({ onMapClick }) {
+  useMapEvents({
+    click: () => {
+      onMapClick?.();
+    },
+  });
+  return null;
+}
 
 // Helpers for Price on Map Pins
 function getPoolPrice(pool) {
@@ -110,10 +121,10 @@ function MapInstanceBridge({ onMapReady }) {
 // Custom map controls helper
 function MapZoomButtons({ map }) {
   return (
-    <div className="w-10 flex flex-col bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-md overflow-hidden shrink-0">
+    <div className="w-10 flex flex-col bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-[0_8px_20px_rgba(0,0,0,0.08)] overflow-hidden shrink-0 divide-y divide-slate-100">
       <button
         onClick={() => map?.zoomIn()}
-        className="w-10 h-10 flex items-center justify-center text-[#0B2A6F] hover:bg-slate-100 transition-colors border-b border-slate-200 active:bg-slate-200"
+        className="w-10 h-10 flex items-center justify-center text-[#0B2A6F] hover:bg-slate-100 transition-colors active:bg-slate-200"
         title="Perbesar Peta (+)"
         aria-label="Perbesar Peta"
       >
@@ -149,12 +160,40 @@ export function MapPage() {
     return false;
   });
 
+  // Auto-hide search section in drawer on scroll down, show on scroll up
+  const [showDrawerForm, setShowDrawerForm] = useState(true);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  const lastScrollTopRef = useRef(0);
+
+  const handleListScroll = (e) => {
+    if (isInputFocused) return;
+    const currentScrollTop = e.currentTarget.scrollTop;
+    const diff = currentScrollTop - lastScrollTopRef.current;
+    if (currentScrollTop <= 15) {
+      // Near top of list
+      setShowDrawerForm(true);
+    } else if (diff > 10) {
+      // Scrolling down -> auto-hide search form to maximize list space
+      setShowDrawerForm(false);
+    } else if (diff < -10) {
+      // Scrolling up -> reveal search form
+      setShowDrawerForm(true);
+    }
+    lastScrollTopRef.current = currentScrollTop;
+  };
+
   // Realtime Geolocation state
   const [userLocation, setUserLocation] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationToast, setLocationToast] = useState(null);
 
   const defaultCenter = [-6.25, 106.85]; // Jabodetabek center
+
+  useEffect(() => {
+    if (drawerOpen) {
+      setShowDrawerForm(true);
+    }
+  }, [drawerOpen]);
 
   useEffect(() => {
     async function loadData() {
@@ -222,9 +261,18 @@ export function MapPage() {
     if (data.lat && data.lng) {
       setFlyTarget({ center: [data.lat, data.lng], zoom: 15 });
     }
-    // On mobile, automatically close drawer so user can see map and card
-    if (typeof window !== "undefined" && window.innerWidth < 768) {
+    // On mobile & tablet (< 1024px), automatically close drawer so map and selected card have full clear view
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
       setDrawerOpen(false);
+    }
+  };
+
+  const toggleDrawer = () => {
+    const nextState = !drawerOpen;
+    setDrawerOpen(nextState);
+    // On mobile & tablet, dismiss active card when opening drawer to avoid stacking
+    if (nextState && typeof window !== "undefined" && window.innerWidth < 1024) {
+      setSelectedItem(null);
     }
   };
 
@@ -296,7 +344,7 @@ export function MapPage() {
   };
 
   return (
-    <div className="relative w-full h-[calc(100vh-64px)] min-h-[calc(100vh-64px)] flex flex-col bg-slate-50 overflow-hidden">
+    <div className="relative w-full h-full flex-1 flex flex-col bg-slate-50 overflow-hidden select-none">
       {/* THE FLOATING INTERACTIVE MAP */}
       <div className="absolute inset-0 z-0">
             <MapContainer
@@ -311,6 +359,7 @@ export function MapPage() {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
 
+              <MapClickHandler onMapClick={() => setSelectedItem(null)} />
               <MapInstanceBridge onMapReady={setMapInstance} />
               <MapController flyTarget={flyTarget} />
 
@@ -432,112 +481,59 @@ export function MapPage() {
             </MapContainer>
           </div>
 
-          {/* FLOATING TOP HEADER & FILTER BAR */}
-          <div className="absolute top-3 sm:top-4 left-3 right-3 sm:left-4 sm:right-4 z-[500] pointer-events-none">
-            <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3 bg-white/95 backdrop-blur-md p-3 sm:p-3.5 rounded-[26px] border border-slate-200 shadow-[0_12px_36px_rgb(0,0,0,0.08)] pointer-events-auto transition-all">
-              {/* Row 1: Title, Count, Mobile controls */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#0B2A6F] flex items-center justify-center text-[#D4FF00] shrink-0 shadow-xs">
-                    <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div>
-                    <h1 className="font-['Sora'] font-extrabold text-sm sm:text-base text-[#0B2A6F] leading-tight">
-                      Peta Fasilitas
-                    </h1>
-                    <span className="text-[11px] sm:text-xs text-slate-500 font-medium">
-                      {totalPoints} lokasi ditemukan
-                    </span>
-                  </div>
+          {/* FLOATING TOP HEADER */}
+          <div className="absolute top-3 sm:top-4 left-3 right-3 sm:left-4 sm:right-4 z-[450] pointer-events-none">
+            <div className="max-w-4xl mx-auto flex items-center justify-between gap-2.5 sm:gap-3 bg-white/95 backdrop-blur-md p-2 sm:p-3 rounded-[26px] border border-slate-200 shadow-[0_12px_36px_rgb(0,0,0,0.08)] pointer-events-auto transition-all">
+              {/* Title & Count */}
+              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 pl-1 min-w-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#0B2A6F] flex items-center justify-center text-[#D4FF00] shrink-0 shadow-xs">
+                  <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-
-                {/* Mobile Drawer Trigger */}
-                <div className="flex items-center gap-2 md:hidden">
-                  <button
-                    onClick={() => setDrawerOpen(!drawerOpen)}
-                    className="h-10 px-3.5 rounded-full bg-[#0B2A6F] text-xs font-bold text-white flex items-center gap-1.5 shadow-xs hover:bg-[#123DA0] active:scale-95 transition-all"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4FF00]" />
-                    <span>{drawerOpen ? "Tutup" : `Daftar (${totalPoints})`}</span>
-                    {filterType !== "all" && (
-                      <span className="w-2 h-2 rounded-full bg-[#D4FF00]" />
-                    )}
-                  </button>
+                <div className="min-w-0">
+                  <h1 className="font-['Sora'] font-extrabold text-xs sm:text-base text-[#0B2A6F] leading-tight truncate">
+                    Peta Fasilitas
+                  </h1>
+                  <span className="text-[10px] sm:text-xs text-slate-500 font-medium truncate block">
+                    {totalPoints} lokasi
+                    {selectedCity !== "all" && ` • ${selectedCity}`}
+                    {searchQuery && ` • "${searchQuery}"`}
+                  </span>
                 </div>
               </div>
 
-              {/* Search Bar & City Selector (Side-by-side on mobile & desktop) */}
-              <div className="flex items-center gap-2 flex-1 w-full md:w-auto md:max-w-md">
-                <div className="relative flex-1 min-w-0">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Cari kolam, pelatih..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-11 pl-10 pr-8 rounded-full border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0B2A6F] transition-all shadow-xs"
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {/* City select */}
-                <select
-                  value={selectedCity}
-                  onChange={(e) => setSelectedCity(e.target.value)}
-                  className="h-11 px-3 sm:px-4 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-bold text-[#0B2A6F] focus:outline-none focus:ring-2 focus:ring-[#0B2A6F] shrink-0 shadow-xs cursor-pointer hover:bg-slate-50 transition-colors max-w-[130px] sm:max-w-[160px] truncate"
-                >
-                  <option value="all">Semua Kota</option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Desktop Drawer Toggle (Clean & Space-Saving) */}
-              <div className="hidden md:flex items-center shrink-0">
-                <button
-                  onClick={() => setDrawerOpen(!drawerOpen)}
-                  className={`flex items-center gap-2 h-11 px-4 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 shadow-xs ${
-                    drawerOpen
-                      ? "bg-[#0B2A6F] text-white"
-                      : "bg-white text-[#0B2A6F] border border-slate-200 hover:bg-slate-100"
-                  }`}
-                  title="Tampilkan / Sembunyikan Panel Lokasi"
-                >
-                  <SlidersHorizontal className="w-4 h-4 text-[#D4FF00]" />
-                  <span>{drawerOpen ? "Tutup Daftar" : `Daftar Lokasi (${totalPoints})`}</span>
-                  {filterType !== "all" && (
-                    <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D4FF00] text-[#0B2A6F]">
-                      {filterType === "pools" ? "Kolam" : "Pelatih"}
-                    </span>
-                  )}
-                </button>
-              </div>
+              {/* Toggle Daftar Lokasi Modal Trigger */}
+              <button
+                onClick={toggleDrawer}
+                className={`flex items-center gap-1.5 sm:gap-2 h-9 sm:h-11 px-3.5 sm:px-5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 shadow-xs active:scale-95 ${
+                  drawerOpen
+                    ? "bg-[#0B2A6F] text-white"
+                    : "bg-white text-[#0B2A6F] border border-slate-200 hover:bg-slate-100"
+                }`}
+                title="Buka / Tutup Daftar Lokasi Terdekat"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D4FF00]" />
+                <span className="hidden xs:inline">{drawerOpen ? "Tutup" : "Daftar"}</span>
+                <span>({totalPoints})</span>
+                {(filterType !== "all" || selectedCity !== "all" || searchQuery) && (
+                  <span className="w-2 h-2 rounded-full bg-[#D4FF00]" />
+                )}
+              </button>
             </div>
           </div>
 
           {/* Mobile Backdrop for Drawer */}
           {drawerOpen && (
             <div
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-[550] md:hidden"
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-[520] md:hidden"
               onClick={() => setDrawerOpen(false)}
             />
           )}
 
-          {/* FLOATING LEFT DRAWER / LOCATIONS LIST */}
+          {/* FLOATING LEFT DRAWER / LOCATIONS LIST MODAL (Non-colliding, within viewport boundaries) */}
           {drawerOpen && (
-            <div className="fixed inset-x-3 bottom-16 top-24 z-[600] md:absolute md:top-24 md:left-4 md:inset-x-auto md:bottom-auto md:w-[410px] md:max-h-[calc(100vh-120px)] bg-white/95 backdrop-blur-md rounded-[24px] border border-black/[0.08] shadow-[0_20px_50px_rgba(11,42,111,0.18)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-4 transition-all">
+            <div className="fixed inset-x-3 sm:inset-x-4 top-[70px] bottom-[86px] z-[550] max-h-[calc(100dvh-164px)] md:absolute md:top-[74px] md:left-4 md:bottom-6 md:inset-x-auto md:w-[380px] lg:w-[410px] md:max-h-[calc(100%-98px)] bg-white/95 backdrop-blur-md rounded-[26px] border border-black/[0.08] shadow-[0_20px_50px_rgba(11,42,111,0.18)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-4 transition-all">
               {/* Drawer Header */}
-              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-white/80">
+              <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-white/80">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F]">
@@ -551,18 +547,86 @@ export function MapPage() {
                     Pilih lokasi untuk memfokuskan peta
                   </p>
                 </div>
-                <button
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#0B2A6F] text-xs font-bold transition-all active:scale-95"
-                  aria-label="Tutup Panel Lokasi"
-                  title="Tutup Panel Lokasi (Esc)"
-                >
-                  <span>Tutup</span>
-                  <X className="w-3.5 h-3.5 text-slate-600" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {(searchQuery || selectedCity !== "all" || filterType !== "all") && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery("");
+                        setSelectedCity("all");
+                        setFilterType("all");
+                      }}
+                      className="text-[11px] font-bold text-rose-600 hover:underline px-1.5 py-1"
+                      title="Reset semua filter"
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#0B2A6F] text-xs font-bold transition-all active:scale-95"
+                    aria-label="Tutup Panel Lokasi"
+                    title="Tutup Panel Lokasi (Esc)"
+                  >
+                    <span>Tutup</span>
+                    <X className="w-3.5 h-3.5 text-slate-600" />
+                  </button>
+                </div>
               </div>
 
-              {/* Segmented Filter Control Moved Inside Locations Panel to Save Space */}
+              {/* Search Bar & City Selector (Auto-hide saat scroll ke bawah untuk hemat ruang) */}
+              <div
+                className={`transition-all duration-300 ease-in-out overflow-hidden border-b border-slate-100 bg-white shrink-0 ${
+                  showDrawerForm
+                    ? "max-h-[260px] opacity-100 p-4"
+                    : "max-h-0 opacity-0 p-0 border-b-0 pointer-events-none"
+                }`}
+              >
+                <div className="flex flex-col gap-3">
+                  {/* City selector dropdown */}
+                  <div className="relative w-full">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <select
+                      value={selectedCity}
+                      onChange={(e) => setSelectedCity(e.target.value)}
+                      onFocus={() => setIsInputFocused(true)}
+                      onBlur={() => setIsInputFocused(false)}
+                      className="h-12 pl-11 pr-10 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#0B2A6F] focus:ring-4 focus:ring-[#0B2A6F]/10 w-full transition-all shadow-xs cursor-pointer appearance-none truncate"
+                    >
+                      <option value="all">Semua Kota</option>
+                      {cities.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+
+                  {/* Search Input Pill */}
+                  <div className="relative flex-1 w-full">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Cari kolam renang, les, instruktur..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onFocus={() => setIsInputFocused(true)}
+                      onBlur={() => setIsInputFocused(false)}
+                      className="h-12 pl-11 pr-10 rounded-full border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0B2A6F] focus:ring-4 focus:ring-[#0B2A6F]/10 w-full font-medium transition-all shadow-xs"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Segmented Filter Control Inside Locations Panel */}
               <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
                 <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/80 rounded-full text-xs font-bold">
                   <button
@@ -602,7 +666,10 @@ export function MapPage() {
               </div>
 
               {/* Scrollable Items List */}
-              <div className="overflow-y-auto p-3 space-y-2.5 max-h-full">
+              <div
+                onScroll={handleListScroll}
+                className="overflow-y-auto p-3 space-y-2.5 max-h-full flex-1 overscroll-contain"
+              >
                 {totalPoints === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-400 font-medium">
                     Tidak ada lokasi yang cocok dengan filter.
@@ -677,10 +744,18 @@ export function MapPage() {
 
                             <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-black/5">
                               <div className="flex items-center gap-1 text-[11px]">
-                                <Star className={`w-3.5 h-3.5 ${isSelected ? "fill-amber-300 text-amber-300" : "fill-[#FF5722] text-[#FF5722]"}`} />
-                                <span className={`font-bold ${isSelected ? "text-white" : "text-[#0B2A6F]"}`}>
-                                  {item.rating || 5.0}
-                                </span>
+                                {item.review_count > 0 && item.rating > 0 ? (
+                                  <>
+                                    <Star className={`w-3.5 h-3.5 ${isSelected ? "fill-amber-300 text-amber-300" : "fill-[#FF5722] text-[#FF5722]"}`} />
+                                    <span className={`font-bold ${isSelected ? "text-white" : "text-[#0B2A6F]"}`}>
+                                      {Number(item.rating).toFixed(1)}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className={`text-[10px] font-medium ${isSelected ? "text-white/80" : "text-slate-400"}`}>
+                                    Baru
+                                  </span>
+                                )}
                               </div>
 
                               <span className={`text-[11px] font-bold tabular-nums ${isSelected ? "text-[#D4FF00]" : "text-[#0B2A6F]"}`}>
@@ -697,18 +772,20 @@ export function MapPage() {
             </div>
           )}
 
-          {/* FLOATING SELECTED FACILITY DETAIL CARD */}
+          {/* FLOATING SELECTED FACILITY DETAIL CARD (Positioned safely above BottomNav on mobile) */}
           {selectedItem && (
-            <div className="fixed bottom-16 left-3 right-3 sm:bottom-6 sm:right-6 sm:left-auto sm:w-96 z-[500] bg-white rounded-[24px] border border-slate-200 shadow-[0_12px_40px_rgba(11,42,111,0.12)] p-4 animate-in fade-in slide-in-from-bottom-4 transition-all">
+            <div className="fixed bottom-[86px] left-3 right-3 sm:bottom-6 sm:right-6 sm:left-auto sm:w-[380px] z-[480] bg-slate-900 rounded-[28px] overflow-hidden border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.35)] animate-in fade-in slide-in-from-bottom-4 transition-all group">
               <button
                 onClick={() => setSelectedItem(null)}
-                className="absolute top-3 right-3 p-1.5 rounded-full text-slate-500 hover:text-[#0B2A6F] hover:bg-slate-100 z-10 transition-colors"
+                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md z-20 transition-all shadow-md cursor-pointer border border-white/20"
+                aria-label="Tutup detail fasilitas"
               >
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="space-y-3">
-                <div className="aspect-[16/9] rounded-[16px] overflow-hidden bg-slate-100 relative">
+              <div className="relative min-h-[240px] sm:min-h-[280px] max-h-[min(380px,calc(100dvh-180px))] flex flex-col justify-end">
+                {/* Full-bleed Background Image with Deep Contrast Scrim */}
+                <div className="absolute inset-0 w-full h-full bg-slate-950 overflow-hidden">
                   <img
                     src={selectedItem.data.image || DEFAULT_IMG}
                     alt={selectedItem.data.name}
@@ -716,75 +793,92 @@ export function MapPage() {
                     onError={(e) => {
                       e.currentTarget.src = DEFAULT_IMG;
                     }}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute top-2.5 left-2.5 px-3 py-1 rounded-full bg-[#0B2A6F] text-[10px] font-bold text-white uppercase tracking-wider shadow-sm">
-                    {selectedItem.type === "pool" ? "Kolam Renang" : typeLabel(selectedItem.data.type)}
+                  {/* Linear gradient overlay from dark bottom to transparent top */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/30 pointer-events-none" />
+
+                  {/* Category Badge */}
+                  <div className="absolute top-3 left-3 z-10">
+                    <span className="inline-flex items-center gap-1 bg-[#D6FF57] text-[#0F172A] text-[10px] font-extrabold uppercase px-3 py-1 rounded-full shadow-md tracking-wider">
+                      {selectedItem.type === "pool" ? "Kolam Renang" : typeLabel(selectedItem.data.type)}
+                    </span>
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold mb-1">
-                    <span className="text-[#0B2A6F] font-bold">{selectedItem.data.city}</span>
-                    <span aria-hidden="true">·</span>
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200">
-                      <Star className="w-3.5 h-3.5 fill-[#FF5722] text-[#FF5722]" />
-                      <span className="font-bold text-[#0B2A6F]">{selectedItem.data.rating || 5.0}</span>
-                    </div>
-                  </div>
-
-                  <h3 className="font-['Sora'] font-bold text-base text-[#0B2A6F] leading-snug flex items-center gap-1.5">
-                    <span>{selectedItem.data.name}</span>
-                    {selectedItem.type !== "pool" && selectedItem.data.verified && (
-                      <VerifiedBadge size="sm" trainerName={selectedItem.data.name} />
-                    )}
-                  </h3>
-
-                  <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                    {selectedItem.data.address || selectedItem.data.description}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                {/* Overlaid Content Details (Placed directly on top of the image) */}
+                <div className="relative z-10 p-4 sm:p-5 space-y-3 text-white">
                   <div>
-                    {selectedItem.type === "pool" ? (
-                      <div className="text-[11px] text-slate-500">
-                        Mulai dari{" "}
-                        <span className="font-bold text-sm text-[#0B2A6F] tabular-nums">
-                          {formatPinPrice(getPoolPrice(selectedItem.data))}
-                        </span>
-                        <span className="text-[10px] text-slate-400">/orang</span>
-                      </div>
-                    ) : (
-                      <div className="text-[11px] text-slate-500">
-                        Mulai dari{" "}
-                        <span className="font-bold text-sm text-[#0B2A6F] tabular-nums">
-                          {formatPinPrice(getProviderPrice(selectedItem.data))}
-                        </span>
-                        <span className="text-[10px] text-slate-400">
-                          /{selectedItem.data.price_unit || "sesi"}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-2 text-xs text-white/80 font-semibold mb-1">
+                      <span className="text-[#D6FF57] font-bold">{selectedItem.data.city}</span>
+                      <span aria-hidden="true" className="text-white/40">·</span>
+                      {selectedItem.data.review_count > 0 && selectedItem.data.rating > 0 ? (
+                        <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          <span className="font-extrabold text-white">{Number(selectedItem.data.rating).toFixed(1)}</span>
+                          <span className="text-[10px] text-white/80">({selectedItem.data.review_count})</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs">
+                          <span className="text-[10px] font-bold text-white/90">Baru (0 ulasan)</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-base sm:text-lg text-white leading-snug drop-shadow-sm flex items-center gap-2">
+                      <span className="truncate">{selectedItem.data.name}</span>
+                      {selectedItem.type !== "pool" && selectedItem.data.verified && (
+                        <VerifiedBadge size="sm" trainerName={selectedItem.data.name} />
+                      )}
+                    </h3>
+
+                    <p className="text-xs text-white/80 mt-1 line-clamp-2 leading-relaxed drop-shadow-xs">
+                      {selectedItem.data.address || selectedItem.data.description}
+                    </p>
                   </div>
 
-                  <Link
-                    to={
-                      selectedItem.type === "pool"
-                        ? `/pools/${selectedItem.data.id}`
-                        : `/providers/${selectedItem.data.id}`
-                    }
-                    state={
-                      selectedItem.type === "pool"
-                        ? { pool: selectedItem.data }
-                        : { provider: selectedItem.data }
-                    }
-                  >
-                    <Button variant="navy" className="rounded-full text-xs sm:text-sm font-bold gap-2 h-10 px-5 shadow-sm">
-                      <span>Buka Halaman</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </Link>
+                  <div className="pt-2.5 border-t border-white/15 flex items-center justify-between gap-3">
+                    <div>
+                      {selectedItem.type === "pool" ? (
+                        <div className="text-[11px] text-white/70">
+                          Mulai dari{" "}
+                          <span className="font-['Sora'] font-extrabold text-sm sm:text-base text-[#D6FF57] tabular-nums block sm:inline">
+                            {formatPinPrice(getPoolPrice(selectedItem.data))}
+                          </span>
+                          <span className="text-[10px] text-white/60 sm:ml-0.5">/orang</span>
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-white/70">
+                          Mulai dari{" "}
+                          <span className="font-['Sora'] font-extrabold text-sm sm:text-base text-[#D6FF57] tabular-nums block sm:inline">
+                            {formatPinPrice(getProviderPrice(selectedItem.data))}
+                          </span>
+                          <span className="text-[10px] text-white/60 sm:ml-0.5">
+                            /{selectedItem.data.price_unit || "sesi"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <Link
+                      to={
+                        selectedItem.type === "pool"
+                          ? `/pools/${selectedItem.data.id}`
+                          : `/providers/${selectedItem.data.id}`
+                      }
+                      state={
+                        selectedItem.type === "pool"
+                          ? { pool: selectedItem.data }
+                          : { provider: selectedItem.data }
+                      }
+                      className="shrink-0"
+                    >
+                      <Button className="rounded-full text-xs font-bold gap-2 h-10 px-5 bg-white text-[#0B2A6F] hover:bg-slate-100 shadow-md transition-all active:scale-95">
+                        <span>Detail</span>
+                        <ArrowRight className="w-4 h-4 text-[#0B2A6F]" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
@@ -810,14 +904,8 @@ export function MapPage() {
         </div>
       )}
 
-      {/* FLOATING MAP CONTROLS & LEGEND */}
-      <div
-        className={`absolute z-[450] flex flex-col items-end gap-2.5 transition-all duration-300 ${
-          selectedItem
-            ? "hidden md:flex md:bottom-6 md:right-[26rem]"
-            : "flex bottom-20 right-3 sm:right-4 md:bottom-6 md:right-6"
-        }`}
-      >
+      {/* FLOATING MAP CONTROLS & DOCK (Dedicated right-side dock, zero collision with bottom card or left drawer) */}
+      <div className="absolute top-[70px] sm:top-[74px] right-3 sm:right-4 z-[420] flex flex-col items-end gap-2 transition-all duration-300">
         {/* Zoom Controls */}
         <MapZoomButtons map={mapInstance} />
 
@@ -825,10 +913,10 @@ export function MapPage() {
         <button
           onClick={handleLocateUser}
           disabled={isLocating}
-          className={`h-10 px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 ${
+          className={`h-10 px-3 sm:px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_20px_rgba(0,0,0,0.08)] text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 ${
             userLocation
               ? "text-blue-600 border-blue-300 ring-2 ring-blue-500/20"
-              : "text-[#0B2A6F] border-slate-200/90 hover:bg-slate-100"
+              : "text-[#0B2A6F] hover:bg-slate-100"
           }`}
           title="Arahkan Peta ke Lokasi Realtime Saya (GPS)"
           aria-label="Lokasi Realtime Saya"
@@ -839,19 +927,19 @@ export function MapPage() {
             <LocateFixed className={`w-4 h-4 ${userLocation ? "text-blue-600 animate-pulse" : "text-sky-600"}`} />
           )}
           <span className="hidden sm:inline">
-            {isLocating ? "Mencari GPS..." : userLocation ? "Lokasi Saya" : "Cari Posisi Saya"}
+            {isLocating ? "Mencari GPS..." : userLocation ? "Lokasi Saya" : "Posisi Saya"}
           </span>
         </button>
 
         {/* Recenter Button (Reset ke Tampilan Default Peta) */}
         <button
           onClick={resetMapCenter}
-          className="h-10 px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg text-[#0B2A6F] hover:bg-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95"
+          className="h-10 px-3 sm:px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_20px_rgba(0,0,0,0.08)] text-[#0B2A6F] hover:bg-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95"
           title="Kembalikan Tampilan Peta Awal (Default Jabodetabek)"
           aria-label="Kembalikan Tampilan Peta Awal"
         >
           <RotateCcw className="w-4 h-4 text-slate-500" />
-          <span className="hidden sm:inline">Pusatkan Peta</span>
+          <span className="hidden sm:inline">Pusatkan</span>
         </button>
       </div>
     </div>

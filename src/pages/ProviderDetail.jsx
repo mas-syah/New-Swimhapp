@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -26,6 +26,29 @@ export function ProviderDetail() {
   const [provider, setProvider] = useState(initialProvider);
   const [loading, setLoading] = useState(!initialProvider);
   const [imageError, setImageError] = useState(false);
+
+  // Floating tariff & action bar: auto-hide when scrolled to or past the tariff card section
+  const [showFloatingTariff, setShowFloatingTariff] = useState(true);
+  const cardSectionRef = useRef(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!cardSectionRef.current) return;
+      const rect = cardSectionRef.current.getBoundingClientRect();
+      const windowHeight = window.innerHeight;
+
+      // When the card section top reaches near the bottom of viewport (user enters the section), hide floating bar
+      if (rect.top <= windowHeight - 80) {
+        setShowFloatingTariff(false);
+      } else {
+        setShowFloatingTariff(true);
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [provider]);
 
   const fetchProvider = async () => {
     try {
@@ -150,15 +173,22 @@ export function ProviderDetail() {
                   <span className="inline-flex items-center gap-1 bg-[#D6FF57] text-[#121826] text-[10px] font-extrabold uppercase px-3 py-1 rounded-full shadow-sm">
                     {typeLabel(provider.type)}
                   </span>
-                  <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span className="font-extrabold text-white tabular-nums">
-                      {provider.rating ? provider.rating.toFixed(1) : "5.0"}
-                    </span>
-                    <span className="text-white/80">
-                      ({provider.review_count ?? 0})
-                    </span>
-                  </div>
+                  {provider.review_count > 0 && provider.rating > 0 ? (
+                    <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      <span className="font-extrabold text-white tabular-nums">
+                        {Number(provider.rating).toFixed(1)}
+                      </span>
+                      <span className="text-white/80">
+                        ({provider.review_count})
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
+                      <span className="font-bold text-white/90">Baru</span>
+                      <span className="text-white/70">(0 ulasan)</span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -258,7 +288,7 @@ export function ProviderDetail() {
         </div>
 
         {/* Contact Card Column */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24 w-full space-y-4">
+        <div id="contact-section" ref={cardSectionRef} className="lg:col-span-5 lg:sticky lg:top-24 w-full space-y-4">
           <div className="bg-white rounded-[28px] p-5 sm:p-6 border border-[#E5E7EB] shadow-[0_12px_32px_rgba(11,42,111,0.08)] space-y-4">
             <div>
               <span className="text-[10px] uppercase font-extrabold text-[#6B7280] tracking-wider">
@@ -354,18 +384,24 @@ export function ProviderDetail() {
         </div>
       </div>
 
-      {/* Mobile Sticky Contact Bar */}
-      <div className="lg:hidden fixed bottom-[76px] left-4 right-4 z-40 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_12px_32px_rgba(11,42,111,0.15)] flex items-center justify-between">
+      {/* Floating Tariff & Action Bar (Auto-hide ketika scroll melewati card section tarif) */}
+      <div
+        className={`lg:hidden fixed bottom-[84px] md:bottom-5 left-4 right-4 max-w-md md:max-w-lg mx-auto z-40 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_16px_36px_rgba(11,42,111,0.18)] flex items-center justify-between transition-all duration-300 ease-in-out ${
+          showFloatingTariff
+            ? "opacity-100 translate-y-0 pointer-events-auto"
+            : "opacity-0 translate-y-4 pointer-events-none"
+        }`}
+      >
         <div>
           <span className="text-[10px] text-slate-500 font-semibold block uppercase tracking-wider">Tarif Sesi</span>
           <div className="flex items-baseline gap-1">
-            <span className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F] tabular-nums">
+            <span className="font-['Sora'] font-extrabold text-sm sm:text-base text-[#0B2A6F] tabular-nums">
               {formatRupiah(provider.price_from)}
             </span>
             <span className="text-[10px] text-slate-500 font-medium">/{provider.price_unit || "sesi"}</span>
           </div>
         </div>
-        {provider.whatsapp && (
+        {provider.whatsapp ? (
           <a
             href={waLink(
               provider.whatsapp,
@@ -375,11 +411,22 @@ export function ProviderDetail() {
             rel="noopener noreferrer"
             data-testid="mobile-sticky-wa-btn"
           >
-            <Button className="h-9 px-4 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white font-bold gap-1.5 text-xs shadow-xs">
+            <Button className="h-10 px-5 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white font-bold gap-1.5 text-xs sm:text-sm shadow-md active:scale-95 transition-all">
               <MessageCircle className="w-3.5 h-3.5 text-[#D4FF00]" />
               <span>WhatsApp</span>
             </Button>
           </a>
+        ) : (
+          <Button
+            onClick={() => {
+              if (cardSectionRef.current) {
+                cardSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }}
+            className="h-10 px-5 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white font-bold text-xs sm:text-sm shadow-md active:scale-95 transition-all"
+          >
+            Hubungi
+          </Button>
         )}
       </div>
     </motion.div>

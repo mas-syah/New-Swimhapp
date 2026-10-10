@@ -122,7 +122,7 @@ const initialProviders: Provider[] = [
     price_unit: "bulan",
     phone: "081234567001",
     whatsapp: "6281234567001",
-    rating: 4.9,
+    rating: 5.0,
     review_count: 1,
     specialties: ["Anak-anak", "Dewasa", "Gaya Bebas", "Gaya Dada"],
     schedule: "Senin - Sabtu, 08:00 - 20:00",
@@ -147,7 +147,7 @@ const initialProviders: Provider[] = [
     price_unit: "bulan",
     phone: "081234567002",
     whatsapp: "6281234567002",
-    rating: 4.8,
+    rating: 0,
     review_count: 0,
     specialties: ["Kompetisi", "Komunitas", "Latihan Atlet"],
     schedule: "Selasa, Kamis, Sabtu, 16:00 - 21:00",
@@ -172,7 +172,7 @@ const initialProviders: Provider[] = [
     price_unit: "sesi",
     phone: "081234567003",
     whatsapp: "6281234567003",
-    rating: 5.0,
+    rating: 0,
     review_count: 0,
     specialties: ["Privat", "Teknik Lanjutan", "Persiapan Lomba"],
     schedule: "Fleksibel sesuai kesepakatan",
@@ -197,7 +197,7 @@ const initialProviders: Provider[] = [
     price_unit: "sesi",
     phone: "081234567004",
     whatsapp: "6281234567004",
-    rating: 4.9,
+    rating: 0,
     review_count: 0,
     specialties: ["Hidroterapi", "Rehabilitasi", "Relaksasi", "Lansia"],
     schedule: "Senin - Jumat, 09:00 - 17:00",
@@ -222,7 +222,7 @@ const initialProviders: Provider[] = [
     price_unit: "bulan",
     phone: "081234567005",
     whatsapp: "6281234567005",
-    rating: 4.7,
+    rating: 0,
     review_count: 0,
     specialties: ["Anak-anak", "Balita", "Water Play"],
     schedule: "Setiap hari, 08:00 - 18:00",
@@ -247,7 +247,7 @@ const initialProviders: Provider[] = [
     price_unit: "sesi",
     phone: "081234567006",
     whatsapp: "6281234567006",
-    rating: 4.9,
+    rating: 0,
     review_count: 0,
     specialties: ["Pemula Dewasa", "Anti Takut Air", "Privat Wanita"],
     schedule: "Fleksibel",
@@ -279,7 +279,7 @@ const initialPools: Pool[] = [
     phone: "0215678001",
     depth: "1.4m - 3m",
     length: "50m",
-    rating: 4.8,
+    rating: 5.0,
     review_count: 1,
     lat: -6.2185,
     lng: 106.8017,
@@ -313,7 +313,7 @@ const initialPools: Pool[] = [
     phone: "0225678002",
     depth: "0.6m - 1.8m",
     length: "25m",
-    rating: 4.6,
+    rating: 0,
     review_count: 0,
     lat: -6.8926,
     lng: 107.6060,
@@ -346,7 +346,7 @@ const initialPools: Pool[] = [
     phone: "0315678003",
     depth: "1.2m - 2m",
     length: "25m",
-    rating: 4.9,
+    rating: 0,
     review_count: 0,
     lat: -7.2790,
     lng: 112.7810,
@@ -419,13 +419,13 @@ function recomputeRating(target_type: "provider" | "pool", target_id: string) {
     const item = providers.find((p) => p.id === target_id);
     if (item) {
       item.review_count = count;
-      if (count > 0) item.rating = avg;
+      item.rating = avg;
     }
   } else {
     const item = pools.find((p) => p.id === target_id);
     if (item) {
       item.review_count = count;
-      if (count > 0) item.rating = avg;
+      item.rating = avg;
     }
   }
 }
@@ -493,7 +493,7 @@ async function startServer() {
       ...req.body,
       id: req.body.id || `prov-${crypto.randomUUID()}`,
       created_at: new Date().toISOString(),
-      rating: req.body.rating ?? 4.8,
+      rating: req.body.rating ?? 0,
       review_count: 0,
     };
     providers.push(obj);
@@ -545,7 +545,7 @@ async function startServer() {
       ...req.body,
       id: req.body.id || `pool-${crypto.randomUUID()}`,
       created_at: new Date().toISOString(),
-      rating: req.body.rating ?? 4.7,
+      rating: req.body.rating ?? 0,
       review_count: 0,
       gallery: req.body.gallery || [],
       facilities: req.body.facilities || [],

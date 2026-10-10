@@ -21,7 +21,7 @@ function AppLayout() {
   return (
     <MobileFrame>
       <Navbar />
-      <main className="flex-1 flex flex-col">
+      <main className={`flex-1 flex flex-col ${isMapPage ? "h-full overflow-hidden" : ""}`}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/providers" element={<Providers />} />

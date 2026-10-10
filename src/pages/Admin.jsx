@@ -83,6 +83,9 @@ export function Admin() {
     address: "",
     description: "",
     image: "/src/assets/images/hero_aquatic_center_1791295943396.jpg",
+    gallery: [
+      "/src/assets/images/olympic_pool_lanes_1791295967246.jpg",
+    ],
     length: "50m",
     depth: "1.4m - 2m",
     open_hours: "06:00 - 21:00",
@@ -247,12 +250,17 @@ export function Admin() {
             { name: "Anak", price: 30000 },
           ];
 
+      const formattedGallery = Array.isArray(poolForm.gallery)
+        ? poolForm.gallery.map((g) => (typeof g === "string" ? g.trim() : "")).filter(Boolean)
+        : [];
+
       const payload = {
         name: poolForm.name,
         city: poolForm.city,
         address: poolForm.address,
         description: poolForm.description,
         image: poolForm.image,
+        gallery: formattedGallery,
         length: poolForm.length,
         depth: poolForm.depth,
         open_hours: poolForm.open_hours,
@@ -296,8 +304,13 @@ export function Admin() {
           { name: "Anak", price: 30000 },
         ];
 
+    const loadedGallery = Array.isArray(p.gallery)
+      ? p.gallery.filter(Boolean)
+      : [];
+
     setEditingPool({
       ...p,
+      gallery: loadedGallery,
       ticket_types: loadedTicketTypes,
       facilities: Array.isArray(p.facilities) ? p.facilities.join(", ") : p.facilities || "",
       instagram: p.instagram || "",
@@ -317,8 +330,13 @@ export function Admin() {
             { name: "Anak", price: 30000 },
           ];
 
+      const formattedGallery = Array.isArray(editingPool.gallery)
+        ? editingPool.gallery.map((g) => (typeof g === "string" ? g.trim() : "")).filter(Boolean)
+        : [];
+
       const payload = {
         ...editingPool,
+        gallery: formattedGallery,
         instagram: editingPool.instagram?.trim() || "",
         threads: editingPool.threads?.trim() || "",
         facilities: typeof editingPool.facilities === "string"
@@ -670,7 +688,9 @@ export function Admin() {
                           <div>WA: {p.whatsapp}</div>
                           <div className="text-slate-400">Tel: {p.phone}</div>
                         </td>
-                        <td className="p-4 font-bold text-amber-600">★ {p.rating} ({p.review_count})</td>
+                        <td className="p-4 font-bold text-amber-600">
+                          {p.review_count > 0 && p.rating > 0 ? `★ ${p.rating} (${p.review_count})` : "- (0)"}
+                        </td>
                         <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
                           <Button
                             variant="outline"
@@ -1210,6 +1230,82 @@ export function Admin() {
                 />
               </div>
 
+              {/* Foto Utama & Galeri */}
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">URL Foto Utama (Sampul) *</label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={poolForm.image}
+                    onChange={(e) => setPoolForm({ ...poolForm, image: e.target.value })}
+                    placeholder="https://... atau /src/assets/images/..."
+                    required
+                  />
+                  {poolForm.image && (
+                    <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                      <img src={poolForm.image} alt="Preview" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Galeri Foto Tambahan */}
+              <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block">Galeri Foto Tambahan (Opsional)</label>
+                    <span className="text-[11px] text-slate-500">Tampil sebagai galeri thumbnail di halaman detail kolam</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-6 text-[11px] px-2 rounded-md border-blue-200 text-[#006BFF] hover:bg-blue-50"
+                    onClick={() => setPoolForm({
+                      ...poolForm,
+                      gallery: [...(poolForm.gallery || []), ""]
+                    })}
+                  >
+                    + Tambah Foto
+                  </Button>
+                </div>
+                {(poolForm.gallery && poolForm.gallery.length > 0) ? (
+                  <div className="space-y-2">
+                    {poolForm.gallery.map((imgUrl, gIdx) => (
+                      <div key={gIdx} className="flex items-center gap-2">
+                        <Input
+                          placeholder={`URL Foto Galeri #${gIdx + 1} (https://...)`}
+                          value={imgUrl}
+                          onChange={(e) => {
+                            const updated = [...poolForm.gallery];
+                            updated[gIdx] = e.target.value;
+                            setPoolForm({ ...poolForm, gallery: updated });
+                          }}
+                          className="flex-1 bg-white"
+                        />
+                        {imgUrl && (
+                          <div className="w-9 h-9 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                            <img src={imgUrl} alt={`Galeri ${gIdx}`} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = poolForm.gallery.filter((_, i) => i !== gIdx);
+                            setPoolForm({ ...poolForm, gallery: updated });
+                          }}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-colors"
+                          title="Hapus foto galeri"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400 italic">Belum ada foto galeri tambahan. Klik "+ Tambah Foto" untuk menambahkan.</p>
+                )}
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">Akun Instagram</label>
@@ -1546,12 +1642,80 @@ export function Admin() {
                   />
                 </div>
 
+                {/* Foto Utama & Galeri */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">URL Gambar Kolam</label>
-                  <Input
-                    value={editingPool.image || ""}
-                    onChange={(e) => setEditingPool({ ...editingPool, image: e.target.value })}
-                  />
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">URL Foto Utama (Sampul) *</label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={editingPool.image || ""}
+                      onChange={(e) => setEditingPool({ ...editingPool, image: e.target.value })}
+                      placeholder="https://... atau /src/assets/images/..."
+                      required
+                    />
+                    {editingPool.image && (
+                      <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                        <img src={editingPool.image} alt="Preview" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Galeri Foto Tambahan */}
+                <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block">Galeri Foto Tambahan (Opsional)</label>
+                      <span className="text-[11px] text-slate-500">Tampil sebagai galeri thumbnail di halaman detail kolam</span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-6 text-[11px] px-2 rounded-md border-blue-200 text-[#006BFF] hover:bg-blue-50"
+                      onClick={() => setEditingPool({
+                        ...editingPool,
+                        gallery: [...(editingPool.gallery || []), ""]
+                      })}
+                    >
+                      + Tambah Foto
+                    </Button>
+                  </div>
+                  {(editingPool.gallery && editingPool.gallery.length > 0) ? (
+                    <div className="space-y-2">
+                      {editingPool.gallery.map((imgUrl, gIdx) => (
+                        <div key={gIdx} className="flex items-center gap-2">
+                          <Input
+                            placeholder={`URL Foto Galeri #${gIdx + 1} (https://...)`}
+                            value={imgUrl}
+                            onChange={(e) => {
+                              const updated = [...(editingPool.gallery || [])];
+                              updated[gIdx] = e.target.value;
+                              setEditingPool({ ...editingPool, gallery: updated });
+                            }}
+                            className="flex-1 bg-white"
+                          />
+                          {imgUrl && (
+                            <div className="w-9 h-9 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+                              <img src={imgUrl} alt={`Galeri ${gIdx}`} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (editingPool.gallery || []).filter((_, i) => i !== gIdx);
+                              setEditingPool({ ...editingPool, gallery: updated });
+                            }}
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-colors"
+                            title="Hapus foto galeri"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-400 italic">Belum ada foto galeri tambahan. Klik "+ Tambah Foto" untuk menambahkan.</p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
