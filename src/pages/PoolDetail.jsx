@@ -46,9 +46,10 @@ export function PoolDetail() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  // Booking Widget State
-  const [selectedTicketType, setSelectedTicketType] = useState(() => {
-    return initialPool?.ticket_types?.[0]?.name || "";
+  // Booking Widget State: multi-ticket quantities support
+  const [ticketQuantities, setTicketQuantities] = useState(() => {
+    const first = initialPool?.ticket_types?.[0]?.name;
+    return first ? { [first]: 1 } : {};
   });
   const [selectedTimeSlot, setSelectedTimeSlot] = useState(() => {
     return initialPool?.time_slots?.[0] || "";
@@ -57,7 +58,6 @@ export function PoolDetail() {
     const today = new Date();
     return today.toISOString().split("T")[0];
   });
-  const [quantity, setQuantity] = useState(1);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
@@ -106,8 +106,14 @@ export function PoolDetail() {
       }
       const res = await api.get(`/pools/${pid}`);
       setPool(res.data);
-      if (res.data.ticket_types && res.data.ticket_types.length > 0 && !selectedTicketType) {
-        setSelectedTicketType(res.data.ticket_types[0].name);
+      if (res.data.ticket_types && res.data.ticket_types.length > 0) {
+        setTicketQuantities((prev) => {
+          const hasAny = Object.values(prev).some((q) => q > 0);
+          if (!hasAny) {
+            return { [res.data.ticket_types[0].name]: 1 };
+          }
+          return prev;
+        });
       }
       if (res.data.time_slots && res.data.time_slots.length > 0 && !selectedTimeSlot) {
         setSelectedTimeSlot(res.data.time_slots[0]);
@@ -138,9 +144,38 @@ export function PoolDetail() {
     return ticket.price_weekday ?? ticket.price ?? 0;
   };
 
-  const activeTicket = pool?.ticket_types?.find((t) => t.name === selectedTicketType);
-  const unitPrice = getTicketPrice(activeTicket, isWeekend);
-  const totalPrice = unitPrice * quantity;
+  const updateTicketQty = (name, delta) => {
+    setTicketQuantities((prev) => {
+      const current = prev[name] || 0;
+      const next = Math.max(0, Math.min(20, current + delta));
+      return { ...prev, [name]: next };
+    });
+  };
+
+  const selectedItems = useMemo(() => {
+    if (!pool?.ticket_types) return [];
+    return pool.ticket_types
+      .map((tt) => {
+        const qty = ticketQuantities[tt.name] || 0;
+        const unitPrice = getTicketPrice(tt, isWeekend);
+        return {
+          ticket_type: tt.name,
+          name: tt.name,
+          quantity: qty,
+          unit_price: unitPrice,
+          total_price: unitPrice * qty,
+        };
+      })
+      .filter((item) => item.quantity > 0);
+  }, [pool, ticketQuantities, isWeekend]);
+
+  const totalQuantity = useMemo(() => {
+    return selectedItems.reduce((sum, item) => sum + item.quantity, 0);
+  }, [selectedItems]);
+
+  const totalPrice = useMemo(() => {
+    return selectedItems.reduce((sum, item) => sum + item.total_price, 0);
+  }, [selectedItems]);
 
   const allImages = Array.from(
     new Set([pool?.image, ...(pool?.gallery || [])].filter(Boolean))
@@ -149,6 +184,10 @@ export function PoolDetail() {
 
   const handleBooking = async (e) => {
     e.preventDefault();
+    if (totalQuantity < 1) {
+      toast.error("Pilih minimal 1 tiket pengunjung");
+      return;
+    }
     if (!customerName.trim()) {
       toast.error("Nama pemesan wajib diisi");
       return;
@@ -164,14 +203,21 @@ export function PoolDetail() {
 
     try {
       setBookingLoading(true);
+      const ticketTypeSummary = selectedItems
+        .map((item) => `${item.quantity}x ${item.name}`)
+        .join(", ");
+
       const payload = {
         pool_id: pool.id,
         customer_name: customerName.trim(),
         customer_phone: customerPhone.trim(),
         date: visitDate,
         time_slot: selectedTimeSlot || "Bebas Jam Buka",
-        ticket_type: selectedTicketType,
-        quantity,
+        ticket_type: ticketTypeSummary || "Tiket Masuk",
+        quantity: totalQuantity,
+        unit_price: selectedItems[0]?.unit_price || 0,
+        total_price: totalPrice,
+        items: selectedItems,
       };
 
       const res = await api.post("/bookings", payload);
@@ -563,75 +609,86 @@ export function PoolDetail() {
               <p className="text-xs text-[#6B7280] mt-0.5">Konfirmasi digital otomatis instan tanpa antre</p>
             </div>
 
-            <form onSubmit={handleBooking} className="space-y-3.5">
-              {/* Ticket Type Selector */}
+            <form onSubmit={handleBooking} className="space-y-4">
+              {/* Multi-Ticket Categories Selector with dedicated counters */}
               <div>
-                <label className="text-xs font-bold text-[#121826] block mb-1.5">
-                  Tipe Tiket
-                </label>
-                <div className={`grid gap-2 ${(pool.ticket_types || []).length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-                  {(pool.ticket_types || []).map((tt) => {
+                <div className="space-y-2">
+                  {(pool.ticket_types || []).map((tt, index) => {
                     const priceToday = getTicketPrice(tt, isWeekend);
-                    const hasDifferentWeekendPrice = tt.price_weekend && tt.price_weekend !== (tt.price_weekday || tt.price);
+                    const currentQty = ticketQuantities[tt.name] || 0;
 
                     return (
-                      <button
-                        type="button"
+                      <div
                         key={tt.name}
-                        onClick={() => setSelectedTicketType(tt.name)}
-                        className={`min-h-[58px] p-3 rounded-[18px] border text-left flex flex-col justify-between transition-all cursor-pointer ${
-                          selectedTicketType === tt.name
-                            ? "border-[#0B2A6F] bg-blue-50/80 shadow-xs ring-1.5 ring-[#0B2A6F]"
-                            : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                        className={`p-3.5 rounded-[20px] border transition-all ${
+                          currentQty > 0
+                            ? "border-[#0B2A6F] bg-blue-50/60 shadow-xs ring-1 ring-[#0B2A6F]/20"
+                            : "border-slate-200 bg-slate-50/70 hover:bg-slate-50"
                         }`}
                         data-testid={`ticket-type-${tt.name.toLowerCase()}`}
                       >
-                        <div className="flex items-start justify-between gap-1 w-full">
-                          <span className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                            {tt.name}
-                          </span>
-                          {selectedTicketType === tt.name && (
-                            <span className="w-2 h-2 rounded-full bg-[#0B2A6F] shrink-0 mt-1" />
-                          )}
-                        </div>
-                        <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
-                          <span className="font-extrabold text-xs sm:text-sm text-[#0B2A6F] tabular-nums">
-                            {formatRupiah(priceToday)}
-                          </span>
-                          {isWeekend && hasDifferentWeekendPrice && (
-                            <span className="text-[10px] text-slate-400 line-through tabular-nums">
-                              {formatRupiah(tt.price_weekday || tt.price)}
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <span className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                              Tiket {tt.name}
                             </span>
-                          )}
+                            <div className="mt-0.5 flex items-baseline gap-1.5 flex-wrap">
+                              <span className="font-extrabold text-xs sm:text-sm text-[#0B2A6F] tabular-nums">
+                                {formatRupiah(priceToday)}
+                              </span>
+                              <span className="text-[10px] text-slate-500 font-medium">/orang</span>
+                            </div>
+                          </div>
+
+                          {/* Stepper buttons per ticket category */}
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => updateTicketQty(tt.name, -1)}
+                              disabled={currentQty <= 0}
+                              className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-100 disabled:opacity-30 shadow-2xs cursor-pointer active:scale-95 transition-transform"
+                              data-testid={index === 0 ? "decrease-qty-btn" : `decrease-qty-btn-${tt.name.toLowerCase()}`}
+                              aria-label={`Kurangi tiket ${tt.name}`}
+                            >
+                              <Minus className="w-4 h-4 text-slate-700" />
+                            </button>
+                            <span
+                              className="font-['Sora'] font-extrabold text-sm sm:text-base text-[#0B2A6F] w-7 text-center tabular-nums"
+                              data-testid={index === 0 ? "qty-counter" : `qty-counter-${tt.name.toLowerCase()}`}
+                            >
+                              {currentQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateTicketQty(tt.name, 1)}
+                              disabled={totalQuantity >= 20}
+                              className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-100 disabled:opacity-30 shadow-2xs cursor-pointer active:scale-95 transition-transform"
+                              data-testid={index === 0 ? "increase-qty-btn" : `increase-qty-btn-${tt.name.toLowerCase()}`}
+                              aria-label={`Tambah tiket ${tt.name}`}
+                            >
+                              <Plus className="w-4 h-4 text-slate-700" />
+                            </button>
+                          </div>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
               </div>
 
               {/* Date Input & Time Slot in 2-col compact row */}
-              <div className={`grid gap-2.5 ${pool.time_slots && pool.time_slots.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+              <div className={`grid gap-2.5 ${pool.time_slots && pool.time_slots.length > 0 ? "grid-cols-2" : "grid-cols-1"} items-start`}>
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-bold text-[#0B2A6F]">
-                      Tanggal Kunjungan
-                    </label>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      isWeekend 
-                        ? "bg-amber-100 text-amber-900 border border-amber-200" 
-                        : "bg-blue-50 text-[#006BFF] border border-blue-100"
-                    }`}>
-                      {isWeekend ? "🏷️ Akhir Pekan (Weekend)" : "📅 Hari Kerja (Weekday)"}
-                    </span>
-                  </div>
+                  <label className="text-xs font-bold text-[#0B2A6F] block mb-1.5">
+                    Tanggal Kunjungan
+                  </label>
                   <Input
                     type="date"
                     min={new Date().toISOString().split("T")[0]}
                     value={visitDate}
                     onChange={(e) => setVisitDate(e.target.value)}
                     required
-                    className="h-11 text-sm rounded-full border-slate-200 bg-slate-50 px-3.5 font-semibold text-slate-800 focus:bg-white"
+                    className="w-full h-11 text-sm rounded-full border-slate-200 bg-slate-50 px-3.5 font-semibold text-slate-800 focus:bg-white box-border m-0 shadow-xs"
                     data-testid="booking-date-input"
                   />
                 </div>
@@ -639,21 +696,24 @@ export function PoolDetail() {
                 {/* Time Slot Selector */}
                 {pool.time_slots && pool.time_slots.length > 0 && (
                   <div>
-                    <label className="text-xs font-bold text-[#0B2A6F] block mb-1">
+                    <label className="text-xs font-bold text-[#0B2A6F] block mb-1.5">
                       Sesi Waktu
                     </label>
-                    <select
-                      value={selectedTimeSlot}
-                      onChange={(e) => setSelectedTimeSlot(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-full border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[#0B2A6F]"
-                      data-testid="booking-timeslot-select"
-                    >
-                      {pool.time_slots.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {slot}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={selectedTimeSlot}
+                        onChange={(e) => setSelectedTimeSlot(e.target.value)}
+                        className="w-full h-11 px-3.5 pr-8 rounded-full border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[#0B2A6F] shadow-xs box-border m-0 appearance-none cursor-pointer"
+                        data-testid="booking-timeslot-select"
+                      >
+                        {pool.time_slots.map((slot) => (
+                          <option key={slot} value={slot}>
+                            {slot}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronRight className="w-4 h-4 text-slate-400 rotate-90 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
                   </div>
                 )}
               </div>
@@ -667,37 +727,6 @@ export function PoolDetail() {
                   </span>
                 </div>
               )}
-
-              {/* Ticket Quantity Counter */}
-              <div>
-                <div className="flex items-center justify-between py-2.5 px-4 rounded-full border border-slate-200 bg-slate-50">
-                  <span className="text-xs sm:text-sm font-bold text-[#0B2A6F]">Jumlah Orang</span>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      disabled={quantity <= 1}
-                      className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-100 disabled:opacity-40 shadow-xs cursor-pointer active:scale-95 transition-transform"
-                      data-testid="decrease-qty-btn"
-                      aria-label="Kurangi jumlah orang"
-                    >
-                      <Minus className="w-5 h-5 text-slate-700" />
-                    </button>
-                    <span className="font-['Sora'] font-extrabold text-base text-[#0B2A6F] w-7 text-center tabular-nums" data-testid="qty-counter">
-                      {quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                      className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-100 shadow-xs cursor-pointer active:scale-95 transition-transform"
-                      data-testid="increase-qty-btn"
-                      aria-label="Tambah jumlah orang"
-                    >
-                      <Plus className="w-5 h-5 text-slate-700" />
-                    </button>
-                  </div>
-                </div>
-              </div>
 
               {/* Customer Info in 2-col compact row */}
               <div className="pt-2 border-t border-slate-100">
@@ -736,22 +765,27 @@ export function PoolDetail() {
               {/* Summary and Submit */}
               <div className="pt-3 border-t border-black/5 space-y-3">
                 <div className="space-y-1 text-xs">
-                  <div className="flex justify-between items-center text-slate-500">
-                    <span>Kategori Hari:</span>
-                    <span className="font-bold text-slate-800">
-                      {isWeekend ? "Akhir Pekan (Weekend)" : "Hari Kerja (Weekday)"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-500">
-                    <span>Tarif per Orang:</span>
-                    <span className="font-bold text-slate-800 tabular-nums">
-                      {formatRupiah(unitPrice)}
-                    </span>
-                  </div>
+                  {/* Itemized summary breakdown */}
+                  {selectedItems.length > 0 && (
+                    <div className="py-1.5 border-t border-b border-dashed border-slate-200 space-y-1">
+                      {selectedItems.map((item, idx) => (
+                        <div key={idx} className="flex justify-between items-center text-slate-600">
+                          <span>
+                            {item.quantity}× {item.name} (@ {formatRupiah(item.unit_price)})
+                          </span>
+                          <span className="font-semibold text-slate-800 tabular-nums">
+                            {formatRupiah(item.total_price)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-baseline justify-between pt-1 border-t border-dashed border-slate-200">
-                  <span className="text-xs font-semibold text-[#6B7280]">Total Pembayaran:</span>
+                <div className="flex items-baseline justify-between pt-1">
+                  <span className="text-xs font-semibold text-[#6B7280]">
+                    Total Pembayaran ({totalQuantity} Tiket):
+                  </span>
                   <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#0B2A6F] tabular-nums" data-testid="total-price">
                     {formatRupiah(totalPrice)}
                   </span>
@@ -760,11 +794,15 @@ export function PoolDetail() {
                 <Button
                   type="submit"
                   variant="navy"
-                  disabled={bookingLoading}
-                  className="w-full h-12 rounded-full text-xs sm:text-sm font-bold shadow-[0_12px_24px_rgba(11,42,111,0.22)]"
+                  disabled={bookingLoading || totalQuantity < 1}
+                  className="w-full h-12 rounded-full text-xs sm:text-sm font-bold shadow-[0_12px_24px_rgba(11,42,111,0.22)] cursor-pointer disabled:opacity-50"
                   data-testid="submit-booking-btn"
                 >
-                  {bookingLoading ? "Memproses..." : "Pesan Tiket Sekarang"}
+                  {bookingLoading
+                    ? "Memproses..."
+                    : totalQuantity < 1
+                    ? "Pilih Tiket Terlebih Dahulu"
+                    : `Pesan ${totalQuantity} Tiket Sekarang (${formatRupiah(totalPrice)})`}
                 </Button>
 
                 <p className="text-[11px] text-slate-400 text-center leading-relaxed mt-2">
@@ -842,13 +880,27 @@ export function PoolDetail() {
                     {confirmedBooking.day_type === "weekend" || isWeekend ? "Akhir Pekan (Weekend)" : "Hari Kerja (Weekday)"}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Jumlah:</span>
-                  <span className="font-semibold text-slate-800">{confirmedBooking.quantity} orang ({confirmedBooking.ticket_type})</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Total Biaya:</span>
-                  <span className="font-bold text-[#0B2A6F]">{formatRupiah(confirmedBooking.total_price)}</span>
+                {confirmedBooking.items && confirmedBooking.items.length > 0 ? (
+                  <div className="py-2 border-t border-b border-dashed border-slate-200 space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Rincian Tiket Dipilih:
+                    </span>
+                    {confirmedBooking.items.map((item, idx) => (
+                      <div key={idx} className="flex justify-between text-xs text-slate-800">
+                        <span>{item.quantity}× Tiket {item.ticket_type || item.name}</span>
+                        <span className="font-semibold tabular-nums">{formatRupiah(item.total_price)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Jumlah:</span>
+                    <span className="font-semibold text-slate-800">{confirmedBooking.quantity} orang ({confirmedBooking.ticket_type})</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-1">
+                  <span className="text-slate-600 font-bold">Total Pembayaran ({confirmedBooking.quantity} Tiket):</span>
+                  <span className="font-extrabold text-sm text-[#0B2A6F] tabular-nums">{formatRupiah(confirmedBooking.total_price)}</span>
                 </div>
               </div>
 
@@ -965,13 +1017,13 @@ export function PoolDetail() {
       >
         <div>
           <span className="text-[10px] text-slate-500 font-semibold block uppercase tracking-wider">
-            Tiket Masuk ({isWeekend ? "Weekend" : "Weekday"})
+            {totalQuantity > 0 ? `${totalQuantity} Tiket Dipilih` : `Tiket Masuk (${isWeekend ? "Weekend" : "Weekday"})`}
           </span>
           <div className="flex items-baseline gap-1">
             <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm sm:text-base text-[#0B2A6F] tabular-nums">
-              {formatRupiah(unitPrice || pool?.ticket_types?.[0]?.price_weekday || pool?.ticket_types?.[0]?.price || pool?.price_from || pool?.price || 0)}
+              {formatRupiah(totalPrice > 0 ? totalPrice : pool?.ticket_types?.[0]?.price_weekday || pool?.ticket_types?.[0]?.price || pool?.price_from || pool?.price || 0)}
             </span>
-            <span className="text-[10px] text-slate-500 font-medium">/orang</span>
+            {totalQuantity === 0 && <span className="text-[10px] text-slate-500 font-medium">/orang</span>}
           </div>
         </div>
         <Button

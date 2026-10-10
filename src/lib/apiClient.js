@@ -18,6 +18,10 @@ import {
   addFirestoreReview,
   getAllFirestoreReviews,
   deleteFirestoreReview,
+  createFirestoreMessage,
+  getFirestoreMessages,
+  updateFirestoreMessageStatus,
+  deleteFirestoreMessage,
 } from "./firestoreService";
 
 const getBackendUrl = () => {
@@ -119,6 +123,12 @@ export const api = {
         return { data: enriched };
       }
 
+      // Contact Messages (Admin)
+      if (path === "/messages") {
+        const data = await getFirestoreMessages();
+        return { data };
+      }
+
       // Admin Stats
       if (path === "/stats") {
         const [provs, pools, books] = await Promise.all([
@@ -181,6 +191,11 @@ export const api = {
         return { data };
       }
 
+      if (url === "/messages") {
+        const data = await createFirestoreMessage(payload);
+        return { data };
+      }
+
       return axiosInstance.post(url, payload, config);
     } catch (err) {
       if (err.response) throw err;
@@ -193,6 +208,11 @@ export const api = {
       if (url.startsWith("/bookings/") && url.endsWith("/status")) {
         const bid = url.split("/")[2];
         await updateFirestoreBookingStatus(bid, payload.status);
+        return { data: { ok: true, status: payload.status } };
+      }
+      if (url.startsWith("/messages/") && url.endsWith("/status")) {
+        const mid = url.split("/")[2];
+        await updateFirestoreMessageStatus(mid, payload.status);
         return { data: { ok: true, status: payload.status } };
       }
       if (url.startsWith("/providers/")) {
@@ -214,6 +234,11 @@ export const api = {
 
   async delete(url, config = {}) {
     try {
+      if (url.startsWith("/messages/")) {
+        const mid = url.replace("/messages/", "");
+        await deleteFirestoreMessage(mid);
+        return { data: { ok: true } };
+      }
       if (url.startsWith("/providers/")) {
         const pid = url.replace("/providers/", "");
         await deleteFirestoreProvider(pid);

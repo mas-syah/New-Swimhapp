@@ -539,18 +539,62 @@ export async function createFirestoreBooking(payload) {
     const isWeekend = day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
     const dayType = isWeekend ? "weekend" : "weekday";
 
-    let unitPrice = 0;
-    for (const tt of pool?.ticket_types || []) {
-      if (tt.name === payload.ticket_type) {
-        if (isWeekend) {
-          unitPrice = tt.price_weekend ?? tt.price_weekday ?? tt.price ?? 0;
-        } else {
-          unitPrice = tt.price_weekday ?? tt.price ?? 0;
-        }
-        break;
+    let items = [];
+    let totalPrice = 0;
+    let totalQty = 0;
+    let ticketTypeStr = "";
+
+    if (Array.isArray(payload.items) && payload.items.length > 0) {
+      for (const item of payload.items) {
+        const itemQty = Number(item.quantity) || 0;
+        if (itemQty <= 0) continue;
+        const tt = pool?.ticket_types?.find((t) => t.name === (item.ticket_type || item.name));
+        const itemUnitPrice = isWeekend
+          ? (tt?.price_weekend ?? tt?.price_weekday ?? tt?.price ?? item.unit_price ?? 0)
+          : (tt?.price_weekday ?? tt?.price ?? item.unit_price ?? 0);
+        const itemTotal = itemUnitPrice * itemQty;
+        const typeName = item.ticket_type || item.name || "Reguler";
+        items.push({
+          ticket_type: typeName,
+          name: typeName,
+          quantity: itemQty,
+          unit_price: itemUnitPrice,
+          total_price: itemTotal,
+        });
+        totalQty += itemQty;
+        totalPrice += itemTotal;
       }
+      ticketTypeStr = items.map((i) => `${i.quantity}x ${i.ticket_type}`).join(", ");
+    } else {
+      let unitPrice = 0;
+      for (const tt of pool?.ticket_types || []) {
+        if (tt.name === payload.ticket_type) {
+          if (isWeekend) {
+            unitPrice = tt.price_weekend ?? tt.price_weekday ?? tt.price ?? 0;
+          } else {
+            unitPrice = tt.price_weekday ?? tt.price ?? 0;
+          }
+          break;
+        }
+      }
+      totalQty = Number(payload.quantity) || 1;
+      totalPrice = unitPrice * totalQty;
+      ticketTypeStr = payload.ticket_type || "Reguler";
+      items = [
+        {
+          ticket_type: ticketTypeStr,
+          name: ticketTypeStr,
+          quantity: totalQty,
+          unit_price: unitPrice,
+          total_price: totalPrice,
+        },
+      ];
     }
-    const qty = Number(payload.quantity) || 1;
+
+    if (totalQty < 1) {
+      throw new Error("Jumlah tiket minimal 1");
+    }
+
     const id = crypto.randomUUID();
     const code = genCode();
 
@@ -563,11 +607,12 @@ export async function createFirestoreBooking(payload) {
       customer_name: payload.customer_name,
       customer_phone: payload.customer_phone,
       date: payload.date,
-      time_slot: payload.time_slot || "",
-      ticket_type: payload.ticket_type,
-      quantity: qty,
-      unit_price: unitPrice,
-      total_price: unitPrice * qty,
+      time_slot: payload.time_slot || "Bebas Jam Buka",
+      ticket_type: ticketTypeStr,
+      quantity: totalQty,
+      unit_price: items[0]?.unit_price || 0,
+      total_price: totalPrice,
+      items,
       day_type: dayType,
       status: "confirmed",
       created_at: new Date().toISOString(),
@@ -772,3 +817,58 @@ export async function deleteFirestoreReview(rid) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
+
+// Contact Messages
+export async function createFirestoreMessage(payload) {
+  const path = "contact_messages";
+  try {
+    const id = `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const newDoc = {
+      id,
+      name: (payload.name || "").trim(),
+      phone: (payload.phone || "").trim(),
+      email: (payload.email || "").trim(),
+      category: payload.category || "general",
+      message: (payload.message || "").trim(),
+      status: "unread",
+      created_at: new Date().toISOString(),
+    };
+    await setDoc(doc(db, "contact_messages", id), newDoc);
+    return newDoc;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function getFirestoreMessages() {
+  const path = "contact_messages";
+  try {
+    const snap = await getDocs(collection(db, "contact_messages"));
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function updateFirestoreMessageStatus(id, status) {
+  const path = `contact_messages/${id}`;
+  try {
+    await updateDoc(doc(db, "contact_messages", id), { status });
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteFirestoreMessage(id) {
+  const path = `contact_messages/${id}`;
+  try {
+    await deleteDoc(doc(db, "contact_messages", id));
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+

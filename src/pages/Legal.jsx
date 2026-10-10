@@ -51,7 +51,7 @@ export function Legal({ initialTab = "privacy" }) {
   return (
     <div className="flex-1 bg-[#F8FAFC] pb-16">
       {/* Top Breadcrumb & Actions Bar */}
-      <div className="bg-white border-b border-slate-200/80 sticky top-[72px] z-30 shadow-xs">
+      <div className="bg-white border-b border-slate-200/80 sticky top-0 md:top-[72px] z-30 shadow-xs">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-8 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0B2A6F] flex items-center gap-1 font-medium transition-colors">
@@ -411,7 +411,7 @@ export function Legal({ initialTab = "privacy" }) {
                 </div>
               </div>
               <a
-                href="https://wa.me/6281234567890?text=Halo%20SwimHub,%20saya%20ingin%20bertanya%20mengenai%20kebijakan%20layanan/tiket"
+                href="https://api.whatsapp.com/send/?phone=62818140010"
                 target="_blank"
                 rel="noopener noreferrer"
               >

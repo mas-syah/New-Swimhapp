@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
   Lock,
   LogOut,
@@ -19,6 +20,10 @@ import {
   Filter,
   X,
   RotateCcw,
+  Mail,
+  MessageCircle,
+  Home,
+  ArrowLeft,
 } from "lucide-react";
 import { CsvImportModal } from "@/components/CsvImportModal";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -47,7 +52,7 @@ export function Admin() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [passcode, setPasscode] = useState("");
   const [loginError, setLoginError] = useState("");
-  const [activeTab, setActiveTab] = useState("overview"); // overview | providers | pools | bookings | reviews
+  const [activeTab, setActiveTab] = useState("overview"); // overview | providers | pools | bookings | reviews | messages
 
   // Data states
   const [stats, setStats] = useState(null);
@@ -55,6 +60,10 @@ export function Admin() {
   const [pools, setPools] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [messageSearch, setMessageSearch] = useState("");
+  const [messageCategoryFilter, setMessageCategoryFilter] = useState("all");
+  const [messageStatusFilter, setMessageStatusFilter] = useState("all");
   const [loading, setLoading] = useState(false);
 
   // Modal forms
@@ -132,6 +141,7 @@ export function Admin() {
   const [bookingSearch, setBookingSearch] = useState("");
   const [bookingStatusFilter, setBookingStatusFilter] = useState("all");
   const [bookingDateFilter, setBookingDateFilter] = useState("all");
+  const [selectedBookingDetail, setSelectedBookingDetail] = useState(null);
 
   // Tab 5: Reviews
   const [reviewSearch, setReviewSearch] = useState("");
@@ -235,6 +245,30 @@ export function Admin() {
     });
   }, [reviews, reviewSearch, reviewRatingFilter, reviewTypeFilter]);
 
+  const unreadMessagesCount = useMemo(() => {
+    return messages.filter((m) => m.status === "unread").length;
+  }, [messages]);
+
+  const filteredMessages = useMemo(() => {
+    return messages.filter((m) => {
+      if (messageSearch.trim()) {
+        const query = messageSearch.toLowerCase();
+        const nameMatch = (m.name || "").toLowerCase().includes(query);
+        const phoneMatch = (m.phone || "").toLowerCase().includes(query);
+        const emailMatch = (m.email || "").toLowerCase().includes(query);
+        const msgMatch = (m.message || "").toLowerCase().includes(query);
+        if (!nameMatch && !phoneMatch && !emailMatch && !msgMatch) return false;
+      }
+      if (messageCategoryFilter !== "all" && m.category !== messageCategoryFilter) {
+        return false;
+      }
+      if (messageStatusFilter !== "all" && m.status !== messageStatusFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [messages, messageSearch, messageCategoryFilter, messageStatusFilter]);
+
   // Check existing token
   useEffect(() => {
     const token = getAdminToken();
@@ -267,18 +301,20 @@ export function Admin() {
   const loadAdminData = async () => {
     try {
       setLoading(true);
-      const [statsRes, provRes, poolRes, bookRes, revRes] = await Promise.all([
+      const [statsRes, provRes, poolRes, bookRes, revRes, msgRes] = await Promise.all([
         api.get("/stats", { headers: adminHeaders() }),
         api.get("/providers"),
         api.get("/pools"),
         api.get("/bookings", { headers: adminHeaders() }),
         api.get("/admin/reviews", { headers: adminHeaders() }),
+        api.get("/messages", { headers: adminHeaders() }),
       ]);
       setStats(statsRes.data);
       setProviders(provRes.data);
       setPools(poolRes.data);
       setBookings(bookRes.data);
       setReviews(revRes.data);
+      setMessages(msgRes?.data || []);
     } catch (err) {
       console.error("Gagal mengambil data admin", err);
       if (err.response?.status === 401) {
@@ -541,6 +577,28 @@ export function Admin() {
     }
   };
 
+  // Message actions
+  const handleUpdateMessageStatus = async (mid, status) => {
+    try {
+      await api.put(`/messages/${mid}/status`, { status }, { headers: adminHeaders() });
+      toast.success(status === "replied" ? "Pesan ditandai selesai" : "Status pesan diperbarui");
+      loadAdminData();
+    } catch (err) {
+      toast.error("Gagal memperbarui status pesan");
+    }
+  };
+
+  const handleDeleteMessage = async (mid) => {
+    if (!window.confirm("Hapus pesan ini dari dashboard?")) return;
+    try {
+      await api.delete(`/messages/${mid}`, { headers: adminHeaders() });
+      toast.success("Pesan berhasil dihapus");
+      loadAdminData();
+    } catch (err) {
+      toast.error("Gagal menghapus pesan");
+    }
+  };
+
   // Login view if not authenticated
   if (!isLoggedIn) {
     return (
@@ -587,6 +645,16 @@ export function Admin() {
           <div className="text-center text-[11px] text-slate-400">
             Passcode bawaan: <span className="font-mono font-bold text-[#0B2A6F]">renang2026</span>
           </div>
+
+          <div className="text-center pt-2 border-t border-slate-100">
+            <Link
+              to="/"
+              className="text-xs font-semibold text-slate-500 hover:text-[#0B2A6F] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Kembali ke Halaman Utama</span>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -604,15 +672,26 @@ export function Admin() {
             <h2 className="font-bold text-lg text-white">SwimHub Admin</h2>
           </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLogout}
-            className="text-white/80 hover:text-white hover:bg-white/10 gap-1.5 text-xs h-8 px-3 rounded-full"
-          >
-            <LogOut className="w-3.5 h-3.5 text-rose-300" />
-            <span>Keluar</span>
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Link
+              to="/"
+              className="text-white/80 hover:text-white hover:bg-white/10 gap-1.5 text-xs h-8 px-3 rounded-full inline-flex items-center transition-colors"
+              title="Kembali ke Website Utama"
+            >
+              <Home className="w-3.5 h-3.5 text-[#D4FF00]" />
+              <span className="hidden sm:inline">Lihat Website</span>
+            </Link>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="text-white/80 hover:text-white hover:bg-white/10 gap-1.5 text-xs h-8 px-3 rounded-full"
+            >
+              <LogOut className="w-3.5 h-3.5 text-rose-300" />
+              <span>Keluar</span>
+            </Button>
+          </div>
         </div>
 
         <nav className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs font-semibold scrollbar-none">
@@ -664,6 +743,21 @@ export function Admin() {
           >
             <Star className="w-3.5 h-3.5" />
             <span>Ulasan ({reviews.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("messages")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all shrink-0 ${
+              activeTab === "messages" ? "bg-[#D4FF00] text-[#0B2A6F] font-bold shadow-xs" : "text-white/80 hover:text-white hover:bg-white/10"
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>Pesan ({messages.length})</span>
+            {unreadMessagesCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">
+                {unreadMessagesCount}
+              </span>
+            )}
           </button>
         </nav>
       </aside>
@@ -1319,6 +1413,22 @@ export function Admin() {
                           <td className="p-4">
                             <div className="font-bold text-slate-800">{b.pool_name}</div>
                             <div className="text-[11px] text-slate-400">{b.time_slot}</div>
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {b.items && b.items.length > 0 ? (
+                                b.items.map((it, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0B2A6F] border border-blue-200"
+                                  >
+                                    {it.quantity}x {it.ticket_type || it.name}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-[11px] font-semibold text-[#0B2A6F]">
+                                  {b.ticket_type} ({b.quantity} org)
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="p-4">
                             <div className="font-semibold text-slate-800">{b.customer_name}</div>
@@ -1341,6 +1451,14 @@ export function Admin() {
                             </Badge>
                           </td>
                           <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setSelectedBookingDetail(b)}
+                              className="text-[11px] h-8 px-2.5 rounded-lg border-slate-200 hover:bg-slate-100 font-bold"
+                            >
+                              Detail
+                            </Button>
                             {b.status === "confirmed" && (
                               <Button
                                 size="sm"
@@ -1522,6 +1640,269 @@ export function Admin() {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Tab 6: Messages */}
+        {activeTab === "messages" && (
+          <div className="space-y-6 animate-in fade-in">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-[#0B2A6F]">
+                  Pesan Masuk & Pengajuan Kemitraan
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Daftar pesan dari formulir kontak, kendala tiket, dan pendaftaran kolam/pelatih baru
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-[#0B2A6F]">
+                  Total: <strong>{messages.length}</strong>
+                </div>
+                {unreadMessagesCount > 0 && (
+                  <div className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                    Belum Dibaca: <strong>{unreadMessagesCount}</strong>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Filter Toolbar: Messages */}
+            <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    type="text"
+                    value={messageSearch}
+                    onChange={(e) => setMessageSearch(e.target.value)}
+                    placeholder="Cari pengirim, WhatsApp, email, atau isi pesan..."
+                    className="pl-9 pr-8 h-9 text-xs rounded-xl bg-slate-50/70 border-slate-200 focus:bg-white"
+                  />
+                  {messageSearch && (
+                    <button
+                      onClick={() => setMessageSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={messageCategoryFilter}
+                    onChange={(e) => setMessageCategoryFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Kategori</option>
+                    <option value="general">Pertanyaan Umum</option>
+                    <option value="ticket_help">Bantuan E-Tiket</option>
+                    <option value="partner_pool">Daftarkan Kolam Renang</option>
+                    <option value="partner_coach">Daftarkan Pelatih / Sekolah</option>
+                  </select>
+
+                  <select
+                    value={messageStatusFilter}
+                    onChange={(e) => setMessageStatusFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Status</option>
+                    <option value="unread">Belum Selesai</option>
+                    <option value="replied">Selesai Dibalas</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                  Menampilkan <strong className="text-[#0B2A6F] font-bold">{filteredMessages.length}</strong> dari {messages.length}
+                </span>
+
+                {(messageSearch || messageCategoryFilter !== "all" || messageStatusFilter !== "all") && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setMessageSearch("");
+                      setMessageCategoryFilter("all");
+                      setMessageStatusFilter("all");
+                    }}
+                    className="h-8 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 gap-1 rounded-lg"
+                    title="Reset Filter"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Messages List */}
+            {filteredMessages.length === 0 ? (
+              <div className="bg-white rounded-3xl border border-slate-200/90 p-12 text-center shadow-sm">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#0B2A6F] flex items-center justify-center mx-auto mb-3">
+                  <Mail className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-slate-800 text-sm">Belum ada pesan yang sesuai</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Pesan yang dikirim pengunjung melalui formulir halaman Tentang & Kontak akan muncul di sini.
+                </p>
+                {(messageSearch || messageCategoryFilter !== "all" || messageStatusFilter !== "all") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setMessageSearch("");
+                      setMessageCategoryFilter("all");
+                      setMessageStatusFilter("all");
+                    }}
+                    className="mt-4 text-xs font-semibold rounded-full gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Filter
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredMessages.map((m) => {
+                  const isUnread = m.status === "unread";
+                  const categoryName = {
+                    general: "Pertanyaan Umum",
+                    ticket_help: "Bantuan E-Tiket",
+                    partner_pool: "Kemitraan Kolam Renang",
+                    partner_coach: "Kemitraan Pelatih / Sekolah",
+                  }[m.category] || "Pesan Umum";
+
+                  const cleanPhone = (m.phone || "").replace(/[^0-9]/g, "");
+                  const waNumber = cleanPhone.startsWith("0") ? `62${cleanPhone.slice(1)}` : cleanPhone;
+                  const waReplyText = encodeURIComponent(
+                    `Halo ${m.name || "Bapak/Ibu"}, terima kasih telah menghubungi SwimHub terkait ${categoryName}.\n\nKami siap membantu pertanyaan/pengajuan Anda:`
+                  );
+
+                  return (
+                    <div
+                      key={m.id}
+                      className={`p-5 rounded-2xl bg-white border transition-all shadow-xs ${
+                        isUnread ? "border-blue-300 ring-1 ring-blue-100" : "border-slate-200"
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${
+                            isUnread ? "bg-[#0B2A6F] text-white" : "bg-slate-100 text-slate-600"
+                          }`}>
+                            {(m.name || "U")[0].toUpperCase()}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-900 text-sm">{m.name}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                m.category === "partner_pool"
+                                  ? "bg-blue-100 text-[#0B2A6F]"
+                                  : m.category === "partner_coach"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : m.category === "ticket_help"
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-slate-100 text-slate-700"
+                              }`}>
+                                {categoryName}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {m.created_at ? new Date(m.created_at).toLocaleString("id-ID", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }) : "-"}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Badge variant={isUnread ? "destructive" : "secondary"} className="text-[10px]">
+                            {isUnread ? "Belum Selesai" : "Selesai"}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      {/* Contacts info */}
+                      <div className="py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                        {m.phone && (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-slate-400 font-medium">WhatsApp:</span>
+                            <strong className="text-slate-800">{m.phone}</strong>
+                          </div>
+                        )}
+                        {m.email && (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-slate-400 font-medium">Email:</span>
+                            <strong className="text-slate-800">{m.email}</strong>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Message Body */}
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        {m.message}
+                      </div>
+
+                      {/* Actions toolbar */}
+                      <div className="pt-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {waNumber && (
+                            <a
+                              href={`https://wa.me/${waNumber}?text=${waReplyText}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1.5 inline-flex items-center shadow-2xs transition-colors"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Balas WhatsApp</span>
+                            </a>
+                          )}
+
+                          {m.email && (
+                            <a
+                              href={`mailto:${m.email}?subject=${encodeURIComponent(`Balasan SwimHub: ${categoryName}`)}`}
+                              className="h-8 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold gap-1.5 inline-flex items-center transition-colors"
+                            >
+                              <Mail className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Balas Email</span>
+                            </a>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleUpdateMessageStatus(m.id, isUnread ? "replied" : "unread")}
+                            className="h-8 text-xs text-slate-600 hover:text-slate-900"
+                          >
+                            {isUnread ? "Tandai Selesai" : "Tandai Belum Selesai"}
+                          </Button>
+
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleDeleteMessage(m.id)}
+                            className="h-8 w-8 p-0 rounded-lg"
+                            title="Hapus Pesan"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </main>
@@ -2486,6 +2867,123 @@ export function Admin() {
                 </Button>
               </div>
             </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Booking Detail Modal */}
+      <Dialog open={!!selectedBookingDetail} onOpenChange={(open) => !open && setSelectedBookingDetail(null)}>
+        <DialogContent className="max-w-md rounded-[28px] p-6 border border-slate-200 shadow-xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-[#0B2A6F] flex items-center justify-between">
+              <span>Rincian Booking E-Tiket</span>
+              <span className="font-mono text-xs bg-blue-50 text-[#006BFF] px-2.5 py-1 rounded-full border border-blue-200">
+                {selectedBookingDetail?.code || selectedBookingDetail?.ticket_code}
+              </span>
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedBookingDetail && (
+            <div className="space-y-4 pt-2 text-xs">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Kolam Renang:</span>
+                  <span className="font-bold text-slate-900">{selectedBookingDetail.pool_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Pemesan:</span>
+                  <span className="font-bold text-slate-900">{selectedBookingDetail.customer_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">No. Telepon / WA:</span>
+                  <span className="font-mono font-semibold text-slate-800">{selectedBookingDetail.customer_phone}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Tanggal Kunjungan:</span>
+                  <span className="font-bold text-slate-900">
+                    {selectedBookingDetail.date} ({selectedBookingDetail.day_type === "weekend" ? "Weekend" : "Weekday"})
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Sesi:</span>
+                  <span className="font-semibold text-slate-800">{selectedBookingDetail.time_slot || "Bebas Jam Buka"}</span>
+                </div>
+              </div>
+
+              {/* Items Breakdown */}
+              <div className="space-y-2">
+                <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] block">
+                  Komposisi Tiket ({selectedBookingDetail.quantity} Orang)
+                </span>
+                <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+                  {selectedBookingDetail.items && selectedBookingDetail.items.length > 0 ? (
+                    selectedBookingDetail.items.map((it, idx) => (
+                      <div key={idx} className="p-2.5 flex items-center justify-between bg-white text-xs">
+                        <div>
+                          <div className="font-bold text-slate-800">Tiket {it.ticket_type || it.name}</div>
+                          <div className="text-[11px] text-slate-400">
+                            {it.quantity} orang × {formatRupiah(it.unit_price)}
+                          </div>
+                        </div>
+                        <span className="font-extrabold text-slate-900 tabular-nums">
+                          {formatRupiah(it.total_price)}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-2.5 flex items-center justify-between bg-white text-xs">
+                      <div>
+                        <div className="font-bold text-slate-800">{selectedBookingDetail.ticket_type}</div>
+                        <div className="text-[11px] text-slate-400">
+                          {selectedBookingDetail.quantity} orang × {formatRupiah(selectedBookingDetail.unit_price)}
+                        </div>
+                      </div>
+                      <span className="font-extrabold text-slate-900 tabular-nums">
+                        {formatRupiah(selectedBookingDetail.total_price)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between">
+                <span className="font-bold text-[#0B2A6F]">Total Pembayaran:</span>
+                <span className="font-extrabold text-base text-[#0B2A6F] tabular-nums">
+                  {formatRupiah(selectedBookingDetail.total_price)}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-center pt-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Status:</span>
+                  <Badge variant={selectedBookingDetail.status === "confirmed" ? "success" : selectedBookingDetail.status === "checked_in" ? "secondary" : "destructive"}>
+                    {selectedBookingDetail.status === "confirmed" ? "Aktif" : selectedBookingDetail.status === "checked_in" ? "Checked-in" : "Batal"}
+                  </Badge>
+                </div>
+                <div className="flex gap-2">
+                  {selectedBookingDetail.status === "confirmed" && (
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        await handleUpdateBookingStatus(selectedBookingDetail.id, "checked_in");
+                        setSelectedBookingDetail((prev) => prev ? { ...prev, status: "checked_in" } : null);
+                      }}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-8 text-xs rounded-lg"
+                    >
+                      Check-In Sekarang
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedBookingDetail(null)}
+                    className="h-8 text-xs rounded-lg"
+                  >
+                    Tutup
+                  </Button>
+                </div>
+              </div>
+            </div>
           )}
         </DialogContent>
       </Dialog>

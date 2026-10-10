@@ -10,9 +10,6 @@ function getPort(): number {
     const p = parseInt(process.argv[portArgIndex + 1], 10);
     if (!isNaN(p)) return p;
   }
-  if (process.env.NODE_ENV === "development") {
-    return 3000;
-  }
   if (process.env.PORT) {
     const p = parseInt(process.env.PORT, 10);
     if (!isNaN(p)) return p;
@@ -82,6 +79,14 @@ interface Pool {
   created_at: string;
 }
 
+interface BookingItem {
+  ticket_type: string;
+  name?: string;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+}
+
 interface Booking {
   id: string;
   code: string;
@@ -96,6 +101,7 @@ interface Booking {
   quantity: number;
   unit_price: number;
   total_price: number;
+  items?: BookingItem[];
   day_type?: "weekday" | "weekend";
   status: "confirmed" | "checked_in" | "cancelled";
   created_at: string;
@@ -110,6 +116,19 @@ interface Review {
   comment: string;
   created_at: string;
 }
+
+interface ContactMessage {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  category: "general" | "ticket_help" | "partner_pool" | "partner_coach";
+  message: string;
+  status: "unread" | "replied" | "archived";
+  created_at: string;
+}
+
+let contactMessages: ContactMessage[] = [];
 
 // ---------- Initial Seed Data ----------
 const initialProviders: Provider[] = [
@@ -584,19 +603,58 @@ async function startServer() {
     const isWeekend = day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
     const dayType: "weekday" | "weekend" = isWeekend ? "weekend" : "weekday";
 
-    let unitPrice = 0;
-    for (const tt of pool.ticket_types || []) {
-      if (tt.name === payload.ticket_type) {
-        if (isWeekend) {
-          unitPrice = tt.price_weekend ?? tt.price_weekday ?? tt.price ?? 0;
-        } else {
-          unitPrice = tt.price_weekday ?? tt.price ?? 0;
-        }
-        break;
+    let items: BookingItem[] = [];
+    let totalPrice = 0;
+    let totalQty = 0;
+    let ticketTypeStr = "";
+
+    if (Array.isArray(payload.items) && payload.items.length > 0) {
+      for (const item of payload.items) {
+        const itemQty = Number(item.quantity) || 0;
+        if (itemQty <= 0) continue;
+        const tt = pool.ticket_types?.find((t) => t.name === (item.ticket_type || item.name));
+        const itemUnitPrice = isWeekend
+          ? (tt?.price_weekend ?? tt?.price_weekday ?? tt?.price ?? item.unit_price ?? 0)
+          : (tt?.price_weekday ?? tt?.price ?? item.unit_price ?? 0);
+        const itemTotal = itemUnitPrice * itemQty;
+        const typeName = item.ticket_type || item.name || "Reguler";
+        items.push({
+          ticket_type: typeName,
+          name: typeName,
+          quantity: itemQty,
+          unit_price: itemUnitPrice,
+          total_price: itemTotal,
+        });
+        totalQty += itemQty;
+        totalPrice += itemTotal;
       }
+      ticketTypeStr = items.map((i) => `${i.quantity}x ${i.ticket_type}`).join(", ");
+    } else {
+      // Single ticket type backwards-compatibility
+      let unitPrice = 0;
+      for (const tt of pool.ticket_types || []) {
+        if (tt.name === payload.ticket_type) {
+          unitPrice = isWeekend
+            ? (tt.price_weekend ?? tt.price_weekday ?? tt.price ?? 0)
+            : (tt.price_weekday ?? tt.price ?? 0);
+          break;
+        }
+      }
+      totalQty = Number(payload.quantity) || 1;
+      totalPrice = unitPrice * totalQty;
+      ticketTypeStr = payload.ticket_type || "Reguler";
+      items = [
+        {
+          ticket_type: ticketTypeStr,
+          name: ticketTypeStr,
+          quantity: totalQty,
+          unit_price: unitPrice,
+          total_price: totalPrice,
+        },
+      ];
     }
-    const qty = Number(payload.quantity) || 1;
-    if (qty < 1) return res.status(400).json({ detail: "Jumlah tiket minimal 1" });
+
+    if (totalQty < 1) return res.status(400).json({ detail: "Jumlah tiket minimal 1" });
 
     const code = genCode();
     const obj: Booking = {
@@ -608,11 +666,12 @@ async function startServer() {
       customer_name: payload.customer_name,
       customer_phone: payload.customer_phone,
       date: payload.date,
-      time_slot: payload.time_slot,
-      ticket_type: payload.ticket_type,
-      quantity: qty,
-      unit_price: unitPrice,
-      total_price: unitPrice * qty,
+      time_slot: payload.time_slot || "Bebas Jam Buka",
+      ticket_type: ticketTypeStr,
+      quantity: totalQty,
+      unit_price: items[0]?.unit_price || 0,
+      total_price: totalPrice,
+      items,
       day_type: dayType,
       status: "confirmed",
       created_at: new Date().toISOString(),
@@ -746,6 +805,44 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // Contact Messages
+  apiRouter.get("/messages", requireAdmin, (req, res) => {
+    res.json(contactMessages);
+  });
+
+  apiRouter.post("/messages", (req, res) => {
+    const payload = req.body;
+    if (!payload.name || !payload.message) {
+      return res.status(400).json({ detail: "Nama dan pesan wajib diisi" });
+    }
+    const msg: ContactMessage = {
+      id: crypto.randomUUID(),
+      name: String(payload.name).trim().slice(0, 100),
+      phone: String(payload.phone || "").trim().slice(0, 30),
+      email: String(payload.email || "").trim().slice(0, 100),
+      category: payload.category || "general",
+      message: String(payload.message).trim().slice(0, 2000),
+      status: "unread",
+      created_at: new Date().toISOString(),
+    };
+    contactMessages.unshift(msg);
+    res.json(msg);
+  });
+
+  apiRouter.put("/messages/:id/status", requireAdmin, (req, res) => {
+    const msg = contactMessages.find((m) => m.id === req.params.id);
+    if (!msg) return res.status(404).json({ detail: "Pesan tidak ditemukan" });
+    msg.status = req.body.status || msg.status;
+    res.json({ ok: true, status: msg.status });
+  });
+
+  apiRouter.delete("/messages/:id", requireAdmin, (req, res) => {
+    const idx = contactMessages.findIndex((m) => m.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ detail: "Pesan tidak ditemukan" });
+    contactMessages.splice(idx, 1);
+    res.json({ ok: true });
+  });
+
   // Meta
   apiRouter.get("/meta", (req, res) => {
     const provCities = providers.map((p) => p.city);
@@ -797,7 +894,7 @@ async function startServer() {
   const distPath = path.join(process.cwd(), "dist");
   const indexPath = path.join(distPath, "index.html");
   let hasDist = fs.existsSync(indexPath);
-  const isProduction = process.env.NODE_ENV === "production" || process.env.NODE_ENV !== "development";
+  const isProduction = process.env.NODE_ENV === "production";
 
   if (isProduction) {
     if (!hasDist) {

@@ -14,14 +14,16 @@ import { MapPage } from "@/pages/MapPage";
 import { CheckTicket } from "@/pages/CheckTicket";
 import { Admin } from "@/pages/Admin";
 import { Legal } from "@/pages/Legal";
+import { About } from "@/pages/About";
 
 function AppLayout() {
   const location = useLocation();
   const isMapPage = location.pathname === "/map";
+  const isAdminPage = location.pathname.startsWith("/admin");
 
   return (
     <MobileFrame>
-      <Navbar />
+      {!isAdminPage && <Navbar />}
       <main className={`flex-1 flex flex-col ${isMapPage ? "h-full overflow-hidden" : ""}`}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -32,6 +34,10 @@ function AppLayout() {
           <Route path="/map" element={<MapPage />} />
           <Route path="/check-ticket" element={<CheckTicket />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/tentang-kami" element={<About />} />
+          <Route path="/contact" element={<About />} />
+          <Route path="/kontak" element={<About />} />
           <Route path="/privacy" element={<Legal initialTab="privacy" />} />
           <Route path="/terms" element={<Legal initialTab="terms" />} />
           <Route path="/kebijakan-privasi" element={<Legal initialTab="privacy" />} />
@@ -39,8 +45,8 @@ function AppLayout() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
-      {!isMapPage && <Footer />}
-      <BottomNav />
+      {!isMapPage && !isAdminPage && <Footer />}
+      {!isAdminPage && <BottomNav />}
       <Toaster position="top-center" richColors closeButton />
     </MobileFrame>
   );

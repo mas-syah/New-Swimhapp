@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Search, MapPin, Sparkles, Waves, ArrowRight, Award, Wind, Compass, ChevronLeft, ChevronRight, ChevronDown, Layers, X, SlidersHorizontal, RotateCcw } from "lucide-react";
+import { Search, MapPin, Sparkles, Waves, ArrowRight, Award, Wind, ChevronLeft, ChevronRight, ChevronDown, Layers, X, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { api } from "@/lib/apiClient";
 import { ProviderCard } from "@/components/ProviderCard";
 import { PoolCard } from "@/components/PoolCard";
@@ -629,29 +629,17 @@ export function Home() {
                     <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col">
                       <Link
                         to="/providers"
-                        className="group bg-gradient-to-br from-blue-50/90 via-sky-50/50 to-white rounded-[24px] border-2 border-dashed border-blue-200 hover:border-blue-500 shadow-[0_20px_40px_rgba(11,42,111,0.06)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.12)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-5 flex flex-col justify-between items-center text-center cursor-pointer flex-1 h-full"
+                        className="group bg-white hover:bg-slate-50/80 rounded-[24px] border border-slate-200/90 shadow-sm hover:shadow-md hover:border-[#0B2A6F]/30 hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-6 flex flex-col items-center justify-center text-center cursor-pointer flex-1 h-full min-h-[260px]"
                       >
-                        <div className="my-auto flex flex-col items-center">
-                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0B2A6F] to-[#2EC4B6] text-white flex items-center justify-center shadow-md shadow-blue-900/15 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
-                            <Compass className="w-6 h-6" />
-                          </div>
-                          <h3 className="mt-3.5 font-['Plus_Jakarta_Sans'] text-base font-extrabold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
-                            Lihat Semua Pelatih
-                          </h3>
-                          <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-blue-100/80 text-[#0B2A6F] rounded-full text-[11px] font-semibold">
-                            Total {filteredProviders.length} Pelatih & Akademi
-                          </span>
-                          <p className="text-[11px] text-slate-500 mt-2 leading-relaxed max-w-[200px]">
-                            Jelajahi seluruh daftar lengkap dengan filter kota dan tarif sesi.
-                          </p>
+                        <div className="w-12 h-12 rounded-full bg-slate-100 group-hover:bg-[#0B2A6F] text-slate-700 group-hover:text-[#D4FF00] flex items-center justify-center transition-all duration-300 mb-3 shadow-xs">
+                          <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
                         </div>
-
-                        <div className="w-full pt-3 border-t border-blue-100/80">
-                          <span className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0B2A6F] group-hover:bg-[#2EC4B6] text-white font-bold text-xs shadow-sm transition-colors duration-200">
-                            <span>Buka Katalog Pelatih</span>
-                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                          </span>
-                        </div>
+                        <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-base text-[#0B2A6F] group-hover:text-[#0284C7] transition-colors">
+                          Lihat Semua Pelatih
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1 font-medium">
+                          {filteredProviders.length} pilihan tersedia
+                        </p>
                       </Link>
                     </div>
                   </div>
@@ -714,29 +702,17 @@ export function Home() {
                     <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col">
                       <Link
                         to="/pools"
-                        className="group bg-gradient-to-br from-blue-50/90 via-sky-50/50 to-white rounded-[24px] border-2 border-dashed border-blue-200 hover:border-blue-500 shadow-[0_20px_40px_rgba(11,42,111,0.06)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.12)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-5 flex flex-col justify-between items-center text-center cursor-pointer flex-1 h-full"
+                        className="group bg-white hover:bg-slate-50/80 rounded-[24px] border border-slate-200/90 shadow-sm hover:shadow-md hover:border-[#0B2A6F]/30 hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-6 flex flex-col items-center justify-center text-center cursor-pointer flex-1 h-full min-h-[260px]"
                       >
-                        <div className="my-auto flex flex-col items-center">
-                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0B2A6F] to-[#2EC4B6] text-white flex items-center justify-center shadow-md shadow-blue-900/15 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
-                            <Waves className="w-6 h-6" />
-                          </div>
-                          <h3 className="mt-3.5 font-['Plus_Jakarta_Sans'] text-base font-extrabold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
-                            Lihat Semua Kolam
-                          </h3>
-                          <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-blue-100/80 text-[#0B2A6F] rounded-full text-[11px] font-semibold">
-                            Total {filteredPools.length} Kolam Renang
-                          </span>
-                          <p className="text-[11px] text-slate-500 mt-2 leading-relaxed max-w-[200px]">
-                            Jelajahi seluruh fasilitas kolam renang lengkap dengan tiket masuk.
-                          </p>
+                        <div className="w-12 h-12 rounded-full bg-slate-100 group-hover:bg-[#0B2A6F] text-slate-700 group-hover:text-[#D4FF00] flex items-center justify-center transition-all duration-300 mb-3 shadow-xs">
+                          <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
                         </div>
-
-                        <div className="w-full pt-3 border-t border-blue-100/80">
-                          <span className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0B2A6F] group-hover:bg-[#2EC4B6] text-white font-bold text-xs shadow-sm transition-colors duration-200">
-                            <span>Buka Katalog Kolam</span>
-                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                          </span>
-                        </div>
+                        <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-base text-[#0B2A6F] group-hover:text-[#0284C7] transition-colors">
+                          Lihat Semua Kolam
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1 font-medium">
+                          {filteredPools.length} kolam renang tersedia
+                        </p>
                       </Link>
                     </div>
                   </div>

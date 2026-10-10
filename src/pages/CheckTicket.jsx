@@ -239,29 +239,56 @@ export function CheckTicket() {
             </div>
 
             {/* Financial Summary */}
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <div>
-                <span className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
-                  <span>{booking.ticket_type} × {booking.quantity} orang</span>
-                  {booking.day_type && (
-                    <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
-                      booking.day_type === "weekend" ? "bg-amber-100 text-amber-900 border border-amber-200" : "bg-blue-50 text-blue-700 border border-blue-100"
-                    }`}>
-                      {booking.day_type === "weekend" ? "Tarif Weekend" : "Tarif Weekday"}
-                    </span>
-                  )}
-                </span>
-                <div className="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#0B2A6F] tabular-nums">
-                  {formatRupiah(booking.total_price)}
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              {booking.items && booking.items.length > 0 ? (
+                <div className="space-y-1.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                  <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                    <span className="font-bold text-slate-700">Rincian Tiket:</span>
+                    {booking.day_type && (
+                      <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                        booking.day_type === "weekend" ? "bg-amber-100 text-amber-900 border border-amber-200" : "bg-blue-50 text-blue-700 border border-blue-100"
+                      }`}>
+                        {booking.day_type === "weekend" ? "Tarif Weekend" : "Tarif Weekday"}
+                      </span>
+                    )}
+                  </div>
+                  {booking.items.map((item, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-xs text-slate-700">
+                      <span>{item.quantity}× Tiket {item.ticket_type || item.name} (@ {formatRupiah(item.unit_price)})</span>
+                      <span className="font-semibold text-slate-900 tabular-nums">{formatRupiah(item.total_price)}</span>
+                    </div>
+                  ))}
                 </div>
-              </div>
+              ) : (
+                <div>
+                  <span className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
+                    <span>{booking.ticket_type} × {booking.quantity} orang</span>
+                    {booking.day_type && (
+                      <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                        booking.day_type === "weekend" ? "bg-amber-100 text-amber-900 border border-amber-200" : "bg-blue-50 text-blue-700 border border-blue-100"
+                      }`}>
+                        {booking.day_type === "weekend" ? "Tarif Weekend" : "Tarif Weekday"}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
 
-              <Link to={`/pools/${booking.pool_id}`}>
-                <Button variant="outline" size="sm" className="rounded-full gap-1.5 text-xs font-bold border-slate-200 hover:bg-slate-50">
-                  <span>Lihat Fasilitas Kolam</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Button>
-              </Link>
+              <div className="flex items-center justify-between pt-1">
+                <div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400">Total Pembayaran ({booking.quantity} Orang)</div>
+                  <div className="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#0B2A6F] tabular-nums">
+                    {formatRupiah(booking.total_price)}
+                  </div>
+                </div>
+
+                <Link to={`/pools/${booking.pool_id}`}>
+                  <Button variant="outline" size="sm" className="rounded-full gap-1.5 text-xs font-bold border-slate-200 hover:bg-slate-50">
+                    <span>Lihat Fasilitas Kolam</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
         </div>

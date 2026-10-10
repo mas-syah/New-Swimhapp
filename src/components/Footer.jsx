@@ -49,6 +49,10 @@ export function Footer() {
               Cek Tiket
             </Link>
             <span className="text-white/20">•</span>
+            <Link to="/about" className="hover:text-[#D4FF00] transition-colors font-bold text-white">
+              Tentang & Kontak
+            </Link>
+            <span className="text-white/20">•</span>
             <Link to="/privacy" className="hover:text-[#D4FF00] transition-colors font-bold text-white">
               Kebijakan Privasi
             </Link>

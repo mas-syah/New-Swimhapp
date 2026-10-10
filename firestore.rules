@@ -54,5 +54,17 @@ service cloud.firestore {
                     && incoming().rating <= 5;
       allow update, delete: if true;
     }
+
+    // Contact Messages collection
+    match /contact_messages/{messageId} {
+      allow read: if true;
+      allow create: if incoming().name is string
+                    && incoming().name.size() > 0
+                    && incoming().name.size() <= 100
+                    && incoming().message is string
+                    && incoming().message.size() > 0
+                    && incoming().message.size() <= 2000;
+      allow update, delete: if true;
+    }
   }
 }
