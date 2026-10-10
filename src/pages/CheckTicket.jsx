@@ -48,44 +48,44 @@ export function CheckTicket() {
   const statusBadge = (status) => {
     switch (status) {
       case "confirmed":
-        return <span className="text-xs font-semibold text-emerald-400">Tiket Valid & Aktif</span>;
+        return <span className="text-xs font-extrabold text-[#D6FF57] bg-white/10 px-3 py-1 rounded-full border border-white/20">Valid & Active</span>;
       case "checked_in":
-        return <span className="text-xs font-semibold text-slate-300">Sudah Digunakan (Checked-in)</span>;
+        return <span className="text-xs font-semibold text-white/80 bg-white/10 px-3 py-1 rounded-full border border-white/20">Checked-in</span>;
       case "cancelled":
-        return <span className="text-xs font-semibold text-rose-400">Dibatalkan</span>;
+        return <span className="text-xs font-bold text-rose-300 bg-rose-500/20 px-3 py-1 rounded-full border border-rose-300/30">Cancelled</span>;
       default:
-        return <span className="text-xs font-semibold text-slate-300">{status}</span>;
+        return <span className="text-xs font-semibold text-white/80">{status}</span>;
     }
   };
 
   return (
-    <div className="w-full px-4 py-6 space-y-6">
+    <div className="w-full max-w-xl mx-auto px-5 py-8 space-y-6">
       {/* Header */}
-      <div className="text-center space-y-1.5">
-        <div className="w-9 h-9 rounded-lg bg-slate-100 text-[#0B1320] flex items-center justify-center mx-auto mb-1.5">
-          <Ticket className="w-4.5 h-4.5 text-slate-700" />
+      <div className="text-center space-y-2">
+        <div className="w-12 h-12 rounded-full bg-[#0B2A6F] text-white flex items-center justify-center mx-auto mb-2 shadow-[0_8px_20px_rgba(11,42,111,0.2)]">
+          <Ticket className="w-6 h-6 text-[#D4FF00]" />
         </div>
-        <h1 className="font-['Outfit'] text-xl font-bold text-[#0B1320]">
-          Cek & Verifikasi E-Tiket
+        <h1 className="font-['Sora'] text-2xl sm:text-3xl font-extrabold text-[#0B2A6F]">
+          Cek & Verifikasi Tiket
         </h1>
-        <p className="text-xs text-slate-500 max-w-xs mx-auto">
-          Masukkan kode pemesanan tiket Anda untuk mengecek status validitas dan rincian kunjungan.
+        <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
+          Masukkan kode tiket atau booking voucher untuk memeriksa keaslian status akses kolam renang.
         </p>
       </div>
 
       {/* Code Input Form */}
       <form
         onSubmit={handleSearch}
-        className="p-2 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col gap-2"
+        className="p-3 bg-white rounded-[24px] border border-slate-200 shadow-[0_12px_32px_rgba(11,42,111,0.06)] flex flex-col sm:flex-row gap-2.5"
         data-testid="check-ticket-form"
       >
         <div className="flex-1 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <Input
             placeholder="Contoh: TKT-A8B9C0"
             value={ticketCode}
             onChange={(e) => setTicketCode(e.target.value.toUpperCase())}
-            className="pl-10 h-10 uppercase tracking-wider font-semibold text-[#0B1320] text-xs sm:text-sm border-slate-200"
+            className="pl-11 h-12 uppercase tracking-wider font-extrabold text-[#0B2A6F] text-xs sm:text-sm border-slate-200 rounded-full bg-slate-50 focus:bg-white"
             data-testid="ticket-code-input"
           />
         </div>
@@ -93,42 +93,42 @@ export function CheckTicket() {
           type="submit"
           variant="navy"
           disabled={loading}
-          className="h-10 px-6 rounded-lg text-xs font-medium shrink-0"
+          className="h-12 px-7 rounded-full text-xs font-bold shadow-[0_10px_20px_rgba(11,42,111,0.2)] shrink-0"
           data-testid="check-ticket-submit-btn"
         >
-          {loading ? "Mengecek..." : "Periksa Tiket"}
+          {loading ? "Memeriksa..." : "Verifikasi Tiket"}
         </Button>
       </form>
 
       {/* Result Display */}
       {loading && (
-        <div className="py-12 text-center text-slate-400 text-xs">
-          Sedang memverifikasi kode tiket...
+        <div className="py-12 text-center text-slate-500 text-xs font-semibold">
+          Memverifikasi kode tiket...
         </div>
       )}
 
       {!loading && errorMsg && (
-        <div className="p-5 rounded-xl bg-rose-50 border border-rose-200 text-center space-y-1.5" data-testid="ticket-not-found">
-          <AlertCircle className="w-6 h-6 text-rose-500 mx-auto" />
-          <h3 className="font-semibold text-xs text-rose-900">{errorMsg}</h3>
-          <p className="text-[11px] text-rose-600">
-            Periksa kembali penulisan kode atau hubungi admin bila tiket baru saja dipesan.
+        <div className="p-6 rounded-[24px] bg-rose-50 border border-rose-200 text-center space-y-2 shadow-xs" data-testid="ticket-not-found">
+          <AlertCircle className="w-7 h-7 text-rose-500 mx-auto" />
+          <h3 className="font-bold text-sm text-rose-900">{errorMsg}</h3>
+          <p className="text-xs text-rose-600">
+            Periksa kembali penulisan kode atau hubungi pengelola jika tiket baru saja dipesan.
           </p>
         </div>
       )}
 
       {!loading && booking && (
         <div
-          className="rounded-xl bg-white border border-slate-200/90 shadow-xs overflow-hidden transition-all animate-in fade-in"
+          className="rounded-[28px] bg-white border border-slate-200 shadow-[0_20px_48px_rgba(11,42,111,0.08)] overflow-hidden transition-all animate-in fade-in"
           data-testid="ticket-details-card"
         >
           {/* Top Banner */}
-          <div className="bg-[#0B1320] p-6 text-white flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-[#0B2A6F] p-6 text-white flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <span className="text-[10px] uppercase tracking-widest text-sky-400 font-semibold">
-                E-Tiket Masuk Resmi
+              <span className="text-[10px] uppercase tracking-widest text-[#D4FF00] font-extrabold">
+                Tiket Elektronik Resmi
               </span>
-              <h2 className="font-['Outfit'] text-xl font-bold text-white">
+              <h2 className="font-['Sora'] text-xl font-extrabold text-white">
                 {booking.pool_name}
               </h2>
             </div>
@@ -136,53 +136,53 @@ export function CheckTicket() {
           </div>
 
           {/* Ticket Code Section */}
-          <div className="p-5 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="p-5 bg-sky-50/70 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div>
-              <span className="text-[11px] text-slate-400 font-medium uppercase tracking-wider">
-                Kode Booking
+              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+                Kode Booking Tiket
               </span>
-              <div className="font-mono text-2xl font-bold tracking-wider text-[#0B1320] mt-0.5">
+              <div className="font-mono text-2xl font-black tracking-wider text-[#0B2A6F] mt-0.5">
                 {booking.code || booking.ticket_code}
               </div>
             </div>
 
-            <div className="bg-white px-3 py-1.5 rounded-md border border-slate-200 text-xs font-mono text-slate-600">
+            <div className="bg-white px-3.5 py-1.5 rounded-full border border-slate-200 text-xs font-mono font-bold text-slate-700 shadow-xs">
               Dipesan: {new Date(booking.created_at).toLocaleDateString("id-ID")}
             </div>
           </div>
 
           {/* Body Details */}
-          <div className="p-6 space-y-6">
+          <div className="p-5 sm:p-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50/70 border border-slate-100">
-                <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
+              <div className="flex items-center gap-3 p-3.5 rounded-[18px] bg-slate-50 border border-slate-100">
+                <Calendar className="w-4 h-4 text-[#0B2A6F] shrink-0" />
                 <div>
-                  <div className="text-[10px] uppercase font-medium text-slate-400">Tanggal Kunjungan</div>
-                  <div className="text-xs font-semibold text-slate-800">{booking.date}</div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400">Tanggal Kunjungan</div>
+                  <div className="text-xs font-extrabold text-slate-800">{booking.date}</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50/70 border border-slate-100">
-                <Clock className="w-4 h-4 text-slate-500 shrink-0" />
+              <div className="flex items-center gap-3 p-3.5 rounded-[18px] bg-slate-50 border border-slate-100">
+                <Clock className="w-4 h-4 text-[#0B2A6F] shrink-0" />
                 <div>
-                  <div className="text-[10px] uppercase font-medium text-slate-400">Sesi Kunjungan</div>
-                  <div className="text-xs font-semibold text-slate-800">{booking.time_slot || "Bebas Sesuai Jam Buka"}</div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400">Sesi Kunjungan</div>
+                  <div className="text-xs font-extrabold text-slate-800">{booking.time_slot || "Bebas Jam Buka"}</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50/70 border border-slate-100">
-                <User className="w-4 h-4 text-slate-500 shrink-0" />
+              <div className="flex items-center gap-3 p-3.5 rounded-[18px] bg-slate-50 border border-slate-100">
+                <User className="w-4 h-4 text-[#0B2A6F] shrink-0" />
                 <div>
-                  <div className="text-[10px] uppercase font-medium text-slate-400">Nama Pemesan</div>
-                  <div className="text-xs font-semibold text-slate-800">{booking.customer_name}</div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400">Nama Pemesan</div>
+                  <div className="text-xs font-extrabold text-slate-800">{booking.customer_name}</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50/70 border border-slate-100">
-                <Phone className="w-4 h-4 text-slate-500 shrink-0" />
+              <div className="flex items-center gap-3 p-3.5 rounded-[18px] bg-slate-50 border border-slate-100">
+                <Phone className="w-4 h-4 text-[#0B2A6F] shrink-0" />
                 <div>
-                  <div className="text-[10px] uppercase font-medium text-slate-400">Nomor Kontak</div>
-                  <div className="text-xs font-semibold text-slate-800">{booking.customer_phone}</div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400">Nomor Kontak</div>
+                  <div className="text-xs font-extrabold text-slate-800">{booking.customer_phone}</div>
                 </div>
               </div>
             </div>
@@ -193,15 +193,15 @@ export function CheckTicket() {
                 <span className="text-xs text-slate-500">
                   {booking.ticket_type} × {booking.quantity} orang
                 </span>
-                <div className="font-['Outfit'] font-bold text-xl text-[#0B1320] tabular-nums">
+                <div className="font-['Sora'] font-extrabold text-xl text-[#0B2A6F] tabular-nums">
                   {formatRupiah(booking.total_price)}
                 </div>
               </div>
 
               <Link to={`/pools/${booking.pool_id}`}>
-                <Button variant="outline" size="sm" className="rounded-md gap-1 text-xs font-medium border-slate-200">
-                  <span>Detail Kolam</span>
-                  <ArrowRight className="w-3 h-3" />
+                <Button variant="outline" size="sm" className="rounded-full gap-1.5 text-xs font-bold border-slate-200 hover:bg-slate-50">
+                  <span>Lihat Fasilitas Kolam</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               </Link>
             </div>

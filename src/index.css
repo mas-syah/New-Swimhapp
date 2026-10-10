@@ -4,40 +4,67 @@
 
 @layer base {
   :root {
-    --background: 0 0% 99%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
+    --navy-900: #0B2A6F;
+    --navy-700: #123DA0;
+    --navy-100: #E0E8FF;
+    --bg-cream: #F8FAFC;
+    --bg-card-cream: #FFFFFF;
+    --bg-white: #FFFFFF;
+    --text-ink: #0F172A;
+    --text-secondary: #64748B;
+    --text-tertiary: #94A3B8;
+    --accent-lime: #D4FF00;
+    --accent-orange: #FF5722;
+    --accent-turquoise: #0284C7;
+    --sky-blue-start: #E0F2FE;
+    --sky-blue-end: #BAE6FD;
+
+    --background: 210 40% 98%; /* #F8FAFC Clean pearl slate */
+    --foreground: 222 47% 11%; /* #0F172A */
+    --card: 0 0% 100%; /* Pure Crisp White */
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 222 47% 11%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 221 82% 24%; /* #0B2A6F Navy 900 */
+    --primary-foreground: 0 0% 100%;
     --secondary: 210 20% 96%;
     --secondary-foreground: 222 47% 11%;
     --muted: 210 20% 96%;
     --muted-foreground: 215 16% 47%;
-    --accent: 199 89% 48%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 74 100% 50%; /* Lime accent */
+    --accent-foreground: 222 47% 11%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     --border: 214 20% 91%;
     --input: 214 20% 91%;
-    --ring: 222 47% 11%;
-    --radius: 0.625rem;
+    --ring: 221 82% 24%;
+    --radius: 1.5rem; /* 24px */
   }
 }
 
 body {
   margin: 0;
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: #0F172A;
-  background-color: #FAFAFA;
+  background-color: #F8FAFC;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+.instrument {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.jakarta {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+}
+
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "Sora", "Plus Jakarta Sans", sans-serif;
   letter-spacing: -0.025em;
 }
 
@@ -68,4 +95,35 @@ h1, h2, h3, h4, h5, h6 {
   height: 100%;
   z-index: 10;
   border-radius: 0.75rem;
+}
+
+/* Shimmer Skeleton Animation */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmer 1.5s infinite;
 }

@@ -322,15 +322,15 @@ export function CsvImportModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="csv-import-modal">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#006BFF] flex items-center justify-center">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-[#0B2A6F] text-[#D4FF00] flex items-center justify-center shrink-0 shadow-xs">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <DialogTitle className="text-xl">
+              <DialogTitle className="text-xl font-['Sora'] font-bold text-[#0B2A6F]">
                 Impor & Perbarui Cepat via CSV ({entityTitle})
               </DialogTitle>
-              <DialogDescription className="text-xs">
+              <DialogDescription className="text-xs text-slate-600">
                 Unggah spreadsheet CSV untuk menambah atau mengupdate puluhan data sekaligus dalam hitungan detik.
               </DialogDescription>
             </div>
@@ -339,10 +339,10 @@ export function CsvImportModal({
 
         <div className="space-y-6 pt-2">
           {/* Quick Action Buttons: Download Template & Export Existing */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="p-4 rounded-[20px] bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="space-y-0.5 text-center sm:text-left">
-              <span className="text-xs font-bold text-slate-800 block">Panduan Format & Ekspor</span>
-              <span className="text-[11px] text-slate-500 block">
+              <span className="text-xs font-bold text-[#0B2A6F] block">Panduan Format & Ekspor</span>
+              <span className="text-[11px] text-slate-600 block">
                 Unduh template kosong atau ekspor seluruh data aktif ke CSV untuk diedit di Excel.
               </span>
             </div>
@@ -353,22 +353,22 @@ export function CsvImportModal({
                 variant="outline"
                 size="sm"
                 onClick={handleDownloadTemplate}
-                className="h-9 px-3 rounded-xl text-xs font-semibold gap-1.5"
+                className="h-8.5 px-3.5 rounded-full text-xs font-semibold gap-1.5 border-slate-200 bg-white"
                 data-testid="download-csv-template-btn"
               >
-                <Download className="w-3.5 h-3.5 text-[#006BFF]" />
+                <Download className="w-3.5 h-3.5 text-[#0B2A6F]" />
                 Template CSV
               </Button>
 
               <Button
                 type="button"
-                variant="outline"
+                variant="navy"
                 size="sm"
                 onClick={handleExportExistingData}
-                className="h-9 px-3 rounded-xl text-xs font-semibold gap-1.5"
+                className="h-8.5 px-3.5 rounded-full text-xs font-semibold gap-1.5"
                 data-testid="export-current-data-btn"
               >
-                <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                <FileText className="w-3.5 h-3.5 text-[#D4FF00]" />
                 Ekspor Data ({existingItems.length})
               </Button>
             </div>
@@ -376,13 +376,13 @@ export function CsvImportModal({
 
           {/* Upload Dropzone */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 block">
+            <label className="text-xs font-semibold text-[#0B2A6F] block">
               Pilih File CSV (.csv)
             </label>
 
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-slate-200 hover:border-blue-400 bg-white hover:bg-blue-50/20 p-6 rounded-2xl text-center cursor-pointer transition-all space-y-2"
+              className="border-2 border-dashed border-slate-300 hover:border-[#0B2A6F] bg-slate-50/50 hover:bg-slate-100/50 p-6 rounded-[24px] text-center cursor-pointer transition-all space-y-2"
             >
               <input
                 ref={fileInputRef}
@@ -393,15 +393,15 @@ export function CsvImportModal({
                 data-testid="csv-file-input"
               />
 
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#006BFF] flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-blue-50 text-[#0B2A6F] flex items-center justify-center mx-auto shadow-xs">
                 <Upload className="w-6 h-6" />
               </div>
 
               <div>
-                <p className="text-xs font-bold text-slate-800">
+                <p className="text-xs font-bold text-[#0B2A6F]">
                   {fileName ? `File terpilih: ${fileName}` : "Klik untuk memilih file CSV dari perangkat Anda"}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   Mendukung UTF-8, pemisah koma, teks bertanda kutip, dan format Google Sheets / MS Excel.
                 </p>
               </div>

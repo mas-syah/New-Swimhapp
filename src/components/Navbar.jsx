@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Waves, Menu, X, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Waves } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Navbar() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
 
   const navLinks = [
@@ -22,63 +21,60 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-all">
-      <div className="w-full px-4 h-14 flex items-center justify-between">
-        {/* Zone 1: Single Wordmark */}
-        <Link to="/" className="flex items-center gap-2 group" data-testid="brand-logo">
-          <div className="w-7 h-7 rounded-md bg-[#0B1320] flex items-center justify-center text-white shrink-0 group-hover:bg-slate-800 transition-colors">
-            <Waves className="w-3.5 h-3.5 text-sky-400" />
+    <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/85 border-b border-slate-200/80 transition-all">
+      <div className="mx-auto max-w-[1280px] px-5 sm:px-6 md:px-10 h-[72px] flex items-center justify-between">
+        {/* Brand Logo Lockup */}
+        <Link to="/" className="flex items-center gap-3 group" data-testid="brand-logo">
+          <div className="w-10 h-10 rounded-full bg-[#0B2A6F] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-[0_6px_16px_rgba(11,42,111,0.2)]">
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+              <path d="M4 7C10 5 16 9 24 7" stroke="#D4FF00" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M4 14C10 12 16 16 24 14" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M4 21C10 19 16 23 24 21" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
           </div>
-          <span className="font-['Outfit'] font-bold text-base tracking-tight text-[#0B1320]">
-            SwimHub
-          </span>
+          <div className="flex items-baseline gap-2">
+            <span className="font-['Sora'] font-black tracking-[-0.03em] text-[20px] text-[#0B2A6F]">
+              SwimHub
+            </span>
+            <span className="text-slate-300 text-[13px]">/</span>
+            <span className="text-[12px] font-bold text-slate-500 tracking-wider uppercase hidden sm:inline">
+              Indonesia
+            </span>
+          </div>
         </Link>
 
-        {/* Mobile quick actions & menu toggle */}
-        <div className="flex items-center gap-2">
-          <Link to="/admin" data-testid="mobile-admin-shortcut">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md transition-colors">
-              <span>Admin</span>
-              <ArrowUpRight className="w-3 h-3 text-slate-500" />
-            </span>
-          </Link>
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 rounded-md text-slate-700 hover:bg-slate-100 transition-colors"
-            data-testid="mobile-menu-toggle"
-            aria-label="Toggle Menu"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="border-b border-slate-200 bg-white px-4 pt-2 pb-5 space-y-1.5 animate-in slide-in-from-top-2">
+        {/* Desktop Nav Links */}
+        <nav className="hidden md:flex items-center gap-1 bg-slate-100/80 border border-slate-200/70 p-1.5 rounded-full shadow-inner">
           {navLinks.map((link) => (
             <Link
               key={link.path}
               to={link.path}
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 rounded-md text-xs font-medium ${
+              className={`px-4 py-1.5 rounded-full text-[13px] font-semibold transition-all ${
                 isActive(link.path)
-                  ? "bg-slate-100 text-[#0B1320] font-semibold"
-                  : "text-slate-700 hover:bg-slate-50"
+                  ? "bg-[#0B2A6F] text-white shadow-[0_4px_12px_rgba(11,42,111,0.25)]"
+                  : "text-slate-600 hover:text-[#0B2A6F] hover:bg-white/80"
               }`}
             >
               {link.label}
             </Link>
           ))}
-          <div className="pt-2 border-t border-slate-100">
-            <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
-              <Button variant="navy" className="w-full rounded-md text-xs font-medium h-8">
-                Portal Admin
-              </Button>
-            </Link>
-          </div>
+        </nav>
+
+        {/* Right side items */}
+        <div className="flex items-center gap-3">
+          <Link to="/map" className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-50 text-sky-700 text-[12px] font-bold hover:bg-sky-100 transition-colors border border-sky-100">
+            <Waves className="w-3.5 h-3.5 text-sky-600" />
+            <span>50+ Titik Kolam</span>
+          </Link>
+
+          <Link to="/admin" data-testid="navbar-admin-btn">
+            <div className="px-4 h-9 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white text-[12px] font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95">
+              <span>Admin</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#D4FF00]" />
+            </div>
+          </Link>
         </div>
-      )}
+      </div>
     </header>
   );
 }

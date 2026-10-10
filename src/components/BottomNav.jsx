@@ -1,16 +1,16 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, GraduationCap, Waves, MapPin, Ticket } from "lucide-react";
+import { Home, Search, Waves, MapPin, User, Ticket } from "lucide-react";
 
 export function BottomNav() {
   const location = useLocation();
 
   const navItems = [
     { label: "Beranda", path: "/", icon: Home, exact: true },
-    { label: "Pelatih", path: "/providers", icon: GraduationCap },
+    { label: "Les", path: "/providers", icon: Search },
     { label: "Kolam", path: "/pools", icon: Waves },
     { label: "Peta", path: "/map", icon: MapPin },
-    { label: "Cek Tiket", path: "/check-ticket", icon: Ticket },
+    { label: "Tiket", path: "/check-ticket", icon: Ticket },
   ];
 
   const isCurrentActive = (item) => {
@@ -21,12 +21,12 @@ export function BottomNav() {
   };
 
   return (
-    <nav
-      className="sticky bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 pt-1 pb-1 transition-all mt-auto"
-      aria-label="Navigasi Bawah Mobile"
-      data-testid="mobile-bottom-navigation"
-    >
-      <div className="grid grid-cols-5 items-center w-full max-w-[430px] mx-auto">
+    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 md:hidden flex justify-center pointer-events-none px-4">
+      <nav
+        className="pointer-events-auto flex items-center gap-1.5 p-1.5 rounded-full bg-[#0B2A6F] shadow-[0_16px_36px_rgba(11,42,111,0.35)] border border-white/15 transition-all"
+        aria-label="Navigasi Bawah Floating"
+        data-testid="mobile-bottom-navigation"
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isCurrentActive(item);
@@ -35,35 +35,20 @@ export function BottomNav() {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-all relative ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
                 active
-                  ? "text-[#006BFF] font-semibold"
-                  : "text-slate-500 hover:text-slate-800 active:scale-95"
+                  ? "bg-[#D4FF00] text-[#0B2A6F] shadow-sm scale-105"
+                  : "text-white/70 hover:text-white"
               }`}
-              data-testid={`bottom-nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
+              title={item.label}
+              data-testid={`bottom-nav-${item.label.toLowerCase()}`}
             >
-              <div
-                className={`w-9 h-6.5 flex items-center justify-center rounded-full transition-all ${
-                  active ? "bg-sky-50 text-[#006BFF]" : ""
-                }`}
-              >
-                <Icon
-                  className={`w-4.5 h-4.5 transition-transform ${
-                    active ? "scale-110 stroke-[2.2]" : "stroke-[1.7]"
-                  }`}
-                />
-              </div>
-              <span className="text-[10px] tracking-tight mt-0.5 line-clamp-1 font-medium">
-                {item.label}
-              </span>
-              {active && (
-                <span className="absolute bottom-0 w-1 h-1 rounded-full bg-[#006BFF]" />
-              )}
+              <Icon size={18} strokeWidth={active ? 2.4 : 1.8} />
             </Link>
           );
         })}
-      </div>
-    </nav>
+      </nav>
+    </div>
   );
 }
 

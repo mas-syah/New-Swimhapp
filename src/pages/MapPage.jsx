@@ -7,8 +7,6 @@ import {
   Search, 
   X, 
   Layers, 
-  Maximize2, 
-  Columns, 
   Navigation, 
   Plus, 
   Minus, 
@@ -19,6 +17,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { api, typeLabel, formatRupiah } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 
 // Fix Leaflet marker icons in Vite
 delete L.Icon.Default.prototype._getIconUrl;
@@ -75,22 +74,22 @@ function MapInstanceBridge({ onMapReady }) {
 // Custom map controls helper
 function MapZoomButtons({ map }) {
   return (
-    <div className="w-8 flex flex-col bg-white/95 backdrop-blur-md rounded-xl border border-slate-200/90 shadow-md overflow-hidden shrink-0">
+    <div className="w-10 flex flex-col bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-md overflow-hidden shrink-0">
       <button
         onClick={() => map?.zoomIn()}
-        className="w-8 h-8 flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-[#0B1320] transition-colors border-b border-slate-100"
+        className="w-10 h-10 flex items-center justify-center text-[#0B2A6F] hover:bg-slate-100 transition-colors border-b border-slate-200 active:bg-slate-200"
         title="Perbesar Peta (+)"
         aria-label="Perbesar Peta"
       >
-        <Plus className="w-3.5 h-3.5" />
+        <Plus className="w-4 h-4" />
       </button>
       <button
         onClick={() => map?.zoomOut()}
-        className="w-8 h-8 flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-[#0B1320] transition-colors"
+        className="w-10 h-10 flex items-center justify-center text-[#0B2A6F] hover:bg-slate-100 transition-colors active:bg-slate-200"
         title="Perkecil Peta (-)"
         aria-label="Perkecil Peta"
       >
-        <Minus className="w-3.5 h-3.5" />
+        <Minus className="w-4 h-4" />
       </button>
     </div>
   );
@@ -113,7 +112,6 @@ export function MapPage() {
     }
     return false;
   });
-  const [viewMode, setViewMode] = useState("split"); // 'split' (default) | 'floating'
 
   const defaultCenter = [-6.25, 106.85]; // Jabodetabek center
 
@@ -199,12 +197,9 @@ export function MapPage() {
   };
 
   return (
-    <div className="relative w-full h-full min-h-[calc(100vh-64px)] flex flex-col bg-slate-50 overflow-hidden">
-      {/* VIEW MODE 1: FULL FLOATING MAP (DEFAULT) */}
-      {viewMode === "floating" ? (
-        <div className="relative w-full h-[calc(100vh-64px)] overflow-hidden">
-          {/* THE FLOATING INTERACTIVE MAP */}
-          <div className="absolute inset-0 z-0">
+    <div className="relative w-full h-[calc(100vh-64px)] min-h-[calc(100vh-64px)] flex flex-col bg-slate-50 overflow-hidden">
+      {/* THE FLOATING INTERACTIVE MAP */}
+      <div className="absolute inset-0 z-0">
             <MapContainer
               center={defaultCenter}
               zoom={10}
@@ -239,6 +234,7 @@ export function MapPage() {
                       <p className="text-slate-500 line-clamp-1">{pool.address}</p>
                       <Link
                         to={`/pools/${pool.id}`}
+                        state={{ pool }}
                         className="inline-block mt-2 font-medium text-sky-700 hover:underline"
                       >
                         Buka Tiket & Fasilitas →
@@ -263,10 +259,14 @@ export function MapPage() {
                       <span className="font-semibold text-sky-700 uppercase tracking-wider text-[10px]">
                         {typeLabel(prov.type)}
                       </span>
-                      <h4 className="font-bold text-sm text-[#0B1320]">{prov.name}</h4>
+                      <h4 className="font-bold text-sm text-[#0B1320] flex items-center gap-1.5">
+                        <span>{prov.name}</span>
+                        {prov.verified && <VerifiedBadge size="xs" trainerName={prov.name} />}
+                      </h4>
                       <p className="text-slate-500 line-clamp-1">{prov.address}</p>
                       <Link
                         to={`/providers/${prov.id}`}
+                        state={{ provider: prov }}
                         className="inline-block mt-2 font-medium text-sky-700 hover:underline"
                       >
                         Buka Profil & Kontak →
@@ -280,69 +280,61 @@ export function MapPage() {
 
           {/* FLOATING TOP HEADER & FILTER BAR */}
           <div className="absolute top-3 sm:top-4 left-3 right-3 sm:left-4 sm:right-4 z-[500] pointer-events-none">
-            <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2 sm:gap-2.5 bg-white/95 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-lg pointer-events-auto transition-all">
+            <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3 bg-white/95 backdrop-blur-md p-3 sm:p-3.5 rounded-[26px] border border-slate-200 shadow-[0_12px_36px_rgb(0,0,0,0.08)] pointer-events-auto transition-all">
               {/* Row 1: Title, Count, Mobile controls */}
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#0B1320] flex items-center justify-center text-white shrink-0">
-                    <Navigation className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400" />
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#0B2A6F] flex items-center justify-center text-[#D4FF00] shrink-0 shadow-xs">
+                    <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                   <div>
-                    <h1 className="font-['Outfit'] font-bold text-xs sm:text-sm text-[#0B1320] leading-none">
+                    <h1 className="font-['Sora'] font-extrabold text-sm sm:text-base text-[#0B2A6F] leading-tight">
                       Peta Fasilitas
                     </h1>
-                    <span className="text-[10px] sm:text-[11px] text-slate-500 font-medium">
+                    <span className="text-[11px] sm:text-xs text-slate-500 font-medium">
                       {totalPoints} lokasi ditemukan
                     </span>
                   </div>
                 </div>
 
-                {/* Mobile Drawer Trigger & Split Toggle */}
-                <div className="flex items-center gap-1.5 md:hidden">
-                  <button
-                    onClick={() => setViewMode("split")}
-                    className="h-7.5 px-2.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-600 flex items-center gap-1"
-                  >
-                    <Columns className="w-3 h-3" />
-                    <span>Split</span>
-                  </button>
+                {/* Mobile Drawer Trigger */}
+                <div className="flex items-center gap-2 md:hidden">
                   <button
                     onClick={() => setDrawerOpen(!drawerOpen)}
-                    className="h-7.5 px-2.5 rounded-lg bg-slate-100 text-[11px] font-medium text-slate-700 flex items-center gap-1 hover:bg-slate-200"
+                    className="h-10 px-4 rounded-full bg-[#0B2A6F] text-xs font-bold text-white flex items-center gap-1.5 shadow-xs hover:bg-[#123DA0] active:scale-95 transition-all"
                   >
-                    <SlidersHorizontal className="w-3 h-3" />
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4FF00]" />
                     <span>{drawerOpen ? "Tutup" : "Daftar"}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Search Bar */}
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Cari kolam, pelatih, jalan..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-8 pl-9 pr-8 rounded-lg border border-slate-200 bg-slate-50/70 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-sky-500 transition-colors"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
+              {/* Search Bar & City Selector (Side-by-side on mobile & desktop) */}
+              <div className="flex items-center gap-2 flex-1 w-full md:w-auto md:max-w-md">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Cari kolam, pelatih..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full h-11 pl-10 pr-8 rounded-full border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0B2A6F] transition-all shadow-xs"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
 
-              {/* Filters & View Switcher */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0 scrollbar-none">
                 {/* City select */}
                 <select
                   value={selectedCity}
                   onChange={(e) => setSelectedCity(e.target.value)}
-                  className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none shrink-0"
+                  className="h-11 px-3 sm:px-4 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-bold text-[#0B2A6F] focus:outline-none focus:ring-2 focus:ring-[#0B2A6F] shrink-0 shadow-xs cursor-pointer hover:bg-slate-50 transition-colors max-w-[130px] sm:max-w-[160px] truncate"
                 >
                   <option value="all">Semua Kota</option>
                   {cities.map((c) => (
@@ -351,29 +343,32 @@ export function MapPage() {
                     </option>
                   ))}
                 </select>
+              </div>
 
+              {/* Filters & View Switcher */}
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-0.5 md:pb-0 scrollbar-none">
                 {/* Type segmented control */}
-                <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs shrink-0">
+                <div className="inline-flex rounded-full bg-slate-100 p-1 text-sm shrink-0 border border-slate-200">
                   <button
                     onClick={() => setFilterType("all")}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                      filterType === "all" ? "bg-white text-[#0B1320] shadow-xs" : "text-slate-600 hover:text-slate-900"
+                    className={`h-9 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                      filterType === "all" ? "bg-[#0B2A6F] text-white shadow-xs" : "text-slate-600 hover:text-[#0B2A6F]"
                     }`}
                   >
                     Semua
                   </button>
                   <button
                     onClick={() => setFilterType("pools")}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                      filterType === "pools" ? "bg-white text-[#0B1320] shadow-xs" : "text-slate-600 hover:text-slate-900"
+                    className={`h-9 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                      filterType === "pools" ? "bg-[#0B2A6F] text-white shadow-xs" : "text-slate-600 hover:text-[#0B2A6F]"
                     }`}
                   >
                     Kolam
                   </button>
                   <button
                     onClick={() => setFilterType("providers")}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                      filterType === "providers" ? "bg-white text-[#0B1320] shadow-xs" : "text-slate-600 hover:text-slate-900"
+                    className={`h-9 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                      filterType === "providers" ? "bg-[#0B2A6F] text-white shadow-xs" : "text-slate-600 hover:text-[#0B2A6F]"
                     }`}
                   >
                     Pelatih
@@ -383,25 +378,15 @@ export function MapPage() {
                 {/* Desktop Toggle Drawer */}
                 <button
                   onClick={() => setDrawerOpen(!drawerOpen)}
-                  className={`hidden md:flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-medium transition-colors shrink-0 ${
+                  className={`hidden md:flex items-center gap-2 h-11 px-4 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 shadow-xs ${
                     drawerOpen
-                      ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      ? "bg-[#0B2A6F] text-white"
+                      : "bg-white text-[#0B2A6F] border border-slate-200 hover:bg-slate-100"
                   }`}
                   title="Tampilkan / Sembunyikan Panel Lokasi"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <SlidersHorizontal className="w-4 h-4 text-[#D4FF00]" />
                   <span>{drawerOpen ? "Tutup Daftar" : `Buka Daftar (${totalPoints})`}</span>
-                </button>
-
-                {/* Desktop Switch to Split Mode */}
-                <button
-                  onClick={() => setViewMode("split")}
-                  className="hidden md:flex h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors items-center gap-1 shrink-0"
-                  title="Tampilan Terpisah (Split)"
-                >
-                  <Columns className="w-3.5 h-3.5" />
-                  <span>Split</span>
                 </button>
               </div>
             </div>
@@ -417,32 +402,37 @@ export function MapPage() {
 
           {/* FLOATING LEFT DRAWER / LOCATIONS LIST */}
           {drawerOpen && (
-            <div className="fixed inset-x-3 bottom-16 top-24 z-[600] md:absolute md:top-20 md:left-4 md:inset-x-auto md:bottom-auto md:w-96 md:max-h-[calc(100vh-110px)] bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-4 transition-all">
+            <div className="fixed inset-x-3 bottom-16 top-24 z-[600] md:absolute md:top-24 md:left-4 md:inset-x-auto md:bottom-auto md:w-[410px] md:max-h-[calc(100vh-120px)] bg-white/95 backdrop-blur-md rounded-[24px] border border-black/[0.08] shadow-[0_20px_50px_rgba(11,42,111,0.18)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-4 transition-all">
               {/* Drawer Header */}
-              <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-white/50">
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-white/80">
                 <div>
-                  <h3 className="font-['Outfit'] font-bold text-xs text-[#0B1320]">
-                    Daftar Lokasi Terdekat
-                  </h3>
-                  <p className="text-[10px] text-slate-400 font-medium">
-                    Klik lokasi untuk fokus peta
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F]">
+                      Daftar Lokasi Terdekat
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[#0B2A6F] text-[11px] font-bold">
+                      {totalPoints}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                    Pilih lokasi untuk memfokuskan peta
                   </p>
                 </div>
                 <button
                   onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-xs font-medium transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#0B2A6F] text-xs font-bold transition-all active:scale-95"
                   aria-label="Tutup Panel Lokasi"
                   title="Tutup Panel Lokasi (Esc)"
                 >
-                  <span className="text-[11px] font-semibold">Tutup</span>
-                  <X className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Tutup</span>
+                  <X className="w-3.5 h-3.5 text-slate-600" />
                 </button>
               </div>
 
               {/* Scrollable Items List */}
-              <div className="overflow-y-auto p-2 space-y-1.5 divide-y divide-slate-100/60 max-h-full">
+              <div className="overflow-y-auto p-3 space-y-2.5 max-h-full">
                 {totalPoints === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400">
+                  <div className="p-8 text-center text-xs text-slate-400 font-medium">
                     Tidak ada lokasi yang cocok dengan filter.
                   </div>
                 ) : (
@@ -454,16 +444,14 @@ export function MapPage() {
                       <div
                         key={`${isPool ? "pool" : "prov"}-${item.id}`}
                         onClick={() => handleSelectItem(isPool ? "pool" : "provider", item)}
-                        className={`pt-1.5 first:pt-0 cursor-pointer group`}
+                        className={`rounded-[18px] p-3 transition-all cursor-pointer border ${
+                          isSelected
+                            ? "bg-[#0B2A6F] text-white border-[#0B2A6F] shadow-lg ring-2 ring-[#0B2A6F]/20"
+                            : "bg-white hover:bg-slate-50/90 text-slate-800 border-slate-200/80 shadow-xs hover:shadow-md"
+                        }`}
                       >
-                        <div
-                          className={`p-2.5 rounded-xl transition-all flex items-start gap-3 ${
-                            isSelected
-                              ? "bg-slate-900 text-white shadow-md ring-1 ring-slate-900"
-                              : "hover:bg-slate-100/80 text-slate-800"
-                          }`}
-                        >
-                          <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-slate-200">
+                        <div className="flex items-start gap-3">
+                          <div className="w-14 h-14 rounded-[14px] overflow-hidden shrink-0 bg-slate-100 relative border border-black/5">
                             <img
                               src={item.image || DEFAULT_IMG}
                               alt={item.name}
@@ -471,32 +459,32 @@ export function MapPage() {
                               onError={(e) => {
                                 e.currentTarget.src = DEFAULT_IMG;
                               }}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                             />
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 text-[10px] mb-0.5">
+                            <div className="flex items-center gap-1.5 text-[10px] mb-1">
                               <span
-                                className={`font-semibold uppercase tracking-wider ${
+                                className={`font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                                   isSelected
-                                    ? "text-sky-300"
+                                    ? "bg-white/20 text-white"
                                     : isPool
-                                    ? "text-rose-600"
-                                    : "text-sky-700"
+                                    ? "bg-rose-50 text-rose-600"
+                                    : "bg-sky-50 text-sky-700"
                                 }`}
                               >
                                 {isPool ? "Kolam Renang" : typeLabel(item.type)}
                               </span>
-                              <span className={isSelected ? "text-slate-400" : "text-slate-300"}>·</span>
-                              <span className={isSelected ? "text-slate-300" : "text-slate-500"}>
+                              <span className={isSelected ? "text-white/40" : "text-slate-300"}>·</span>
+                              <span className={`font-semibold ${isSelected ? "text-white/80" : "text-slate-500"}`}>
                                 {item.city}
                               </span>
                             </div>
 
                             <h4
-                              className={`font-semibold text-xs truncate leading-snug ${
-                                isSelected ? "text-white" : "text-[#0B1320]"
+                              className={`font-['Sora'] font-bold text-xs truncate leading-snug ${
+                                isSelected ? "text-white" : "text-[#0B2A6F]"
                               }`}
                             >
                               {item.name}
@@ -504,25 +492,29 @@ export function MapPage() {
 
                             <p
                               className={`text-[11px] truncate mt-0.5 ${
-                                isSelected ? "text-slate-300" : "text-slate-500"
+                                isSelected ? "text-white/70" : "text-slate-500"
                               }`}
                             >
                               {item.address}
                             </p>
 
-                            <div className="flex items-center justify-between mt-1 pt-1">
-                              <div className="flex items-center gap-1 text-[10px]">
-                                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                <span className={isSelected ? "text-slate-200 font-medium" : "text-slate-700 font-medium"}>
+                            <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-black/5">
+                              <div className="flex items-center gap-1 text-[11px]">
+                                <Star className={`w-3.5 h-3.5 ${isSelected ? "fill-amber-300 text-amber-300" : "fill-[#FF5722] text-[#FF5722]"}`} />
+                                <span className={`font-bold ${isSelected ? "text-white" : "text-[#0B2A6F]"}`}>
                                   {item.rating || 5.0}
                                 </span>
                               </div>
 
-                              {isPool && item.ticket_types?.[0] && (
-                                <span className={`text-[10px] font-semibold tabular-nums ${isSelected ? "text-sky-300" : "text-slate-700"}`}>
+                              {isPool && item.ticket_types?.[0] ? (
+                                <span className={`text-[11px] font-bold tabular-nums ${isSelected ? "text-[#D4FF00]" : "text-[#0B2A6F]"}`}>
                                   {formatRupiah(item.ticket_types[0].price)}
                                 </span>
-                              )}
+                              ) : !isPool ? (
+                                <span className={`text-[10px] font-semibold ${isSelected ? "text-sky-200" : "text-slate-500"}`}>
+                                  Terverifikasi
+                                </span>
+                              ) : null}
                             </div>
                           </div>
                         </div>
@@ -536,16 +528,16 @@ export function MapPage() {
 
           {/* FLOATING SELECTED FACILITY DETAIL CARD */}
           {selectedItem && (
-            <div className="fixed bottom-16 left-3 right-3 sm:bottom-6 sm:right-6 sm:left-auto sm:w-96 z-[500] bg-white/98 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl p-3.5 sm:p-4 animate-in fade-in slide-in-from-bottom-4 transition-all">
+            <div className="fixed bottom-16 left-3 right-3 sm:bottom-6 sm:right-6 sm:left-auto sm:w-96 z-[500] bg-white rounded-[24px] border border-slate-200 shadow-[0_12px_40px_rgba(11,42,111,0.12)] p-4 animate-in fade-in slide-in-from-bottom-4 transition-all">
               <button
                 onClick={() => setSelectedItem(null)}
-                className="absolute top-3 right-3 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 z-10"
+                className="absolute top-3 right-3 p-1.5 rounded-full text-slate-500 hover:text-[#0B2A6F] hover:bg-slate-100 z-10 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
 
               <div className="space-y-3">
-                <div className="aspect-[16/9] rounded-xl overflow-hidden bg-slate-100 relative">
+                <div className="aspect-[16/9] rounded-[16px] overflow-hidden bg-slate-100 relative">
                   <img
                     src={selectedItem.data.image || DEFAULT_IMG}
                     alt={selectedItem.data.name}
@@ -555,26 +547,29 @@ export function MapPage() {
                     }}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0B1320]/80 backdrop-blur-md text-[10px] font-medium text-white uppercase tracking-wider">
+                  <div className="absolute top-2.5 left-2.5 px-3 py-1 rounded-full bg-[#0B2A6F] text-[10px] font-bold text-white uppercase tracking-wider shadow-sm">
                     {selectedItem.type === "pool" ? "Kolam Renang" : typeLabel(selectedItem.data.type)}
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1">
-                    <span>{selectedItem.data.city}</span>
+                  <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold mb-1">
+                    <span className="text-[#0B2A6F] font-bold">{selectedItem.data.city}</span>
                     <span aria-hidden="true">·</span>
-                    <div className="flex items-center gap-1">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                      <span className="font-semibold text-slate-800">{selectedItem.data.rating || 5.0}</span>
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200">
+                      <Star className="w-3.5 h-3.5 fill-[#FF5722] text-[#FF5722]" />
+                      <span className="font-bold text-[#0B2A6F]">{selectedItem.data.rating || 5.0}</span>
                     </div>
                   </div>
 
-                  <h3 className="font-['Outfit'] font-bold text-base text-[#0B1320] leading-snug">
-                    {selectedItem.data.name}
+                  <h3 className="font-['Sora'] font-bold text-base text-[#0B2A6F] leading-snug flex items-center gap-1.5">
+                    <span>{selectedItem.data.name}</span>
+                    {selectedItem.type !== "pool" && selectedItem.data.verified && (
+                      <VerifiedBadge size="sm" trainerName={selectedItem.data.name} />
+                    )}
                   </h3>
 
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
                     {selectedItem.data.address || selectedItem.data.description}
                   </p>
                 </div>
@@ -584,12 +579,12 @@ export function MapPage() {
                     {selectedItem.type === "pool" && selectedItem.data.ticket_types?.[0] ? (
                       <div className="text-[11px] text-slate-500">
                         Mulai dari{" "}
-                        <span className="font-bold text-xs text-[#0B1320] tabular-nums">
+                        <span className="font-bold text-sm text-[#0B2A6F] tabular-nums">
                           {formatRupiah(selectedItem.data.ticket_types[0].price)}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-slate-500 font-medium">
+                      <span className="text-[11px] text-slate-600 font-semibold">
                         Lisensi Terverifikasi
                       </span>
                     )}
@@ -601,10 +596,15 @@ export function MapPage() {
                         ? `/pools/${selectedItem.data.id}`
                         : `/providers/${selectedItem.data.id}`
                     }
+                    state={
+                      selectedItem.type === "pool"
+                        ? { pool: selectedItem.data }
+                        : { provider: selectedItem.data }
+                    }
                   >
-                    <Button variant="navy" size="sm" className="rounded-lg text-xs font-medium gap-1.5 h-8.5 px-3.5 shadow-xs">
+                    <Button variant="navy" className="rounded-full text-xs sm:text-sm font-bold gap-2 h-10 px-5 shadow-sm">
                       <span>Buka Halaman</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-4 h-4" />
                     </Button>
                   </Link>
                 </div>
@@ -628,283 +628,13 @@ export function MapPage() {
             {/* Recenter Button */}
             <button
               onClick={resetMapCenter}
-              className="h-8 px-3 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg text-slate-700 hover:bg-slate-100 text-xs font-medium flex items-center gap-1.5 transition-colors"
+              className="h-10 px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg text-[#0B2A6F] hover:bg-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95"
               title="Kembalikan Tampilan Peta Awal"
             >
-              <Navigation className="w-3.5 h-3.5 text-sky-600" />
+              <Navigation className="w-4 h-4 text-sky-600" />
               <span className="hidden sm:inline">Pusatkan Peta</span>
             </button>
           </div>
-          {/* MOBILE QUICK FLOATING DRAWER TRIGGER PILL */}
-          {!drawerOpen && !selectedItem && (
-            <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[450] md:hidden pointer-events-auto">
-              <button
-                onClick={() => setDrawerOpen(true)}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0B1320] text-white text-xs font-semibold shadow-2xl border border-slate-700/60 active:scale-95 transition-transform"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-sky-400" />
-                <span>Lihat Daftar ({totalPoints} Lokasi)</span>
-              </button>
-            </div>
-          )}
-        </div>
-      ) : (
-        /* VIEW MODE 2: SPLIT VIEW WITH STICKY FLOATING MAP */
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1 w-full">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/80 pb-5">
-            <div>
-              <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
-                Peta Geografis
-              </span>
-              <h1 className="font-['Outfit'] text-2xl sm:text-3xl font-bold text-[#0B1320] mt-1">
-                Peta Lokasi Kolam & Pelatih Renang
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Jelajahi sebaran titik fasilitas kolam renang dan tempat kursus renang di Indonesia.
-              </p>
-            </div>
-
-            {/* Controls */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => setViewMode("floating")}
-                className="h-9 px-3 rounded-lg bg-[#0B1320] text-white text-xs font-medium flex items-center gap-1.5 hover:bg-slate-800 transition-colors shadow-xs"
-              >
-                <Maximize2 className="w-3.5 h-3.5 text-sky-400" />
-                <span>Mode Peta Floating</span>
-              </button>
-
-              {/* Search Bar */}
-              <div className="relative w-full sm:w-60">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Cari kolam, pelatih, jalan..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-9 pl-9 pr-8 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-
-              <select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none"
-              >
-                <option value="all">Semua Kota</option>
-                {cities.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-
-              <div className="inline-flex rounded-lg bg-slate-100 p-1 text-xs">
-                <button
-                  onClick={() => setFilterType("all")}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                    filterType === "all" ? "bg-white text-[#0B1320] shadow-xs" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Semua ({totalPoints})
-                </button>
-                <button
-                  onClick={() => setFilterType("pools")}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                    filterType === "pools" ? "bg-white text-[#0B1320] shadow-xs" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Kolam ({filteredPools.length})
-                </button>
-                <button
-                  onClick={() => setFilterType("providers")}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                    filterType === "providers" ? "bg-white text-[#0B1320] shadow-xs" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Pelatih ({filteredProviders.length})
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Split Content: Left List + Right Sticky Floating Map */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Places Directory */}
-            <div className="lg:col-span-5 space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-500 font-medium px-1">
-                <span>Daftar Titik Lokasi ({totalPoints})</span>
-                <span>Klik untuk fokus peta</span>
-              </div>
-
-              <div className="space-y-2.5 max-h-[calc(100vh-14rem)] overflow-y-auto pr-1">
-                {[...filteredPools, ...filteredProviders].map((item) => {
-                  const isPool = Boolean(item.ticket_types);
-                  const isSelected = selectedItem?.data?.id === item.id;
-
-                  return (
-                    <div
-                      key={`split-${isPool ? "pool" : "prov"}-${item.id}`}
-                      onClick={() => handleSelectItem(isPool ? "pool" : "provider", item)}
-                      className={`p-3.5 rounded-xl border transition-all cursor-pointer bg-white ${
-                        isSelected
-                          ? "border-slate-900 ring-2 ring-slate-900/10 shadow-md"
-                          : "border-slate-200/80 hover:border-slate-300 hover:shadow-xs"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-slate-100">
-                          <img
-                            src={item.image || DEFAULT_IMG}
-                            alt={item.name}
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              e.currentTarget.src = DEFAULT_IMG;
-                            }}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 text-[10px] mb-0.5">
-                            <span
-                              className={`font-semibold uppercase tracking-wider ${
-                                isPool ? "text-rose-600" : "text-sky-700"
-                              }`}
-                            >
-                              {isPool ? "Kolam Renang" : typeLabel(item.type)}
-                            </span>
-                            <span className="text-slate-300">·</span>
-                            <span className="text-slate-500">{item.city}</span>
-                          </div>
-
-                          <h3 className="font-['Outfit'] font-bold text-sm text-[#0B1320] truncate">
-                            {item.name}
-                          </h3>
-                          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
-                            {item.address}
-                          </p>
-
-                          <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 text-xs">
-                            <div className="flex items-center gap-1 text-slate-600">
-                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                              <span className="font-semibold">{item.rating || 5.0}</span>
-                            </div>
-
-                            <Link
-                              to={isPool ? `/pools/${item.id}` : `/providers/${item.id}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="text-xs font-semibold text-sky-700 hover:underline flex items-center gap-1"
-                            >
-                              <span>Detail</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Right Sticky Floating Map Card */}
-            <div className="lg:col-span-7 lg:sticky lg:top-20">
-              <div className="rounded-2xl overflow-hidden border border-slate-200/90 shadow-xl h-[calc(100vh-12rem)] min-h-[500px] relative bg-slate-100">
-                <MapContainer
-                  center={defaultCenter}
-                  zoom={10}
-                  scrollWheelZoom={true}
-                  style={{ height: "100%", width: "100%" }}
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-
-                  <MapInstanceBridge onMapReady={setMapInstance} />
-                  <MapController flyTarget={flyTarget} />
-
-                  {filteredPools.map((pool) => (
-                    <Marker
-                      key={`split-map-pool-${pool.id}`}
-                      position={[pool.lat || -6.2, pool.lng || 106.8]}
-                      icon={poolIcon}
-                      eventHandlers={{
-                        click: () => handleSelectItem("pool", pool),
-                      }}
-                    >
-                      <Popup>
-                        <div className="p-1 space-y-1 text-xs">
-                          <span className="font-semibold text-rose-600 uppercase tracking-wider text-[10px]">
-                            Kolam Renang
-                          </span>
-                          <h4 className="font-bold text-sm text-[#0B1320]">{pool.name}</h4>
-                          <p className="text-slate-500 line-clamp-1">{pool.address}</p>
-                          <Link
-                            to={`/pools/${pool.id}`}
-                            className="inline-block mt-2 font-medium text-sky-700 hover:underline"
-                          >
-                            Buka Tiket & Fasilitas →
-                          </Link>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  ))}
-
-                  {filteredProviders.map((prov) => (
-                    <Marker
-                      key={`split-map-prov-${prov.id}`}
-                      position={[prov.lat || -6.25, prov.lng || 106.85]}
-                      icon={providerIcon}
-                      eventHandlers={{
-                        click: () => handleSelectItem("provider", prov),
-                      }}
-                    >
-                      <Popup>
-                        <div className="p-1 space-y-1 text-xs">
-                          <span className="font-semibold text-sky-700 uppercase tracking-wider text-[10px]">
-                            {typeLabel(prov.type)}
-                          </span>
-                          <h4 className="font-bold text-sm text-[#0B1320]">{prov.name}</h4>
-                          <p className="text-slate-500 line-clamp-1">{prov.address}</p>
-                          <Link
-                            to={`/providers/${prov.id}`}
-                            className="inline-block mt-2 font-medium text-sky-700 hover:underline"
-                          >
-                            Buka Profil & Kontak →
-                          </Link>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  ))}
-                </MapContainer>
-
-                {/* Floating Map Legend in split view */}
-                <div className="absolute bottom-4 left-4 z-[400] bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-slate-200/90 shadow-md flex items-center gap-4 text-xs font-medium text-slate-700">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                    <span>Kolam ({filteredPools.length})</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-sky-600" />
-                    <span>Pelatih ({filteredProviders.length})</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

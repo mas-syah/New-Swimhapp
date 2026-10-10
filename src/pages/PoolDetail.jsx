@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   Star,
   MapPin,
@@ -8,6 +9,9 @@ import {
   Waves,
   Navigation,
   ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  X,
   Calendar,
   Plus,
   Minus,
@@ -29,13 +33,24 @@ import { toast } from "sonner";
 
 export function PoolDetail() {
   const { pid } = useParams();
-  const [pool, setPool] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const initialPool = location.state?.pool || null;
+
+  const [pool, setPool] = useState(initialPool);
+  const [loading, setLoading] = useState(!initialPool);
   const [imageError, setImageError] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [loadedThumbnails, setLoadedThumbnails] = useState({});
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   // Booking Widget State
-  const [selectedTicketType, setSelectedTicketType] = useState("");
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState("");
+  const [selectedTicketType, setSelectedTicketType] = useState(() => {
+    return initialPool?.ticket_types?.[0]?.name || "";
+  });
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState(() => {
+    return initialPool?.time_slots?.[0] || "";
+  });
   const [visitDate, setVisitDate] = useState(() => {
     const today = new Date();
     return today.toISOString().split("T")[0];
@@ -52,13 +67,15 @@ export function PoolDetail() {
 
   const fetchPool = async () => {
     try {
-      setLoading(true);
+      if (!pool) {
+        setLoading(true);
+      }
       const res = await api.get(`/pools/${pid}`);
       setPool(res.data);
-      if (res.data.ticket_types && res.data.ticket_types.length > 0) {
+      if (res.data.ticket_types && res.data.ticket_types.length > 0 && !selectedTicketType) {
         setSelectedTicketType(res.data.ticket_types[0].name);
       }
-      if (res.data.time_slots && res.data.time_slots.length > 0) {
+      if (res.data.time_slots && res.data.time_slots.length > 0 && !selectedTimeSlot) {
         setSelectedTimeSlot(res.data.time_slots[0]);
       }
     } catch (err) {
@@ -75,6 +92,11 @@ export function PoolDetail() {
   const activeTicket = pool?.ticket_types?.find((t) => t.name === selectedTicketType);
   const unitPrice = activeTicket?.price || 0;
   const totalPrice = unitPrice * quantity;
+
+  const allImages = Array.from(
+    new Set([pool?.image, ...(pool?.gallery || [])].filter(Boolean))
+  );
+  const currentImage = selectedImage || pool?.image;
 
   const handleBooking = async (e) => {
     e.preventDefault();
@@ -125,10 +147,42 @@ export function PoolDetail() {
     }
   };
 
-  if (loading) {
+  if (loading && !pool) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20 text-center text-slate-400 text-xs">
-        Memuat detail kolam renang...
+      <div className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8">
+        <div className="h-6 w-36 bg-slate-200/80 rounded-full animate-shimmer" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="rounded-[28px] overflow-hidden bg-white border border-slate-200/80 shadow-xs">
+              {/* Hero Image Skeleton */}
+              <div className="aspect-[16/10] bg-slate-200 animate-shimmer" />
+
+              {/* Thumbnails Row Skeleton matching dimensions (w-20 h-14 / 80x56px) */}
+              <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5 overflow-x-hidden">
+                <div className="w-20 h-14 rounded-[14px] bg-slate-200 shrink-0 animate-shimmer" />
+                <div className="w-20 h-14 rounded-[14px] bg-slate-200 shrink-0 animate-shimmer" />
+                <div className="w-20 h-14 rounded-[14px] bg-slate-200 shrink-0 animate-shimmer" />
+                <div className="w-20 h-14 rounded-[14px] bg-slate-200 shrink-0 animate-shimmer" />
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-3">
+                <div className="h-7 w-3/4 bg-slate-200/80 rounded-lg animate-shimmer" />
+                <div className="h-4 w-1/2 bg-slate-200/70 rounded-lg animate-shimmer" />
+                <div className="flex gap-2 pt-2">
+                  <div className="h-7 w-20 bg-slate-200/80 rounded-full animate-shimmer" />
+                  <div className="h-7 w-24 bg-slate-200/80 rounded-full animate-shimmer" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="lg:col-span-5 space-y-6">
+            <div className="rounded-[28px] p-6 bg-white border border-slate-200 space-y-4">
+              <div className="h-6 w-32 bg-slate-200/80 rounded animate-shimmer" />
+              <div className="h-10 bg-slate-200/80 rounded-xl animate-shimmer" />
+              <div className="h-12 bg-slate-200/80 rounded-xl animate-shimmer" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -147,135 +201,211 @@ export function PoolDetail() {
   }
 
   return (
-    <div className="w-full px-4 py-4 space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8 pb-28"
+    >
       {/* Breadcrumb */}
       <div className="flex items-center justify-between">
         <Link
           to="/pools"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#0B1320] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B7280] hover:text-[#0B2A6F] transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>Direktori Kolam Renang</span>
+          <span>Kembali ke Wave Pools</span>
         </Link>
       </div>
 
       {/* Main Container */}
-      <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Info & Details */}
-        <div className="space-y-6">
-          <div className="rounded-xl overflow-hidden bg-white border border-slate-200/90 shadow-xs">
-            {/* Main Image with Scrim */}
-            <div className="relative aspect-[16/9] bg-slate-900 overflow-hidden">
-              {!imageError && pool.image ? (
+        <div className="lg:col-span-7 space-y-6">
+          <div className="rounded-[28px] overflow-hidden bg-white border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.08)]">
+            {/* Lesson Hero Card with Gradient Scrim and Floating Info Pills */}
+            <div
+              className="relative aspect-[16/10] bg-[#0B2A6F] overflow-hidden group cursor-pointer"
+              onClick={() => {
+                const idx = allImages.indexOf(currentImage);
+                setLightboxIndex(idx >= 0 ? idx : 0);
+                setLightboxOpen(true);
+              }}
+              title="Klik untuk melihat foto resolusi penuh"
+            >
+              {!imageError && currentImage ? (
                 <img
-                  src={pool.image}
+                  key={currentImage}
+                  src={currentImage}
                   alt={pool.name}
                   referrerPolicy="no-referrer"
                   onError={() => setImageError(true)}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform duration-500 ease-out"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-400">
-                  <Waves className="w-12 h-12 stroke-1 text-slate-600 mb-2" />
-                  <span className="text-xs font-medium text-slate-400">{pool.name}</span>
+                <div className="w-full h-full flex flex-col items-center justify-center bg-[#0B2A6F] text-white">
+                  <Waves className="w-12 h-12 stroke-1 text-[#D6FF57] mb-2" />
+                  <span className="text-xs font-bold">{pool.name}</span>
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+              {/* Linear gradient overlay 0deg rgba(0,0,0,0.65) to transparent */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
 
-              <div className="absolute bottom-6 left-6 right-6 flex flex-wrap items-end justify-between gap-4 text-white">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">
-                    <span>{pool.city}</span>
-                    {pool.length && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{pool.length}</span>
-                      </>
-                    )}
-                    {pool.depth && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{pool.depth}</span>
-                      </>
-                    )}
+              {/* Expand Hint Pill */}
+              <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md text-[11px] font-bold border border-white/20 transition-all shadow-sm">
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Perbesar Foto</span>
+              </div>
+
+              <div className="absolute bottom-5 left-5 right-5 flex flex-col justify-end gap-2.5 text-white">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1 bg-[#D6FF57] text-[#121826] text-[10px] font-extrabold uppercase px-3 py-1 rounded-full shadow-sm">
+                    Wave Facility
+                  </span>
+                  <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    <span className="font-extrabold text-white tabular-nums">
+                      {pool.rating ? pool.rating.toFixed(1) : "4.8"}
+                    </span>
+                    <span className="text-white/80">
+                      ({pool.review_count || 14})
+                    </span>
                   </div>
-                  <h1 className="font-['Outfit'] text-2xl sm:text-4xl font-bold text-white tracking-tight">
+                </div>
+
+                <div>
+                  <h1 className="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
                     {pool.name}
                   </h1>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-white/80 mt-0.5">
                     {pool.address || pool.city}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/20 text-xs">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span className="font-bold text-white tabular-nums">
-                    {pool.rating ? pool.rating.toFixed(1) : "4.8"}
-                  </span>
-                  <span className="text-slate-300">
-                    ({pool.review_count || 0} ulasan)
-                  </span>
+                {/* Floating Specs Row (Visible on sm+ screens so mobile image remains clean and clear) */}
+                <div className="hidden sm:flex items-center gap-2 pt-1 overflow-x-auto no-scrollbar scrollbar-none">
+                  <div className="bg-white/25 backdrop-blur-md border border-white/30 rounded-full px-3 py-1 text-center shrink-0">
+                    <span className="text-[9px] uppercase tracking-wider text-white/70 block">Panjang</span>
+                    <span className="text-xs font-extrabold">{pool.length || "50m Olympic"}</span>
+                  </div>
+                  <div className="bg-white/25 backdrop-blur-md border border-white/30 rounded-full px-3 py-1 text-center shrink-0">
+                    <span className="text-[9px] uppercase tracking-wider text-white/70 block">Kedalaman</span>
+                    <span className="text-xs font-extrabold">{pool.depth || "1.4m - 2.5m"}</span>
+                  </div>
+                  <div className="bg-white/25 backdrop-blur-md border border-white/30 rounded-full px-3 py-1 text-center shrink-0">
+                    <span className="text-[9px] uppercase tracking-wider text-white/70 block">Jam Buka</span>
+                    <span className="text-xs font-extrabold">{pool.open_hours || "06:00 - 21:00"}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
+            {/* Mobile Quick Info Specs Bar (Shown under photo on mobile to keep photo visible and clean) */}
+            <div className="sm:hidden px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-around gap-2 text-center">
+              <div className="flex-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Panjang</span>
+                <span className="text-xs font-bold text-slate-800 line-clamp-1">{pool.length || "50m"}</span>
+              </div>
+              <div className="w-px h-7 bg-slate-200" />
+              <div className="flex-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Kedalaman</span>
+                <span className="text-xs font-bold text-slate-800 line-clamp-1">{pool.depth || "1.4m-2.5m"}</span>
+              </div>
+              <div className="w-px h-7 bg-slate-200" />
+              <div className="flex-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Jam Buka</span>
+                <span className="text-xs font-bold text-slate-800 line-clamp-1">{pool.open_hours || "06:00-21:00"}</span>
+              </div>
+            </div>
+
             {/* Gallery Thumbnails */}
-            {pool.gallery && pool.gallery.length > 0 && (
-              <div className="p-3 bg-slate-50 border-b border-slate-100 flex items-center gap-2.5 overflow-x-auto">
-                <div className="relative w-20 h-14 rounded-md overflow-hidden shrink-0 border border-slate-900">
-                  <img src={pool.image} alt="Cover" className="w-full h-full object-cover" />
+            {allImages.length > 1 && (
+              <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar scrollbar-none">
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {allImages.map((imgUrl, idx) => {
+                    const isSelected = currentImage === imgUrl;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedImage(imgUrl);
+                          setImageError(false);
+                        }}
+                        className={`group/thumb relative w-20 h-14 rounded-[14px] overflow-hidden shrink-0 transition-all duration-200 cursor-pointer focus:outline-none bg-slate-200 ${
+                          isSelected
+                            ? "border-2 border-[#0B2A6F] ring-2 ring-[#0B2A6F]/25 shadow-md scale-105 opacity-100"
+                            : "border border-black/10 opacity-70 hover:opacity-100 hover:scale-[1.03] active:scale-95"
+                        }`}
+                        aria-label={`Pilih foto ${idx + 1}`}
+                      >
+                        {/* Shimmer skeleton while thumbnail image is loading */}
+                        {!loadedThumbnails[imgUrl] && (
+                          <div className="absolute inset-0 bg-slate-200 animate-shimmer z-0" />
+                        )}
+
+                        <img
+                          src={imgUrl}
+                          alt={`Thumbnail ${idx + 1}`}
+                          className={`w-full h-full object-cover transition-opacity duration-300 ${
+                            loadedThumbnails[imgUrl] ? "opacity-100" : "opacity-0"
+                          }`}
+                          referrerPolicy="no-referrer"
+                          onLoad={() =>
+                            setLoadedThumbnails((prev) => ({ ...prev, [imgUrl]: true }))
+                          }
+                        />
+                        {isSelected && (
+                          <span className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-[#D6FF57] ring-1 ring-black/20" />
+                        )}
+                        {idx === 0 && (
+                          <span className="absolute top-1 left-1 bg-black/60 backdrop-blur-xs text-[9px] text-white font-extrabold px-1.5 py-0.2 rounded-full">
+                            Utama
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-                {pool.gallery.map((gUrl, idx) => (
-                  <div key={idx} className="relative w-20 h-14 rounded-md overflow-hidden shrink-0 border border-slate-200 opacity-75 hover:opacity-100 transition-opacity">
-                    <img src={gUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
-                  </div>
-                ))}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const idx = allImages.indexOf(currentImage);
+                    setLightboxIndex(idx >= 0 ? idx : 0);
+                    setLightboxOpen(true);
+                  }}
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#0B2A6F] bg-white border border-slate-200 hover:bg-slate-100 transition-colors shadow-2xs cursor-pointer ml-auto"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>Lihat Full ({allImages.length})</span>
+                </button>
               </div>
             )}
 
             {/* Content Details */}
-            <div className="p-6 sm:p-8 space-y-6">
+            <div className="p-5 sm:p-6 space-y-5">
               <div>
-                <h3 className="font-['Outfit'] font-bold text-base text-[#0B1320] mb-2">
-                  Tentang Fasilitas Kolam
+                <h3 className="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#121826] mb-1.5">
+                  About The Facility
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                <p className="text-xs sm:text-sm text-[#6B7280] leading-relaxed whitespace-pre-line">
                   {pool.description}
                 </p>
-              </div>
-
-              {/* Specifications */}
-              <div>
-                <h4 className="font-['Outfit'] font-bold text-xs uppercase tracking-wider text-slate-400 mb-3">
-                  Spesifikasi & Informasi Kolam
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70">
-                    <div className="text-[10px] uppercase font-semibold text-slate-400">Panjang Lintasan</div>
-                    <div className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">{pool.length || "25m"}</div>
-                  </div>
-                  <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70">
-                    <div className="text-[10px] uppercase font-semibold text-slate-400">Kedalaman Air</div>
-                    <div className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">{pool.depth || "1.2m - 2.0m"}</div>
-                  </div>
-                  <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70">
-                    <div className="text-[10px] uppercase font-semibold text-slate-400">Jam Buka</div>
-                    <div className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">{pool.open_hours || "06:00 - 21:00"}</div>
-                  </div>
-                </div>
               </div>
 
               {/* Facilities */}
               {pool.facilities && pool.facilities.length > 0 && (
                 <div>
-                  <h4 className="font-['Outfit'] font-bold text-xs uppercase tracking-wider text-slate-400 mb-2.5">
+                  <h4 className="font-['Plus_Jakarta_Sans'] font-bold text-xs uppercase tracking-wider text-[#6B7280] mb-2">
                     Fasilitas Pendukung
                   </h4>
-                  <div className="flex flex-wrap gap-2 text-xs text-slate-700">
+                  <div className="flex flex-wrap gap-2 text-xs">
                     {pool.facilities.map((fac, i) => (
                       <span
                         key={i}
-                        className="px-2.5 py-1 rounded-md bg-slate-100 font-medium text-slate-700 text-xs"
+                        className="px-3 py-1 rounded-full bg-white border border-[#E5E7EB] font-semibold text-[#121826] text-xs shadow-2xs"
                       >
                         {fac}
                       </span>
@@ -285,10 +415,10 @@ export function PoolDetail() {
               )}
 
               {/* Address and Map link */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+              <div className="pt-3 border-t border-black/5 flex items-center justify-between text-xs text-[#6B7280]">
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span>{pool.address}</span>
+                  <MapPin className="w-4 h-4 text-[#0B2A6F] shrink-0" />
+                  <span className="truncate">{pool.address}</span>
                 </div>
                 <a
                   href={directionsUrl({
@@ -299,7 +429,7 @@ export function PoolDetail() {
                   })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-sky-700 hover:underline flex items-center gap-1 shrink-0"
+                  className="font-bold text-[#0B2A6F] hover:underline flex items-center gap-1 shrink-0 ml-2"
                 >
                   <Navigation className="w-3.5 h-3.5" />
                   Petunjuk Arah
@@ -309,45 +439,46 @@ export function PoolDetail() {
           </div>
 
           {/* Reviews Component */}
-          <div className="bg-white rounded-xl p-6 sm:p-8 border border-slate-200/90 shadow-xs">
+          <div className="bg-white rounded-[28px] p-6 border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.06)]">
             <Reviews targetType="pool" targetId={pool.id} onReviewAdded={fetchPool} />
           </div>
         </div>
 
-        {/* Booking Widget */}
-        <div id="booking-section" className="w-full">
+        {/* Booking Widget Column */}
+        <div id="booking-section" className="lg:col-span-5 lg:sticky lg:top-24 w-full">
           <div
-            className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-3.5"
+            className="bg-white rounded-[28px] p-5 border border-[#E5E7EB] shadow-[0_12px_32px_rgba(11,42,111,0.08)] space-y-4"
             data-testid="pool-booking-widget"
           >
-            <div className="pb-2.5 border-b border-slate-100">
-              <h3 className="font-['Outfit'] font-bold text-base text-[#0B1320]">
-                Pesan Tiket Masuk
+            <div className="pb-3 border-b border-black/5">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF7A3D]">Instant Confirmation</span>
+              <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-lg text-[#121826]">
+                Book Wave Pass
               </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">Konfirmasi digital otomatis instan</p>
+              <p className="text-xs text-[#6B7280] mt-0.5">Konfirmasi digital otomatis instan tanpa antre</p>
             </div>
 
-            <form onSubmit={handleBooking} className="space-y-3">
+            <form onSubmit={handleBooking} className="space-y-3.5">
               {/* Ticket Type Selector */}
               <div>
-                <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-bold text-[#121826] block mb-1.5">
                   Tipe Tiket
                 </label>
-                <div className={`grid gap-1.5 ${(pool.ticket_types || []).length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+                <div className={`grid gap-2 ${(pool.ticket_types || []).length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                   {(pool.ticket_types || []).map((tt) => (
                     <button
                       type="button"
                       key={tt.name}
                       onClick={() => setSelectedTicketType(tt.name)}
-                      className={`p-2 rounded-lg border text-left flex items-center justify-between transition-colors ${
+                      className={`min-h-[52px] p-3.5 rounded-[20px] border text-left flex items-center justify-between transition-all cursor-pointer ${
                         selectedTicketType === tt.name
-                          ? "border-[#0B1320] bg-slate-50 shadow-xs ring-1 ring-[#0B1320]"
-                          : "border-slate-200 hover:border-slate-300"
+                          ? "border-[#0B2A6F] bg-blue-50 shadow-xs ring-1 ring-[#0B2A6F]/20"
+                          : "border-slate-200 bg-slate-50 hover:bg-slate-100"
                       }`}
                       data-testid={`ticket-type-${tt.name.toLowerCase()}`}
                     >
-                      <span className="text-[11px] font-medium text-slate-800 truncate pr-1">{tt.name}</span>
-                      <span className="font-['Outfit'] font-bold text-xs text-[#0B1320] tabular-nums shrink-0">
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 truncate pr-1">{tt.name}</span>
+                      <span className="font-['Sora'] font-extrabold text-xs sm:text-sm text-[#0B2A6F] tabular-nums shrink-0">
                         {formatRupiah(tt.price)}
                       </span>
                     </button>
@@ -356,9 +487,9 @@ export function PoolDetail() {
               </div>
 
               {/* Date Input & Time Slot in 2-col compact row */}
-              <div className={`grid gap-2 ${pool.time_slots && pool.time_slots.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+              <div className={`grid gap-2.5 ${pool.time_slots && pool.time_slots.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-bold text-[#0B2A6F] block mb-1">
                     Tanggal Kunjungan
                   </label>
                   <Input
@@ -367,7 +498,7 @@ export function PoolDetail() {
                     value={visitDate}
                     onChange={(e) => setVisitDate(e.target.value)}
                     required
-                    className="h-8.5 text-xs border-slate-200 px-2.5"
+                    className="h-11 text-sm rounded-full border-slate-200 bg-slate-50 px-3.5 font-semibold text-slate-800 focus:bg-white"
                     data-testid="booking-date-input"
                   />
                 </div>
@@ -375,13 +506,13 @@ export function PoolDetail() {
                 {/* Time Slot Selector */}
                 {pool.time_slots && pool.time_slots.length > 0 && (
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    <label className="text-xs font-bold text-[#0B2A6F] block mb-1">
                       Sesi Waktu
                     </label>
                     <select
                       value={selectedTimeSlot}
                       onChange={(e) => setSelectedTimeSlot(e.target.value)}
-                      className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none"
+                      className="w-full h-11 px-3.5 rounded-full border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[#0B2A6F]"
                       data-testid="booking-timeslot-select"
                     >
                       {pool.time_slots.map((slot) => (
@@ -396,28 +527,30 @@ export function PoolDetail() {
 
               {/* Ticket Quantity Counter */}
               <div>
-                <div className="flex items-center justify-between py-1.5 px-3 rounded-lg border border-slate-200 bg-slate-50/70">
-                  <span className="text-[11px] font-semibold text-slate-700">Jumlah Pengunjung</span>
-                  <div className="flex items-center gap-2.5">
+                <div className="flex items-center justify-between py-2.5 px-4 rounded-full border border-slate-200 bg-slate-50">
+                  <span className="text-xs sm:text-sm font-bold text-[#0B2A6F]">Jumlah Orang</span>
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       disabled={quantity <= 1}
-                      className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                      className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-100 disabled:opacity-40 shadow-xs cursor-pointer active:scale-95 transition-transform"
                       data-testid="decrease-qty-btn"
+                      aria-label="Kurangi jumlah orang"
                     >
-                      <Minus className="w-3 h-3" />
+                      <Minus className="w-5 h-5 text-slate-700" />
                     </button>
-                    <span className="font-['Outfit'] font-bold text-xs text-slate-900 w-5 text-center tabular-nums" data-testid="qty-counter">
+                    <span className="font-['Sora'] font-extrabold text-base text-[#0B2A6F] w-7 text-center tabular-nums" data-testid="qty-counter">
                       {quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                      className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100"
+                      className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-100 shadow-xs cursor-pointer active:scale-95 transition-transform"
                       data-testid="increase-qty-btn"
+                      aria-label="Tambah jumlah orang"
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="w-5 h-5 text-slate-700" />
                     </button>
                   </div>
                 </div>
@@ -425,23 +558,23 @@ export function PoolDetail() {
 
               {/* Customer Info in 2-col compact row */}
               <div className="pt-2 border-t border-slate-100">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">
-                      Nama Pemesan
+                    <label className="text-xs font-bold text-[#0B2A6F] block mb-1">
+                      Nama Lengkap
                     </label>
                     <Input
-                      placeholder="Nama lengkap..."
+                      placeholder="Nama Anda..."
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       required
-                      className="h-8.5 text-xs border-slate-200 px-2.5"
+                      className="h-11 text-sm rounded-full border-slate-200 bg-slate-50 px-4 font-medium text-slate-800 focus:bg-white"
                       data-testid="booking-name-input"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    <label className="text-xs font-bold text-[#0B2A6F] block mb-1">
                       Nomor WhatsApp
                     </label>
                     <Input
@@ -450,7 +583,7 @@ export function PoolDetail() {
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       required
-                      className="h-8.5 text-xs border-slate-200 px-2.5"
+                      className="h-11 text-sm rounded-full border-slate-200 bg-slate-50 px-4 font-medium text-slate-800 focus:bg-white"
                       data-testid="booking-phone-input"
                     />
                   </div>
@@ -458,10 +591,10 @@ export function PoolDetail() {
               </div>
 
               {/* Summary and Submit */}
-              <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
+              <div className="pt-3 border-t border-black/5 space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-xs text-slate-500">Total Pembayaran:</span>
-                  <span className="font-['Outfit'] font-bold text-base sm:text-lg text-[#0B1320] tabular-nums" data-testid="total-price">
+                  <span className="text-xs font-medium text-[#6B7280]">Total Pembayaran:</span>
+                  <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#0B2A6F] tabular-nums" data-testid="total-price">
                     {formatRupiah(totalPrice)}
                   </span>
                 </div>
@@ -470,10 +603,10 @@ export function PoolDetail() {
                   type="submit"
                   variant="navy"
                   disabled={bookingLoading}
-                  className="w-full h-9 rounded-lg text-xs font-semibold"
+                  className="w-full h-12 rounded-full text-xs sm:text-sm font-bold shadow-[0_12px_24px_rgba(11,42,111,0.22)]"
                   data-testid="submit-booking-btn"
                 >
-                  {bookingLoading ? "Memproses..." : "Konfirmasi & Dapatkan Tiket"}
+                  {bookingLoading ? "Memproses..." : "Sign up for a lesson"}
                 </Button>
               </div>
             </form>
@@ -551,11 +684,99 @@ export function PoolDetail() {
         </DialogContent>
       </Dialog>
 
+      {/* Photo Gallery Lightbox Dialog */}
+      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+        <DialogContent className="max-w-4xl p-0 overflow-hidden bg-slate-950/95 border-white/10 text-white rounded-[24px]">
+          <div className="relative flex flex-col items-center justify-between min-h-[60vh] max-h-[85vh] p-4 sm:p-6">
+            <div className="w-full flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-['Plus_Jakarta_Sans'] font-bold text-sm sm:text-base text-white truncate">
+                  {pool?.name}
+                </span>
+                <span className="text-xs text-white/60 shrink-0">
+                  • Foto {lightboxIndex + 1} dari {allImages.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0 ml-2"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Main Stage */}
+            <div className="relative w-full h-[50vh] sm:h-[58vh] flex items-center justify-center my-3">
+              {allImages[lightboxIndex] && (
+                <img
+                  key={allImages[lightboxIndex]}
+                  src={allImages[lightboxIndex]}
+                  alt={`${pool?.name} Foto ${lightboxIndex + 1}`}
+                  className="max-w-full max-h-full object-contain rounded-xl shadow-2xl transition-all duration-300"
+                  referrerPolicy="no-referrer"
+                />
+              )}
+
+              {allImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightboxIndex((prev) => (prev > 0 ? prev - 1 : allImages.length - 1));
+                    }}
+                    className="absolute left-1 sm:left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 transition-all cursor-pointer backdrop-blur-md shadow-lg"
+                    aria-label="Foto sebelumnya"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightboxIndex((prev) => (prev < allImages.length - 1 ? prev + 1 : 0));
+                    }}
+                    className="absolute right-1 sm:right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 transition-all cursor-pointer backdrop-blur-md shadow-lg"
+                    aria-label="Foto berikutnya"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Bottom thumbnail strip in lightbox */}
+            <div className="w-full pt-3 border-t border-white/10 flex items-center justify-center gap-2 overflow-x-auto no-scrollbar scrollbar-none">
+              {allImages.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setLightboxIndex(idx);
+                    setSelectedImage(imgUrl);
+                  }}
+                  className={`relative w-14 h-10 rounded-lg overflow-hidden shrink-0 border transition-all cursor-pointer ${
+                    lightboxIndex === idx
+                      ? "border-[#D6FF57] ring-2 ring-[#D6FF57]/40 scale-105 opacity-100"
+                      : "border-white/20 opacity-50 hover:opacity-100"
+                  }`}
+                  aria-label={`Pilih foto ${idx + 1}`}
+                >
+                  <img src={imgUrl} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Mobile Sticky Booking Bar */}
-      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] flex items-center justify-between">
+      <div className="lg:hidden fixed bottom-[76px] left-4 right-4 z-40 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_12px_32px_rgba(11,42,111,0.15)] flex items-center justify-between">
         <div>
-          <span className="text-[10px] text-slate-500 font-medium block">Mulai dari</span>
-          <span className="font-['Outfit'] font-bold text-sm text-[#0B1320] tabular-nums">
+          <span className="text-[10px] text-slate-500 font-semibold block uppercase tracking-wider">Mulai dari</span>
+          <span className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F] tabular-nums">
             {formatRupiah(totalPrice || 0)}
           </span>
         </div>
@@ -566,12 +787,12 @@ export function PoolDetail() {
             if (el) el.scrollIntoView({ behavior: "smooth" });
           }}
           variant="navy"
-          className="h-9 px-4 text-xs font-semibold rounded-lg shadow-xs"
+          className="h-9 px-4 text-xs font-bold rounded-full shadow-xs"
           data-testid="mobile-sticky-book-btn"
         >
           Pesan Tiket Sekarang
         </Button>
       </div>
-    </div>
+    </motion.div>
   );
 }

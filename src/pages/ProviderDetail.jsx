@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   Star,
   Clock,
@@ -14,20 +15,24 @@ import {
 } from "lucide-react";
 import { api, formatRupiah, typeLabel, waLink, directionsUrl } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Reviews } from "@/components/Reviews";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { toast } from "sonner";
 
 export function ProviderDetail() {
   const { pid } = useParams();
-  const [provider, setProvider] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const initialProvider = location.state?.provider || null;
+
+  const [provider, setProvider] = useState(initialProvider);
+  const [loading, setLoading] = useState(!initialProvider);
   const [imageError, setImageError] = useState(false);
-  const [showPhotoModal, setShowPhotoModal] = useState(false);
 
   const fetchProvider = async () => {
     try {
-      setLoading(true);
+      if (!provider) {
+        setLoading(true);
+      }
       const res = await api.get(`/providers/${pid}`);
       setProvider(res.data);
     } catch (err) {
@@ -48,10 +53,32 @@ export function ProviderDetail() {
     }
   };
 
-  if (loading) {
+  if (loading && !provider) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20 text-center text-slate-400 text-xs">
-        Memuat detail penyedia...
+      <div className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8 animate-pulse">
+        <div className="h-6 w-36 bg-slate-200 rounded-full" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="rounded-[28px] overflow-hidden bg-white border border-slate-200 p-4 space-y-4">
+              <div className="aspect-[16/10] bg-slate-200 rounded-2xl" />
+              <div className="space-y-3 pt-2">
+                <div className="h-7 w-3/4 bg-slate-200 rounded-lg" />
+                <div className="h-4 w-1/2 bg-slate-200 rounded-lg" />
+                <div className="flex gap-2 pt-2">
+                  <div className="h-7 w-20 bg-slate-200 rounded-full" />
+                  <div className="h-7 w-24 bg-slate-200 rounded-full" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="lg:col-span-5 space-y-6">
+            <div className="rounded-[28px] p-6 bg-white border border-slate-200 space-y-4">
+              <div className="h-6 w-32 bg-slate-200 rounded" />
+              <div className="h-10 bg-slate-200 rounded-xl" />
+              <div className="h-12 bg-slate-200 rounded-xl" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -70,94 +97,123 @@ export function ProviderDetail() {
   }
 
   return (
-    <div className="w-full px-4 py-4 space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8 pb-28"
+    >
       {/* Breadcrumb & Navigation */}
       <div className="flex items-center justify-between">
         <Link
           to="/providers"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#0B1320] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#0B2A6F] transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Direktori Les & Pelatih</span>
         </Link>
         <Button
           variant="outline"
-          size="sm"
+          size="default"
           onClick={handleShare}
-          className="h-8 rounded-md gap-1.5 text-xs font-medium border-slate-200"
+          className="h-10 rounded-full px-5 gap-2 text-xs sm:text-sm font-bold border-slate-200 bg-white hover:bg-slate-50 shadow-2xs"
         >
-          <Share2 className="w-3.5 h-3.5" />
+          <Share2 className="w-4 h-4 text-slate-700" />
           Bagikan
         </Button>
       </div>
 
       {/* Main Details Layout */}
-      <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Hero Image & Details */}
-        <div className="space-y-6">
-          <div className="rounded-xl overflow-hidden bg-white border border-slate-200/90 shadow-xs">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="rounded-[28px] overflow-hidden bg-white border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.08)]">
             {/* Clean Hero Image with Measured Contrast Scrim */}
-            <div
-              onClick={() => !imageError && provider.image && setShowPhotoModal(true)}
-              className="relative aspect-[16/9] bg-slate-900 overflow-hidden cursor-pointer group"
-              title="Klik untuk memperbesar foto"
-            >
+            <div className="relative aspect-[16/10] bg-[#0B2A6F] overflow-hidden">
               {!imageError && provider.image ? (
                 <img
                   src={provider.image}
                   alt={provider.name}
                   referrerPolicy="no-referrer"
                   onError={() => setImageError(true)}
-                  className="w-full h-full object-cover group-hover:scale-[1.015] transition-transform duration-300"
+                  className="w-full h-full object-cover scale-105"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-400">
-                  <Waves className="w-12 h-12 stroke-1 text-slate-600 mb-2" />
-                  <span className="text-xs font-medium text-slate-400">{provider.name}</span>
+                <div className="w-full h-full flex flex-col items-center justify-center bg-[#0B2A6F] text-white">
+                  <Waves className="w-12 h-12 stroke-1 text-[#D6FF57] mb-2" />
+                  <span className="text-xs font-bold">{provider.name}</span>
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
 
-              <div className="absolute bottom-6 left-6 right-6 flex flex-wrap items-end justify-between gap-4 text-white">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">
-                    <span>{provider.city}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{typeLabel(provider.type)}</span>
+              <div className="absolute bottom-5 left-5 right-5 flex flex-col justify-end gap-2.5 text-white">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1 bg-[#D6FF57] text-[#121826] text-[10px] font-extrabold uppercase px-3 py-1 rounded-full shadow-sm">
+                    {typeLabel(provider.type)}
+                  </span>
+                  <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25 text-xs">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    <span className="font-extrabold text-white tabular-nums">
+                      {provider.rating ? provider.rating.toFixed(1) : "5.0"}
+                    </span>
+                    <span className="text-white/80">
+                      ({provider.review_count || 18})
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h1 className="font-['Plus_Jakarta_Sans'] text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
+                      {provider.name}
+                    </h1>
                     {provider.verified && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-emerald-400 font-medium">Terverifikasi</span>
-                      </>
+                      <VerifiedBadge
+                        size="md"
+                        trainerName={provider.name}
+                        showTooltip={true}
+                      />
                     )}
                   </div>
-                  <h1 className="font-['Outfit'] text-2xl sm:text-4xl font-bold text-white tracking-tight">
-                    {provider.name}
-                  </h1>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-white/80 mt-0.5">
                     {provider.address || provider.city}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/20 text-xs">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span className="font-bold text-white tabular-nums">
-                    {provider.rating ? provider.rating.toFixed(1) : "5.0"}
-                  </span>
-                  <span className="text-slate-300">
-                    ({provider.review_count || 0} ulasan)
-                  </span>
+                {/* Floating Specs Row (Visible on sm+ screens so mobile image remains clean and unobstructed) */}
+                <div className="hidden sm:flex items-center gap-2 pt-1 overflow-x-auto no-scrollbar scrollbar-none">
+                  <div className="bg-white/25 backdrop-blur-md border border-white/30 rounded-full px-3 py-1 text-center shrink-0">
+                    <span className="text-[9px] uppercase tracking-wider text-white/70 block">Spot</span>
+                    <span className="text-xs font-extrabold">{provider.city}</span>
+                  </div>
+                  <div className="bg-white/25 backdrop-blur-md border border-white/30 rounded-full px-3 py-1 text-center shrink-0">
+                    <span className="text-[9px] uppercase tracking-wider text-white/70 block">Jadwal</span>
+                    <span className="text-xs font-extrabold">{provider.schedule || "Fleksibel"}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
+            {/* Mobile Quick Info Specs Bar (Shown under the photo on mobile so photo remains spacious and visible) */}
+            <div className="sm:hidden px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-around gap-2 text-center">
+              <div className="flex-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Spot / Lokasi</span>
+                <span className="text-xs font-bold text-slate-800 line-clamp-1">{provider.city || "Seluruh Area"}</span>
+              </div>
+              <div className="w-px h-7 bg-slate-200" />
+              <div className="flex-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Jadwal Latihan</span>
+                <span className="text-xs font-bold text-slate-800 line-clamp-1">{provider.schedule || "Fleksibel"}</span>
+              </div>
+            </div>
+
             {/* Description & Details */}
-            <div className="p-6 sm:p-8 space-y-6">
+            <div className="p-5 sm:p-6 space-y-5">
               <div>
-                <h3 className="font-['Outfit'] font-bold text-base text-[#0B1320] mb-2">
-                  Tentang Layanan & Pelatih
+                <h3 className="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#121826] mb-1.5">
+                  About This Instructor & Lesson
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                <p className="text-xs sm:text-sm text-[#6B7280] leading-relaxed whitespace-pre-line">
                   {provider.description}
                 </p>
               </div>
@@ -165,14 +221,14 @@ export function ProviderDetail() {
               {/* Specialties */}
               {provider.specialties && provider.specialties.length > 0 && (
                 <div>
-                  <h4 className="font-['Outfit'] font-bold text-xs uppercase tracking-wider text-slate-400 mb-2">
+                  <h4 className="font-['Plus_Jakarta_Sans'] font-bold text-xs uppercase tracking-wider text-[#6B7280] mb-2">
                     Spesialisasi & Fokus Latihan
                   </h4>
-                  <div className="flex flex-wrap gap-2 text-xs text-slate-700">
+                  <div className="flex flex-wrap gap-2 text-xs">
                     {provider.specialties.map((spec, i) => (
                       <span
                         key={i}
-                        className="px-2.5 py-1 rounded-md bg-slate-100 font-medium text-slate-700 text-xs"
+                        className="px-3 py-1 rounded-full bg-white border border-[#E5E7EB] font-semibold text-[#121826] text-xs shadow-2xs"
                       >
                         {spec}
                       </span>
@@ -182,10 +238,10 @@ export function ProviderDetail() {
               )}
 
               {/* Schedule Info */}
-              <div className="pt-4 border-t border-slate-100 flex items-start gap-3 text-xs text-slate-600">
-                <Clock className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+              <div className="pt-3 border-t border-black/5 flex items-start gap-3 text-xs text-[#6B7280]">
+                <Clock className="w-4 h-4 text-[#0B2A6F] mt-0.5 shrink-0" />
                 <div>
-                  <span className="font-semibold text-slate-800">Jadwal Operasional: </span>
+                  <span className="font-bold text-[#121826]">Jadwal Operasional: </span>
                   <span>{provider.schedule || "Fleksibel sesuai kesepakatan"}</span>
                 </div>
               </div>
@@ -193,7 +249,7 @@ export function ProviderDetail() {
           </div>
 
           {/* Reviews Component */}
-          <div className="bg-white rounded-xl p-6 sm:p-8 border border-slate-200/90 shadow-xs">
+          <div className="bg-white rounded-[28px] p-6 border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.06)]">
             <Reviews
               targetType="provider"
               targetId={provider.id}
@@ -202,37 +258,37 @@ export function ProviderDetail() {
           </div>
         </div>
 
-        {/* Contact Card */}
-        <div className="w-full space-y-4">
-          <div className="bg-white rounded-xl p-6 border border-slate-200/90 shadow-xs space-y-5">
+        {/* Contact Card Column */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 w-full space-y-4">
+          <div className="bg-white rounded-[28px] p-5 sm:p-6 border border-[#E5E7EB] shadow-[0_12px_32px_rgba(11,42,111,0.08)] space-y-4">
             <div>
-              <span className="text-[11px] uppercase font-semibold text-slate-400 tracking-wider">
-                Tarif Sesi
+              <span className="text-[10px] uppercase font-extrabold text-[#6B7280] tracking-wider">
+                Tarif Sesi / Program
               </span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="font-['Outfit'] font-bold text-2xl text-[#0B1320] tabular-nums">
+                <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-2xl text-[#0B2A6F] tabular-nums">
                   {formatRupiah(provider.price_from)}
                 </span>
-                <span className="text-xs text-slate-500 font-medium">
+                <span className="text-xs text-[#6B7280] font-medium">
                   /{provider.price_unit || "sesi"}
                 </span>
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-slate-100">
+            <div className="space-y-2.5 pt-2 border-t border-black/5">
               {provider.whatsapp && (
                 <a
                   href={waLink(
                     provider.whatsapp,
-                    `Halo ${provider.name}, saya melihat profil Anda di SwimHub dan berminat konsultasi untuk les renang.`
+                    `Halo ${provider.name}, saya melihat profil Anda di Next Wave dan berminat konsultasi untuk kelas/pelatihan renang.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block"
                   data-testid="provider-detail-wa-btn"
                 >
-                  <Button className="w-full h-10 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-medium gap-2 text-xs">
-                    <MessageCircle className="w-4 h-4" />
+                  <Button className="w-full h-12 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white font-bold gap-2 text-xs sm:text-sm shadow-[0_12px_24px_rgba(11,42,111,0.22)]">
+                    <MessageCircle className="w-4 h-4 text-[#D6FF57]" />
                     Hubungi via WhatsApp
                   </Button>
                 </a>
@@ -240,9 +296,9 @@ export function ProviderDetail() {
 
               {provider.phone && (
                 <a href={`tel:${provider.phone}`} className="block">
-                  <Button variant="outline" className="w-full h-9 rounded-md text-slate-700 font-medium gap-2 text-xs border-slate-200">
-                    <Phone className="w-3.5 h-3.5" />
-                    Telepon: {provider.phone}
+                  <Button variant="outline" className="w-full h-11 rounded-full text-slate-800 font-semibold gap-2 text-xs border-slate-200 hover:bg-slate-50">
+                    <Phone className="w-3.5 h-3.5 text-[#0B2A6F]" />
+                    Telepon Langsung ({provider.phone})
                   </Button>
                 </a>
               )}
@@ -258,21 +314,21 @@ export function ProviderDetail() {
                 rel="noopener noreferrer"
                 className="block"
               >
-                <Button variant="ghost" className="w-full h-9 rounded-md text-slate-600 font-medium gap-2 text-xs">
-                  <Navigation className="w-3.5 h-3.5 text-slate-400" />
-                  Buka Petunjuk Arah Maps
+                <Button variant="ghost" className="w-full h-10 rounded-full text-[#6B7280] hover:text-[#121826] font-semibold gap-2 text-xs">
+                  <Navigation className="w-3.5 h-3.5 text-[#0B2A6F]" />
+                  Petunjuk Arah Google Maps
                 </Button>
               </a>
             </div>
 
             {(provider.instagram || provider.website) && (
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-center gap-4 text-xs text-slate-500">
+              <div className="pt-3 border-t border-black/5 flex items-center justify-center gap-4 text-xs text-[#6B7280]">
                 {provider.instagram && (
                   <a
                     href={`https://instagram.com/${provider.instagram}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 hover:text-slate-900 transition-colors"
+                    className="flex items-center gap-1 hover:text-[#0B2A6F] font-semibold transition-colors"
                   >
                     <Instagram className="w-3.5 h-3.5" />
                     <span>@{provider.instagram}</span>
@@ -283,7 +339,7 @@ export function ProviderDetail() {
                     href={provider.website.startsWith("http") ? provider.website : `https://${provider.website}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 hover:text-slate-900 transition-colors"
+                    className="flex items-center gap-1 hover:text-[#0B2A6F] font-semibold transition-colors"
                   >
                     <Globe className="w-3.5 h-3.5" />
                     <span>Website</span>
@@ -295,43 +351,15 @@ export function ProviderDetail() {
         </div>
       </div>
 
-      {/* Photo Lightbox Modal */}
-      <Dialog open={showPhotoModal} onOpenChange={setShowPhotoModal}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden border-0 bg-transparent shadow-2xl">
-          <div className="relative bg-black rounded-xl overflow-hidden">
-            <img
-              src={provider.image}
-              alt={provider.name}
-              referrerPolicy="no-referrer"
-              className="w-full max-h-[85vh] object-contain mx-auto"
-            />
-            <div className="p-4 bg-slate-900/90 text-white flex items-center justify-between">
-              <div>
-                <h4 className="font-['Outfit'] font-bold text-sm text-white">{provider.name}</h4>
-                <p className="text-xs text-slate-400">{provider.city} · {provider.address}</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowPhotoModal(false)}
-                className="h-8 text-xs border-slate-700 text-white hover:bg-slate-800"
-              >
-                Tutup
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Mobile Sticky Contact Bar */}
-      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] flex items-center justify-between">
+      <div className="lg:hidden fixed bottom-[76px] left-4 right-4 z-40 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_12px_32px_rgba(11,42,111,0.15)] flex items-center justify-between">
         <div>
-          <span className="text-[10px] text-slate-500 font-medium block">Biaya Layanan</span>
+          <span className="text-[10px] text-slate-500 font-semibold block uppercase tracking-wider">Tarif Sesi</span>
           <div className="flex items-baseline gap-1">
-            <span className="font-['Outfit'] font-bold text-sm text-[#0B1320] tabular-nums">
+            <span className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F] tabular-nums">
               {formatRupiah(provider.price_from)}
             </span>
-            <span className="text-[10px] text-slate-500">/{provider.price_unit || "sesi"}</span>
+            <span className="text-[10px] text-slate-500 font-medium">/{provider.price_unit || "sesi"}</span>
           </div>
         </div>
         {provider.whatsapp && (
@@ -344,13 +372,13 @@ export function ProviderDetail() {
             rel="noopener noreferrer"
             data-testid="mobile-sticky-wa-btn"
           >
-            <Button className="h-9 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-medium gap-1.5 text-xs shadow-xs">
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>Chat WhatsApp</span>
+            <Button className="h-9 px-4 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white font-bold gap-1.5 text-xs shadow-xs">
+              <MessageCircle className="w-3.5 h-3.5 text-[#D4FF00]" />
+              <span>WhatsApp</span>
             </Button>
           </a>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

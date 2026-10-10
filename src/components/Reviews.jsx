@@ -74,7 +74,7 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
     <div className="space-y-6" data-testid="reviews-section">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-['Outfit'] font-bold text-lg text-[#0B1320]">
+          <h3 className="font-['Sora'] font-bold text-lg text-[#0B2A6F]">
             Ulasan Pengguna ({reviews.length})
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -85,7 +85,7 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
           variant={showForm ? "outline" : "navy"}
           size="sm"
           onClick={() => setShowForm(!showForm)}
-          className="rounded-md gap-1.5 text-xs font-medium h-8"
+          className="rounded-full gap-1.5 text-xs font-semibold h-8.5 px-4 shadow-sm"
           data-testid="toggle-add-review-btn"
         >
           <MessageSquarePlus className="w-3.5 h-3.5" />
@@ -97,16 +97,16 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/90 space-y-4 animate-in fade-in"
+          className="p-5 rounded-[24px] bg-slate-50 border border-slate-200 space-y-4 animate-in fade-in shadow-xs"
           data-testid="add-review-form"
         >
-          <h4 className="font-['Outfit'] font-bold text-sm text-[#0B1320]">
+          <h4 className="font-['Sora'] font-bold text-sm text-[#0B2A6F]">
             Berikan Ulasan & Penilaian
           </h4>
 
           {/* Star selector */}
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
+            <label className="text-xs font-semibold text-[#0B2A6F] block mb-1">
               Rating Bintang
             </label>
             <div className="flex items-center gap-1">
@@ -123,13 +123,13 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
                   <Star
                     className={`w-5 h-5 ${
                       (hoverRating || rating) >= star
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-slate-300"
+                        ? "fill-[#FF6B00] text-[#FF6B00]"
+                        : "text-amber-200"
                     }`}
                   />
                 </button>
               ))}
-              <span className="text-xs font-semibold text-slate-700 ml-2 tabular-nums">
+              <span className="text-xs font-bold text-[#0B2A6F] ml-2 tabular-nums">
                 {rating} / 5
               </span>
             </div>
@@ -137,7 +137,7 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
+              <label className="text-xs font-semibold text-[#0B2A6F] block mb-1">
                 Nama Lengkap / Panggilan *
               </label>
               <Input
@@ -145,22 +145,22 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="h-9 text-xs border-slate-200"
+                className="h-10 text-xs rounded-full border-slate-200 bg-white focus-visible:ring-[#0B2A6F]"
                 data-testid="review-name-input"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
+            <label className="text-xs font-semibold text-[#0B2A6F] block mb-1">
               Komentar & Pengalaman Anda
             </label>
             <Textarea
-              placeholder="Ceritakan pengalaman Anda mengenai kebersihan, pelatih, keramahan staf, atau suasana..."
+              placeholder="Ceritakan pengalaman Anda mengenai kebersihan fasilitas, pelatih, keramahan staf, atau suasana..."
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               rows={3}
-              className="text-xs border-slate-200"
+              className="text-xs rounded-2xl border-slate-200 bg-white focus-visible:ring-[#0B2A6F]"
               data-testid="review-comment-input"
             />
           </div>
@@ -171,7 +171,7 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
               variant="outline"
               size="sm"
               onClick={() => setShowForm(false)}
-              className="h-8 text-xs border-slate-200"
+              className="h-8.5 rounded-full text-xs border-slate-200"
             >
               Batal
             </Button>
@@ -180,7 +180,7 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
               variant="navy"
               size="sm"
               disabled={submitting}
-              className="h-8 text-xs font-medium"
+              className="h-8.5 rounded-full text-xs font-semibold"
               data-testid="submit-review-btn"
             >
               {submitting ? "Mengirim..." : "Kirim Ulasan"}
@@ -195,10 +195,10 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
           Memuat ulasan...
         </div>
       ) : reviews.length === 0 ? (
-        <div className="py-8 text-center rounded-xl bg-slate-50/50 border border-slate-200/60 p-6">
-          <Star className="w-6 h-6 text-slate-300 mx-auto mb-1.5" />
-          <p className="text-xs font-semibold text-slate-700">Belum ada ulasan</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+        <div className="py-8 text-center rounded-[20px] bg-slate-50 border border-slate-200 p-6">
+          <Star className="w-6 h-6 text-amber-400 mx-auto mb-1.5" />
+          <p className="text-xs font-semibold text-[#0B2A6F]">Belum ada ulasan</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">
             Jadilah orang pertama yang memberikan ulasan dan rating untuk tempat ini.
           </p>
         </div>
@@ -207,16 +207,16 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
           {reviews.map((rev) => (
             <div
               key={rev.id}
-              className="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs"
+              className="p-4 rounded-[20px] bg-white border border-slate-200 shadow-xs"
               data-testid={`review-item-${rev.id}`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-md bg-slate-100 flex items-center justify-center text-slate-700 font-semibold text-xs">
+                  <div className="w-8 h-8 rounded-full bg-[#0B2A6F] flex items-center justify-center text-[#D4FF00] font-bold text-xs shadow-xs">
                     {rev.name ? rev.name.charAt(0).toUpperCase() : "U"}
                   </div>
                   <div>
-                    <h5 className="font-semibold text-xs sm:text-sm text-[#0B1320]">{rev.name}</h5>
+                    <h5 className="font-['Sora'] font-bold text-xs sm:text-sm text-[#0B2A6F]">{rev.name}</h5>
                     <div className="flex items-center gap-1 text-[11px] text-slate-400">
                       <Calendar className="w-3 h-3" />
                       <span>{new Date(rev.created_at).toLocaleDateString("id-ID")}</span>
@@ -224,14 +224,14 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span className="text-xs font-semibold text-slate-700 tabular-nums">{rev.rating}</span>
+                <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900">
+                  <Star className="w-3.5 h-3.5 fill-[#FF5722] text-[#FF5722]" />
+                  <span className="text-xs font-bold tabular-nums">{rev.rating}</span>
                 </div>
               </div>
 
               {rev.comment && (
-                <p className="text-xs text-slate-600 mt-2.5 leading-relaxed pl-9">
+                <p className="text-xs text-slate-600 mt-2.5 leading-relaxed pl-10.5">
                   "{rev.comment}"
                 </p>
               )}
