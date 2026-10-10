@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Waves } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Navbar() {
@@ -62,11 +62,6 @@ export function Navbar() {
 
         {/* Right side items */}
         <div className="flex items-center gap-3">
-          <Link to="/map" className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-50 text-sky-700 text-[12px] font-bold hover:bg-sky-100 transition-colors border border-sky-100">
-            <Waves className="w-3.5 h-3.5 text-sky-600" />
-            <span>50+ Titik Kolam</span>
-          </Link>
-
           <Link to="/admin" data-testid="navbar-admin-btn">
             <div className="px-4 h-9 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white text-[12px] font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95">
               <span>Admin</span>

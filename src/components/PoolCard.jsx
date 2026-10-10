@@ -9,7 +9,7 @@ export function PoolCard({ pool }) {
   const minTicketPrice = (() => {
     if (pool.ticket_types && pool.ticket_types.length > 0) {
       const valid = pool.ticket_types
-        .map((t) => Number(t.price))
+        .flatMap((t) => [t.price_weekday, t.price_weekend, t.price].map(Number))
         .filter((p) => !isNaN(p) && p > 0);
       if (valid.length > 0) return Math.min(...valid);
     }

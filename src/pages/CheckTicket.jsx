@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Search, Ticket, AlertCircle, Clock, Calendar, User, Phone, ArrowRight } from "lucide-react";
+import { Search, Ticket, AlertCircle, Clock, Calendar, User, Phone, ArrowRight, HelpCircle } from "lucide-react";
 import { api, formatRupiah } from "@/lib/apiClient";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export function CheckTicket() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -13,6 +14,8 @@ export function CheckTicket() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isEmptyError, setIsEmptyError] = useState(false);
+  const inputRef = useRef(null);
 
   const verifyTicket = async (codeToSearch) => {
     const code = (codeToSearch || ticketCode).trim().toUpperCase();
@@ -40,9 +43,20 @@ export function CheckTicket() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    if (!ticketCode.trim()) return;
-    setSearchParams({ code: ticketCode.trim().toUpperCase() });
-    verifyTicket(ticketCode.trim());
+    const cleanCode = ticketCode.trim();
+    if (!cleanCode) {
+      setIsEmptyError(true);
+      setBooking(null);
+      setErrorMsg("Kolom kode tiket masih kosong. Silakan masukkan kode tiket terlebih dahulu.");
+      setSearched(true);
+      toast.error("Silakan masukkan kode tiket terlebih dahulu.");
+      inputRef.current?.focus();
+      return;
+    }
+    setIsEmptyError(false);
+    setErrorMsg("");
+    setSearchParams({ code: cleanCode.toUpperCase() });
+    verifyTicket(cleanCode);
   };
 
   const statusBadge = (status) => {
@@ -59,7 +73,7 @@ export function CheckTicket() {
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto px-5 py-8 space-y-6">
+    <div className="w-full max-w-xl mx-auto px-5 pt-8 pb-32 sm:pb-36 space-y-6">
       {/* Header */}
       <div className="text-center space-y-2">
         <div className="w-12 h-12 rounded-full bg-[#0B2A6F] text-white flex items-center justify-center mx-auto mb-2 shadow-[0_8px_20px_rgba(11,42,111,0.2)]">
@@ -82,10 +96,18 @@ export function CheckTicket() {
         <div className="flex-1 relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <Input
+            ref={inputRef}
             placeholder="Contoh: TKT-A8B9C0"
             value={ticketCode}
-            onChange={(e) => setTicketCode(e.target.value.toUpperCase())}
-            className="pl-11 h-12 uppercase tracking-wider font-extrabold text-[#0B2A6F] text-xs sm:text-sm border-slate-200 rounded-full bg-slate-50 focus:bg-white"
+            onChange={(e) => {
+              setTicketCode(e.target.value.toUpperCase());
+              if (isEmptyError) setIsEmptyError(false);
+            }}
+            className={`pl-11 h-12 uppercase tracking-wider font-extrabold text-[#0B2A6F] text-xs sm:text-sm rounded-full transition-all ${
+              isEmptyError
+                ? "border-rose-400 bg-rose-50/50 ring-2 ring-rose-200 focus:bg-white"
+                : "border-slate-200 bg-slate-50 focus:bg-white"
+            }`}
             data-testid="ticket-code-input"
           />
         </div>
@@ -93,7 +115,7 @@ export function CheckTicket() {
           type="submit"
           variant="navy"
           disabled={loading}
-          className="h-12 px-7 rounded-full text-xs font-bold shadow-[0_10px_20px_rgba(11,42,111,0.2)] shrink-0"
+          className="h-12 px-7 rounded-full text-xs font-bold shadow-[0_10px_20px_rgba(11,42,111,0.2)] shrink-0 cursor-pointer"
           data-testid="check-ticket-submit-btn"
         >
           {loading ? "Memeriksa..." : "Verifikasi Tiket"}
@@ -107,8 +129,33 @@ export function CheckTicket() {
         </div>
       )}
 
-      {!loading && errorMsg && (
-        <div className="p-6 rounded-[24px] bg-rose-50 border border-rose-200 text-center space-y-2 shadow-xs" data-testid="ticket-not-found">
+      {/* Fallback 1: Input Kosong */}
+      {!loading && isEmptyError && (
+        <div
+          className="p-5 sm:p-6 rounded-[24px] bg-amber-50/90 border border-amber-200 text-left space-y-3 shadow-xs animate-in fade-in"
+          data-testid="ticket-empty-fallback"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <AlertCircle className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <h3 className="font-bold text-sm text-amber-950 font-['Sora']">Kode Tiket Belum Dimasukkan</h3>
+              <p className="text-xs text-amber-800 mt-1 leading-relaxed">
+                Silakan ketik atau tempelkan kode booking unik tiket renang Anda (misal format: <strong className="font-mono font-bold text-amber-950">TKT-XXXXXX</strong>).
+              </p>
+            </div>
+          </div>
+          <div className="bg-white/80 p-3 rounded-xl border border-amber-200/60 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>Di mana saya menemukan kode tiket?</span>
+            <span className="font-semibold text-amber-800 text-[11px]">Cek email reservasi atau struk tiket fisik Anda</span>
+          </div>
+        </div>
+      )}
+
+      {/* Fallback 2: Tiket Tidak Ditemukan */}
+      {!loading && !isEmptyError && errorMsg && (
+        <div className="p-6 rounded-[24px] bg-rose-50 border border-rose-200 text-center space-y-2 shadow-xs animate-in fade-in" data-testid="ticket-not-found">
           <AlertCircle className="w-7 h-7 text-rose-500 mx-auto" />
           <h3 className="font-bold text-sm text-rose-900">{errorMsg}</h3>
           <p className="text-xs text-rose-600">
@@ -166,7 +213,11 @@ export function CheckTicket() {
                 <Clock className="w-4 h-4 text-[#0B2A6F] shrink-0" />
                 <div>
                   <div className="text-[10px] uppercase font-bold text-slate-400">Sesi Kunjungan</div>
-                  <div className="text-xs font-extrabold text-slate-800">{booking.time_slot || "Bebas Jam Buka"}</div>
+                  <div className="text-xs font-extrabold text-slate-800">
+                    {booking.time_slot && booking.time_slot !== "Bebas Jam Buka"
+                      ? booking.time_slot
+                      : "Bebas Jam Buka (All Day)"}
+                  </div>
                 </div>
               </div>
 
@@ -190,10 +241,17 @@ export function CheckTicket() {
             {/* Financial Summary */}
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
-                <span className="text-xs text-slate-500">
-                  {booking.ticket_type} × {booking.quantity} orang
+                <span className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
+                  <span>{booking.ticket_type} × {booking.quantity} orang</span>
+                  {booking.day_type && (
+                    <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                      booking.day_type === "weekend" ? "bg-amber-100 text-amber-900 border border-amber-200" : "bg-blue-50 text-blue-700 border border-blue-100"
+                    }`}>
+                      {booking.day_type === "weekend" ? "Tarif Weekend" : "Tarif Weekday"}
+                    </span>
+                  )}
                 </span>
-                <div className="font-['Sora'] font-extrabold text-xl text-[#0B2A6F] tabular-nums">
+                <div className="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#0B2A6F] tabular-nums">
                   {formatRupiah(booking.total_price)}
                 </div>
               </div>

@@ -27,6 +27,8 @@ const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || "renang2026";
 interface TicketType {
   name: string;
   price: number;
+  price_weekday?: number;
+  price_weekend?: number;
 }
 
 interface Provider {
@@ -94,6 +96,7 @@ interface Booking {
   quantity: number;
   unit_price: number;
   total_price: number;
+  day_type?: "weekday" | "weekend";
   status: "confirmed" | "checked_in" | "cancelled";
   created_at: string;
 }
@@ -284,9 +287,9 @@ const initialPools: Pool[] = [
     lat: -6.2185,
     lng: 106.8017,
     ticket_types: [
-      { name: "Dewasa", price: 50000 },
-      { name: "Anak", price: 30000 },
-      { name: "Member", price: 35000 },
+      { name: "Dewasa", price: 50000, price_weekday: 50000, price_weekend: 65000 },
+      { name: "Anak", price: 30000, price_weekday: 30000, price_weekend: 40000 },
+      { name: "Member", price: 35000, price_weekday: 35000, price_weekend: 35000 },
     ],
     time_slots: [
       "06:00 - 08:00",
@@ -318,9 +321,8 @@ const initialPools: Pool[] = [
     lat: -6.8926,
     lng: 107.6060,
     ticket_types: [
-      { name: "Weekday", price: 40000 },
-      { name: "Weekend", price: 60000 },
-      { name: "Anak", price: 25000 },
+      { name: "Dewasa", price: 45000, price_weekday: 45000, price_weekend: 60000 },
+      { name: "Anak", price: 25000, price_weekday: 25000, price_weekend: 35000 },
     ],
     time_slots: [
       "07:00 - 09:00",
@@ -351,8 +353,8 @@ const initialPools: Pool[] = [
     lat: -7.2790,
     lng: 112.7810,
     ticket_types: [
-      { name: "Dewasa", price: 55000 },
-      { name: "Anak", price: 35000 },
+      { name: "Dewasa", price: 55000, price_weekday: 55000, price_weekend: 70000 },
+      { name: "Anak", price: 35000, price_weekday: 35000, price_weekend: 45000 },
     ],
     time_slots: [
       "06:00 - 08:00",
@@ -576,10 +578,20 @@ async function startServer() {
     const pool = pools.find((p) => p.id === payload.pool_id);
     if (!pool) return res.status(404).json({ detail: "Kolam tidak ditemukan" });
 
+    // Determine weekend vs weekday from visit date
+    const visitDate = new Date((payload.date || "") + "T00:00:00");
+    const day = isNaN(visitDate.getTime()) ? new Date().getDay() : visitDate.getDay();
+    const isWeekend = day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
+    const dayType: "weekday" | "weekend" = isWeekend ? "weekend" : "weekday";
+
     let unitPrice = 0;
     for (const tt of pool.ticket_types || []) {
       if (tt.name === payload.ticket_type) {
-        unitPrice = tt.price;
+        if (isWeekend) {
+          unitPrice = tt.price_weekend ?? tt.price_weekday ?? tt.price ?? 0;
+        } else {
+          unitPrice = tt.price_weekday ?? tt.price ?? 0;
+        }
         break;
       }
     }
@@ -601,6 +613,7 @@ async function startServer() {
       quantity: qty,
       unit_price: unitPrice,
       total_price: unitPrice * qty,
+      day_type: dayType,
       status: "confirmed",
       created_at: new Date().toISOString(),
     };
@@ -635,17 +648,59 @@ async function startServer() {
     res.json(docs);
   });
 
+  // Review security: Rate limit map (IP -> timestamps)
+  const reviewRateLimits = new Map<string, number[]>();
+
   apiRouter.post("/reviews", (req, res) => {
-    const payload = req.body;
+    const payload = req.body || {};
+
+    // 1. Anti-Bot Honeypot Trap: silently ignore bots without giving them error feedback
+    if (payload.hp_check || payload.website_hp) {
+      return res.status(200).json({ detail: "Ulasan berhasil diterima" });
+    }
+
+    // 2. IP-based Rate Limiting (Maksimal 3 ulasan per 3 menit per IP)
+    const clientIp = (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "anonymous";
+    const now = Date.now();
+    const timestamps = (reviewRateLimits.get(clientIp) || []).filter((t) => now - t < 3 * 60 * 1000);
+    if (timestamps.length >= 3) {
+      return res.status(429).json({ detail: "Terlalu banyak permintaan ulasan. Silakan coba lagi dalam beberapa menit." });
+    }
+    timestamps.push(now);
+    reviewRateLimits.set(clientIp, timestamps);
+
+    // 3. Target Type Validation
     if (!["provider", "pool"].includes(payload.target_type)) {
       return res.status(400).json({ detail: "Tipe target tidak valid" });
     }
-    if (payload.rating < 1 || payload.rating > 5) {
-      return res.status(400).json({ detail: "Rating harus antara 1-5" });
+
+    // 4. Rating Validation
+    if (typeof payload.rating !== "number" || payload.rating < 1 || payload.rating > 5) {
+      return res.status(400).json({ detail: "Rating harus berupa angka antara 1-5" });
     }
-    if (!payload.name || !payload.name.trim()) {
-      return res.status(400).json({ detail: "Nama wajib diisi" });
+
+    // 5. Name Validation & Sanitization (2 - 60 karakter)
+    const rawName = String(payload.name || "").trim();
+    if (!rawName || rawName.length < 2) {
+      return res.status(400).json({ detail: "Nama wajib diisi minimal 2 karakter" });
     }
+    if (rawName.length > 60) {
+      return res.status(400).json({ detail: "Nama maksimal 60 karakter" });
+    }
+    // Sanitize XSS characters from name
+    const sanitizedName = rawName.replace(/[<>]/g, "");
+
+    // 6. Comment Validation & Anti-Spam Link Checking (maksimal 500 karakter)
+    const rawComment = String(payload.comment || "").trim();
+    if (rawComment.length > 500) {
+      return res.status(400).json({ detail: "Komentar maksimal 500 karakter" });
+    }
+    if (/https?:\/\/|www\.|\.xyz|\.top|t\.me|wa\.me/i.test(rawComment)) {
+      return res.status(400).json({ detail: "Komentar tidak boleh memuat tautan atau link eksternal" });
+    }
+    // Sanitize XSS characters from comment
+    const sanitizedComment = rawComment.replace(/[<>]/g, "");
+
     const targetExists =
       payload.target_type === "provider"
         ? providers.some((p) => p.id === payload.target_id)
@@ -659,9 +714,9 @@ async function startServer() {
       id: crypto.randomUUID(),
       target_type: payload.target_type,
       target_id: payload.target_id,
-      name: payload.name.trim(),
+      name: sanitizedName,
       rating: payload.rating,
-      comment: payload.comment || "",
+      comment: sanitizedComment,
       created_at: new Date().toISOString(),
     };
     reviews.unshift(obj);

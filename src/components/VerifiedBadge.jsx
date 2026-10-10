@@ -117,11 +117,8 @@ export function VerifiedBadge({
     <>
       <GoldCheckmarkIcon className={iconSizes[size] || iconSizes.sm} />
       {showText && (
-        <span className={cn("font-bold tracking-tight text-[#0B2A6F] flex items-center gap-1", textSizes[size])}>
-          <span>{text}</span>
-          <span className="text-[10px] text-amber-700 bg-amber-100/90 font-extrabold px-1.5 py-0.2 rounded-full hidden sm:inline-block">
-            Background Check
-          </span>
+        <span className={cn("font-bold tracking-tight text-[#0B2A6F]", textSizes[size])}>
+          {text}
         </span>
       )}
     </>
@@ -148,8 +145,8 @@ export function VerifiedBadge({
           variant === "subtle" && "px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white shadow-2xs",
           className
         )}
-        title="Terverifikasi: Telah lolos pemeriksaan latar belakang (Background Check)"
-        aria-label={`${trainerName} terverifikasi - telah lolos pemeriksaan latar belakang`}
+        title="Terverifikasi: Profil resmi terverifikasi SwimHub"
+        aria-label={`${trainerName} terverifikasi resmi`}
         data-testid="verified-trainer-badge"
       >
         {badgeContent}
@@ -157,7 +154,7 @@ export function VerifiedBadge({
         {/* Small floating hover indicator for desktop */}
         {showHoverTip && !isOpen && (
           <span className="hidden md:block absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap z-50 px-2 py-0.5 bg-[#0A192F] text-amber-300 text-[10px] font-semibold rounded shadow-md pointer-events-none border border-amber-400/30">
-            ✓ Background Check Lolos
+            ✓ Terverifikasi Resmi
           </span>
         )}
       </span>
@@ -179,7 +176,7 @@ export function VerifiedBadge({
                     <Sparkles className="w-3 h-3 text-amber-600" />
                     Lolos Uji Latar Belakang
                   </div>
-                  <DialogTitle className="font-['Sora'] text-lg font-bold text-[#0B2A6F] leading-tight">
+                  <DialogTitle className="text-lg font-bold text-[#0B2A6F] leading-tight">
                     Profil Pelatih Terverifikasi
                   </DialogTitle>
                 </div>

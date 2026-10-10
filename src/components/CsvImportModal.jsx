@@ -335,7 +335,7 @@ export function CsvImportModal({
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <DialogTitle className="text-xl font-['Sora'] font-bold text-[#0B2A6F]">
+              <DialogTitle className="text-xl font-bold text-[#0B2A6F]">
                 Impor & Perbarui Cepat via CSV ({entityTitle})
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-600">
@@ -347,37 +347,43 @@ export function CsvImportModal({
 
         <div className="space-y-6 pt-2">
           {/* Quick Action Buttons: Download Template & Export Existing */}
-          <div className="p-4 rounded-[20px] bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="space-y-0.5 text-center sm:text-left">
-              <span className="text-xs font-bold text-[#0B2A6F] block">Panduan Format & Ekspor</span>
-              <span className="text-[11px] text-slate-600 block">
-                Unduh template kosong atau ekspor seluruh data aktif ke CSV untuk diedit di Excel.
-              </span>
+          <div className="p-4 sm:p-5 rounded-[22px] bg-slate-50/90 border border-slate-200/90 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div>
+                <span className="text-xs sm:text-sm font-extrabold text-[#0B2A6F] block">
+                  Template Format & Ekspor Data
+                </span>
+                <span className="text-[11px] sm:text-xs text-slate-500 block mt-0.5">
+                  Unduh template kosong sesuai kolom sistem atau ekspor seluruh data aktif ke spreadsheet Excel/CSV.
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={handleDownloadTemplate}
-                className="h-8.5 px-3.5 rounded-full text-xs font-semibold gap-1.5 border-slate-200 bg-white"
+                className="h-12 px-5 rounded-2xl text-xs sm:text-sm font-bold gap-2.5 border-slate-200 bg-white hover:border-[#0B2A6F] hover:bg-blue-50/50 text-[#0B2A6F] shadow-xs justify-center cursor-pointer transition-all active:scale-[0.98]"
                 data-testid="download-csv-template-btn"
               >
-                <Download className="w-3.5 h-3.5 text-[#0B2A6F]" />
-                Template CSV
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#0B2A6F] flex items-center justify-center shrink-0">
+                  <Download className="w-4 h-4" />
+                </div>
+                <span>Download Template CSV</span>
               </Button>
 
               <Button
                 type="button"
                 variant="navy"
-                size="sm"
                 onClick={handleExportExistingData}
-                className="h-8.5 px-3.5 rounded-full text-xs font-semibold gap-1.5"
+                className="h-12 px-5 rounded-2xl text-xs sm:text-sm font-bold gap-2.5 shadow-[0_6px_18px_rgba(11,42,111,0.2)] justify-center cursor-pointer transition-all active:scale-[0.98]"
                 data-testid="export-current-data-btn"
               >
-                <FileText className="w-3.5 h-3.5 text-[#D4FF00]" />
-                Ekspor Data ({existingItems.length})
+                <div className="w-7 h-7 rounded-lg bg-white/15 text-[#D4FF00] flex items-center justify-center shrink-0">
+                  <FileSpreadsheet className="w-4 h-4" />
+                </div>
+                <span>Ekspor Data ({existingItems.length})</span>
               </Button>
             </div>
           </div>

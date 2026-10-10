@@ -13,8 +13,8 @@ import {
   Minus, 
   SlidersHorizontal,
   LocateFixed,
-  RotateCcw,
-  Loader2
+  Loader2,
+  List
 } from "lucide-react";
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
@@ -45,7 +45,7 @@ function MapClickHandler({ onMapClick }) {
 function getPoolPrice(pool) {
   if (pool.ticket_types && pool.ticket_types.length > 0) {
     const valid = pool.ticket_types
-      .map((t) => Number(t.price))
+      .flatMap((t) => [t.price_weekday, t.price_weekend, t.price].map(Number))
       .filter((p) => !isNaN(p) && p > 0);
     if (valid.length > 0) return Math.min(...valid);
   }
@@ -220,7 +220,9 @@ export function MapPage() {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         if (selectedItem) setSelectedItem(null);
-        else if (drawerOpen) setDrawerOpen(false);
+        else if (drawerOpen && typeof window !== "undefined" && window.innerWidth < 768) {
+          setDrawerOpen(false);
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -261,8 +263,8 @@ export function MapPage() {
     if (data.lat && data.lng) {
       setFlyTarget({ center: [data.lat, data.lng], zoom: 15 });
     }
-    // On mobile & tablet (< 1024px), automatically close drawer so map and selected card have full clear view
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+    // On mobile (< 768px), automatically close drawer modal so map and selected card have full clear view
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
       setDrawerOpen(false);
     }
   };
@@ -481,8 +483,8 @@ export function MapPage() {
             </MapContainer>
           </div>
 
-          {/* FLOATING TOP HEADER */}
-          <div className="absolute top-3 sm:top-4 left-3 right-3 sm:left-4 sm:right-4 z-[450] pointer-events-none">
+          {/* FLOATING TOP HEADER (Mobile only: on tablet and desktop, the locations panel is already default visible) */}
+          <div className="absolute top-3 sm:top-4 left-3 right-3 sm:left-4 sm:right-4 z-[450] pointer-events-none md:hidden">
             <div className="max-w-4xl mx-auto flex items-center justify-between gap-2.5 sm:gap-3 bg-white/95 backdrop-blur-md p-2 sm:p-3 rounded-[26px] border border-slate-200 shadow-[0_12px_36px_rgb(0,0,0,0.08)] pointer-events-auto transition-all">
               {/* Title & Count */}
               <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 pl-1 min-w-0">
@@ -504,18 +506,28 @@ export function MapPage() {
               {/* Toggle Daftar Lokasi Modal Trigger */}
               <button
                 onClick={toggleDrawer}
-                className={`flex items-center gap-1.5 sm:gap-2 h-9 sm:h-11 px-3.5 sm:px-5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 shadow-xs active:scale-95 ${
+                className={`flex items-center gap-1.5 sm:gap-2 h-9 sm:h-10 px-3 sm:px-4 rounded-full text-xs font-bold transition-all shrink-0 shadow-xs active:scale-95 ${
                   drawerOpen
                     ? "bg-[#0B2A6F] text-white"
                     : "bg-white text-[#0B2A6F] border border-slate-200 hover:bg-slate-100"
                 }`}
                 title="Buka / Tutup Daftar Lokasi Terdekat"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D4FF00]" />
-                <span className="hidden xs:inline">{drawerOpen ? "Tutup" : "Daftar"}</span>
-                <span>({totalPoints})</span>
+                {drawerOpen ? (
+                  <X className="w-3.5 h-3.5 text-white" />
+                ) : (
+                  <List className="w-3.5 h-3.5 text-[#0B2A6F]" />
+                )}
+                <span className="font-bold whitespace-nowrap">
+                  {drawerOpen ? "Tutup" : "Daftar Lokasi"}
+                </span>
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  drawerOpen ? "bg-white/20 text-white" : "bg-slate-100 text-[#0B2A6F]"
+                }`}>
+                  {totalPoints}
+                </span>
                 {(filterType !== "all" || selectedCity !== "all" || searchQuery) && (
-                  <span className="w-2 h-2 rounded-full bg-[#D4FF00]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4FF00] shrink-0" />
                 )}
               </button>
             </div>
@@ -529,49 +541,59 @@ export function MapPage() {
             />
           )}
 
-          {/* FLOATING LEFT DRAWER / LOCATIONS LIST MODAL (Non-colliding, within viewport boundaries) */}
-          {drawerOpen && (
-            <div className="fixed inset-x-3 sm:inset-x-4 top-[70px] bottom-[86px] z-[550] max-h-[calc(100dvh-164px)] md:absolute md:top-[74px] md:left-4 md:bottom-6 md:inset-x-auto md:w-[380px] lg:w-[410px] md:max-h-[calc(100%-98px)] bg-white/95 backdrop-blur-md rounded-[26px] border border-black/[0.08] shadow-[0_20px_50px_rgba(11,42,111,0.18)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-4 transition-all">
-              {/* Drawer Header */}
-              <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-white/80">
-                <div>
+          {/* FLOATING LEFT DRAWER / LOCATIONS LIST MODAL (Default persistent view on tablet & desktop, modal drawer on mobile) */}
+          <div
+            className={`
+              ${drawerOpen ? "fixed inset-x-3 sm:inset-x-4 top-[70px] bottom-[86px] z-[550] max-h-[calc(100dvh-164px)] flex" : "hidden"}
+              md:flex md:absolute md:top-4 md:left-4 md:bottom-4 md:inset-x-auto md:w-[380px] lg:w-[410px] md:max-h-[calc(100%-32px)] md:z-[460]
+              bg-white/95 backdrop-blur-md rounded-[26px] border border-black/[0.08] shadow-[0_20px_50px_rgba(11,42,111,0.18)] flex-col overflow-hidden transition-all
+            `}
+          >
+            {/* Drawer Header */}
+            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-white/80 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-[#0B2A6F] flex items-center justify-center text-[#D4FF00] shrink-0 shadow-xs">
+                  <Navigation className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F]">
+                    <h3 className="font-['Sora'] font-extrabold text-sm text-[#0B2A6F] truncate">
                       Daftar Lokasi Terdekat
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[#0B2A6F] text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[#0B2A6F] text-[11px] font-bold shrink-0">
                       {totalPoints}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5 truncate">
                     Pilih lokasi untuk memfokuskan peta
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  {(searchQuery || selectedCity !== "all" || filterType !== "all") && (
-                    <button
-                      onClick={() => {
-                        setSearchQuery("");
-                        setSelectedCity("all");
-                        setFilterType("all");
-                      }}
-                      className="text-[11px] font-bold text-rose-600 hover:underline px-1.5 py-1"
-                      title="Reset semua filter"
-                    >
-                      Reset
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#0B2A6F] text-xs font-bold transition-all active:scale-95"
-                    aria-label="Tutup Panel Lokasi"
-                    title="Tutup Panel Lokasi (Esc)"
-                  >
-                    <span>Tutup</span>
-                    <X className="w-3.5 h-3.5 text-slate-600" />
-                  </button>
-                </div>
               </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {(searchQuery || selectedCity !== "all" || filterType !== "all") && (
+                  <button
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCity("all");
+                      setFilterType("all");
+                    }}
+                    className="text-[11px] font-bold text-rose-600 hover:underline px-1.5 py-1"
+                    title="Reset semua filter"
+                  >
+                    Reset
+                  </button>
+                )}
+                <button
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex md:hidden items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#0B2A6F] text-xs font-bold transition-all active:scale-95"
+                  aria-label="Tutup Panel Lokasi"
+                  title="Tutup Panel Lokasi"
+                >
+                  <span>Tutup</span>
+                  <X className="w-3.5 h-3.5 text-slate-600" />
+                </button>
+              </div>
+            </div>
 
               {/* Search Bar & City Selector (Auto-hide saat scroll ke bawah untuk hemat ruang) */}
               <div
@@ -770,7 +792,6 @@ export function MapPage() {
                 )}
               </div>
             </div>
-          )}
 
           {/* FLOATING SELECTED FACILITY DETAIL CARD (Positioned safely above BottomNav on mobile) */}
           {selectedItem && (
@@ -905,7 +926,7 @@ export function MapPage() {
       )}
 
       {/* FLOATING MAP CONTROLS & DOCK (Dedicated right-side dock, zero collision with bottom card or left drawer) */}
-      <div className="absolute top-[70px] sm:top-[74px] right-3 sm:right-4 z-[420] flex flex-col items-end gap-2 transition-all duration-300">
+      <div className="absolute top-[70px] sm:top-[74px] md:top-4 right-3 sm:right-4 md:right-4 z-[420] flex flex-col items-end gap-2 transition-all duration-300">
         {/* Zoom Controls */}
         <MapZoomButtons map={mapInstance} />
 
@@ -913,7 +934,7 @@ export function MapPage() {
         <button
           onClick={handleLocateUser}
           disabled={isLocating}
-          className={`h-10 px-3 sm:px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_20px_rgba(0,0,0,0.08)] text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 ${
+          className={`w-10 h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_20px_rgba(0,0,0,0.08)] flex items-center justify-center transition-all active:scale-95 ${
             userLocation
               ? "text-blue-600 border-blue-300 ring-2 ring-blue-500/20"
               : "text-[#0B2A6F] hover:bg-slate-100"
@@ -926,20 +947,6 @@ export function MapPage() {
           ) : (
             <LocateFixed className={`w-4 h-4 ${userLocation ? "text-blue-600 animate-pulse" : "text-sky-600"}`} />
           )}
-          <span className="hidden sm:inline">
-            {isLocating ? "Mencari GPS..." : userLocation ? "Lokasi Saya" : "Posisi Saya"}
-          </span>
-        </button>
-
-        {/* Recenter Button (Reset ke Tampilan Default Peta) */}
-        <button
-          onClick={resetMapCenter}
-          className="h-10 px-3 sm:px-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_20px_rgba(0,0,0,0.08)] text-[#0B2A6F] hover:bg-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95"
-          title="Kembalikan Tampilan Peta Awal (Default Jabodetabek)"
-          aria-label="Kembalikan Tampilan Peta Awal"
-        >
-          <RotateCcw className="w-4 h-4 text-slate-500" />
-          <span className="hidden sm:inline">Pusatkan</span>
         </button>
       </div>
     </div>

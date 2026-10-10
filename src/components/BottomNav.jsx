@@ -1,13 +1,13 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Search, Waves, MapPin, User, Ticket } from "lucide-react";
+import { Home, Users, Waves, MapPin, Ticket } from "lucide-react";
 
 export function BottomNav() {
   const location = useLocation();
 
   const navItems = [
     { label: "Beranda", path: "/", icon: Home, exact: true },
-    { label: "Les", path: "/providers", icon: Search },
+    { label: "Les", path: "/providers", icon: Users },
     { label: "Kolam", path: "/pools", icon: Waves },
     { label: "Peta", path: "/map", icon: MapPin },
     { label: "Tiket", path: "/check-ticket", icon: Ticket },

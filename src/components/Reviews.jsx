@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Star, MessageSquarePlus, Calendar } from "lucide-react";
+import { Star, MessageSquarePlus, Calendar, ShieldCheck, AlertCircle } from "lucide-react";
 import { api } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,10 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [hoverRating, setHoverRating] = useState(0);
+
+  // Security: Honeypot Anti-Bot & Last Submission Cooldown
+  const [honeypot, setHoneypot] = useState("");
+  const [lastSubmitTime, setLastSubmitTime] = useState(0);
 
   const fetchReviews = async () => {
     try {
@@ -40,12 +44,47 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim()) {
-      toast.error("Silakan masukkan nama Anda");
+
+    // 1. Anti-Bot Honeypot Trap
+    if (honeypot.trim()) {
+      // Silently ignore or simulate success for automated bots
+      toast.success("Ulasan Anda telah diproses.");
+      setShowForm(false);
       return;
     }
-    if (!rating) {
-      toast.error("Silakan pilih rating");
+
+    // 2. Submission Cooldown Rate Limiting (Minimum 5 seconds between reviews)
+    const now = Date.now();
+    if (now - lastSubmitTime < 5000) {
+      toast.error("Mohon tunggu beberapa detik sebelum mengirim ulasan baru.");
+      return;
+    }
+
+    // 3. Name Validation & Length Restriction
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length < 2) {
+      toast.error("Nama wajib diisi minimal 2 karakter");
+      return;
+    }
+    if (trimmedName.length > 60) {
+      toast.error("Nama maksimal 60 karakter");
+      return;
+    }
+
+    // 4. Rating Validation
+    if (!rating || rating < 1 || rating > 5) {
+      toast.error("Silakan pilih rating 1-5 bintang");
+      return;
+    }
+
+    // 5. Anti-Spam Link & Suspicious URL Check
+    const trimmedComment = comment.trim();
+    if (/https?:\/\/|www\.|\.xyz|\.top|t\.me|wa\.me/i.test(trimmedComment)) {
+      toast.error("Demi keamanan komunitas, ulasan tidak boleh memuat tautan atau link eksternal.");
+      return;
+    }
+    if (trimmedComment.length > 500) {
+      toast.error("Komentar maksimal 500 karakter");
       return;
     }
 
@@ -54,10 +93,12 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
       await api.post("/reviews", {
         target_type: targetType,
         target_id: targetId,
-        name: name.trim(),
+        name: trimmedName,
         rating,
-        comment: comment.trim(),
+        comment: trimmedComment,
+        hp_check: honeypot, // send to backend for server-side verification as well
       });
+      setLastSubmitTime(Date.now());
       toast.success("Ulasan berhasil dikirim! Terima kasih.");
       setName("");
       setComment("");
@@ -84,14 +125,18 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
           </p>
         </div>
         <Button
-          variant={showForm ? "outline" : "navy"}
+          variant="outline"
           size="sm"
           onClick={() => setShowForm(!showForm)}
-          className="rounded-full gap-1.5 text-xs font-semibold h-8.5 px-4 shadow-sm"
+          className={`rounded-full gap-2 text-xs font-bold h-9 px-4 transition-all shadow-2xs cursor-pointer ${
+            showForm
+              ? "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
+              : "border-slate-200 bg-white hover:border-[#0B2A6F] hover:bg-slate-50 text-[#0B2A6F]"
+          }`}
           data-testid="toggle-add-review-btn"
         >
-          <MessageSquarePlus className="w-3.5 h-3.5" />
-          {showForm ? "Batal" : "Tulis Ulasan"}
+          <MessageSquarePlus className="w-3.5 h-3.5 text-[#0B2A6F]" />
+          <span>{showForm ? "Batal" : "Tulis Ulasan"}</span>
         </Button>
       </div>
 
@@ -137,15 +182,33 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
             </div>
           </div>
 
+          {/* Honeypot Anti-Bot Field (Hidden from real users, traps automated spam bots) */}
+          <div className="hidden" aria-hidden="true" style={{ display: "none" }}>
+            <label htmlFor="website_hp">Jangan isi kolom ini jika Anda manusia</label>
+            <input
+              id="website_hp"
+              type="text"
+              name="website_hp"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-[#0B2A6F] block mb-1">
-                Nama Lengkap / Panggilan *
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-[#0B2A6F]">
+                  Nama Lengkap / Panggilan *
+                </label>
+                <span className="text-[10px] text-slate-400">Maks. 60 huruf</span>
+              </div>
               <Input
                 placeholder="Contoh: Andi Pratama"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                maxLength={60}
                 required
                 className="h-10 text-xs rounded-full border-slate-200 bg-white focus-visible:ring-[#0B2A6F]"
                 data-testid="review-name-input"
@@ -154,39 +217,53 @@ export function Reviews({ targetType, targetId, onReviewAdded }) {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-[#0B2A6F] block mb-1">
-              Komentar & Pengalaman Anda
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-semibold text-[#0B2A6F]">
+                Komentar & Pengalaman Anda
+              </label>
+              <span className={`text-[10px] font-medium ${comment.length > 450 ? "text-amber-600" : "text-slate-400"}`}>
+                {comment.length} / 500
+              </span>
+            </div>
             <Textarea
               placeholder="Ceritakan pengalaman Anda mengenai kebersihan fasilitas, pelatih, keramahan staf, atau suasana..."
               value={comment}
               onChange={(e) => setComment(e.target.value)}
+              maxLength={500}
               rows={3}
               className="text-xs rounded-2xl border-slate-200 bg-white focus-visible:ring-[#0B2A6F]"
               data-testid="review-comment-input"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowForm(false)}
-              className="h-8.5 rounded-full text-xs border-slate-200"
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              variant="navy"
-              size="sm"
-              disabled={submitting}
-              className="h-8.5 rounded-full text-xs font-semibold"
-              data-testid="submit-review-btn"
-            >
-              {submitting ? "Mengirim..." : "Kirim Ulasan"}
-            </Button>
+          {/* Security & Action Footer */}
+          <div className="pt-2 border-t border-slate-200/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 bg-emerald-50/80 border border-emerald-200/60 px-3 py-1 rounded-full">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Proteksi Anti-Bot, XSS & Filter Tautan Spam</span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowForm(false)}
+                className="h-9 px-4 rounded-full text-xs font-semibold border-slate-200 hover:bg-slate-100 cursor-pointer"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="navy"
+                size="sm"
+                disabled={submitting}
+                className="h-9 px-5 rounded-full text-xs font-bold shadow-sm cursor-pointer"
+                data-testid="submit-review-btn"
+              >
+                {submitting ? "Memverifikasi..." : "Kirim Ulasan"}
+              </Button>
+            </div>
           </div>
         </form>
       )}

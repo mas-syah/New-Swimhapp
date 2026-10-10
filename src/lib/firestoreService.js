@@ -202,9 +202,9 @@ const initialPools = [
     lat: -6.2185,
     lng: 106.8017,
     ticket_types: [
-      { name: "Dewasa", price: 50000 },
-      { name: "Anak", price: 30000 },
-      { name: "Member", price: 35000 },
+      { name: "Dewasa", price: 50000, price_weekday: 50000, price_weekend: 65000 },
+      { name: "Anak", price: 30000, price_weekday: 30000, price_weekend: 40000 },
+      { name: "Member", price: 35000, price_weekday: 35000, price_weekend: 35000 },
     ],
     time_slots: [
       "06:00 - 08:00",
@@ -236,9 +236,8 @@ const initialPools = [
     lat: -6.8926,
     lng: 107.606,
     ticket_types: [
-      { name: "Weekday", price: 40000 },
-      { name: "Weekend", price: 60000 },
-      { name: "Anak", price: 25000 },
+      { name: "Dewasa", price: 45000, price_weekday: 45000, price_weekend: 60000 },
+      { name: "Anak", price: 25000, price_weekday: 25000, price_weekend: 35000 },
     ],
     time_slots: [
       "07:00 - 09:00",
@@ -269,8 +268,8 @@ const initialPools = [
     lat: -7.279,
     lng: 112.781,
     ticket_types: [
-      { name: "Dewasa", price: 55000 },
-      { name: "Anak", price: 35000 },
+      { name: "Dewasa", price: 55000, price_weekday: 55000, price_weekend: 70000 },
+      { name: "Anak", price: 35000, price_weekday: 35000, price_weekend: 45000 },
     ],
     time_slots: [
       "06:00 - 08:00",
@@ -534,10 +533,20 @@ export async function createFirestoreBooking(payload) {
     }
     const poolName = pool?.name || payload.pool_name || "Kolam Renang";
 
+    // Determine weekend vs weekday from visit date
+    const visitDate = new Date((payload.date || "") + "T00:00:00");
+    const day = isNaN(visitDate.getTime()) ? new Date().getDay() : visitDate.getDay();
+    const isWeekend = day === 0 || day === 6; // 0 = Sunday, 6 = Saturday
+    const dayType = isWeekend ? "weekend" : "weekday";
+
     let unitPrice = 0;
     for (const tt of pool?.ticket_types || []) {
       if (tt.name === payload.ticket_type) {
-        unitPrice = tt.price;
+        if (isWeekend) {
+          unitPrice = tt.price_weekend ?? tt.price_weekday ?? tt.price ?? 0;
+        } else {
+          unitPrice = tt.price_weekday ?? tt.price ?? 0;
+        }
         break;
       }
     }
@@ -559,6 +568,7 @@ export async function createFirestoreBooking(payload) {
       quantity: qty,
       unit_price: unitPrice,
       total_price: unitPrice * qty,
+      day_type: dayType,
       status: "confirmed",
       created_at: new Date().toISOString(),
     };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Lock,
   LogOut,
@@ -16,6 +16,9 @@ import {
   ShieldAlert,
   Search,
   FileSpreadsheet,
+  Filter,
+  X,
+  RotateCcw,
 } from "lucide-react";
 import { CsvImportModal } from "@/components/CsvImportModal";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -94,9 +97,11 @@ export function Admin() {
     threads: "",
     facilities: "Kolam Olimpiade, Ruang Ganti, Loker",
     ticket_types: [
-      { name: "Dewasa", price: 50000 },
-      { name: "Anak", price: 30000 },
+      { name: "Dewasa", price: 50000, price_weekday: 50000, price_weekend: 65000 },
+      { name: "Anak", price: 30000, price_weekday: 30000, price_weekend: 40000 },
     ],
+    has_time_slots: false,
+    time_slots_str: "07:00 - 10:00, 10:00 - 13:00, 14:00 - 17:00, 18:00 - 21:00",
     lat: -6.21,
     lng: 106.8,
   });
@@ -111,6 +116,124 @@ export function Admin() {
   // CSV Import / Export states
   const [showCsvModal, setShowCsvModal] = useState(false);
   const [csvEntityType, setCsvEntityType] = useState("providers"); // "providers" | "pools"
+
+  // Filter & Search states
+  // Tab 2: Providers
+  const [providerSearch, setProviderSearch] = useState("");
+  const [providerTypeFilter, setProviderTypeFilter] = useState("all");
+  const [providerVerifiedFilter, setProviderVerifiedFilter] = useState("all");
+  const [providerCityFilter, setProviderCityFilter] = useState("all");
+
+  // Tab 3: Pools
+  const [poolSearch, setPoolSearch] = useState("");
+  const [poolCityFilter, setPoolCityFilter] = useState("all");
+
+  // Tab 4: Bookings
+  const [bookingSearch, setBookingSearch] = useState("");
+  const [bookingStatusFilter, setBookingStatusFilter] = useState("all");
+  const [bookingDateFilter, setBookingDateFilter] = useState("all");
+
+  // Tab 5: Reviews
+  const [reviewSearch, setReviewSearch] = useState("");
+  const [reviewRatingFilter, setReviewRatingFilter] = useState("all");
+  const [reviewTypeFilter, setReviewTypeFilter] = useState("all");
+
+  // Unique cities list for dropdown filters
+  const providerCities = useMemo(() => {
+    return Array.from(new Set(providers.map((p) => p.city).filter(Boolean))).sort();
+  }, [providers]);
+
+  const poolCities = useMemo(() => {
+    return Array.from(new Set(pools.map((p) => p.city).filter(Boolean))).sort();
+  }, [pools]);
+
+  // Computed Filtered Lists
+  const filteredProviders = useMemo(() => {
+    return providers.filter((p) => {
+      if (providerSearch.trim()) {
+        const query = providerSearch.toLowerCase();
+        const nameMatch = (p.name || "").toLowerCase().includes(query);
+        const cityMatch = (p.city || "").toLowerCase().includes(query);
+        const addressMatch = (p.address || "").toLowerCase().includes(query);
+        const specMatch = Array.isArray(p.specialties)
+          ? p.specialties.some((s) => s.toLowerCase().includes(query))
+          : (p.specialties || "").toLowerCase().includes(query);
+        if (!nameMatch && !cityMatch && !addressMatch && !specMatch) return false;
+      }
+      if (providerTypeFilter !== "all" && p.type !== providerTypeFilter) {
+        return false;
+      }
+      if (providerVerifiedFilter === "verified" && !p.verified) {
+        return false;
+      }
+      if (providerVerifiedFilter === "unverified" && p.verified) {
+        return false;
+      }
+      if (providerCityFilter !== "all" && p.city !== providerCityFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [providers, providerSearch, providerTypeFilter, providerVerifiedFilter, providerCityFilter]);
+
+  const filteredPools = useMemo(() => {
+    return pools.filter((p) => {
+      if (poolSearch.trim()) {
+        const query = poolSearch.toLowerCase();
+        const nameMatch = (p.name || "").toLowerCase().includes(query);
+        const cityMatch = (p.city || "").toLowerCase().includes(query);
+        const addressMatch = (p.address || "").toLowerCase().includes(query);
+        const facMatch = Array.isArray(p.facilities)
+          ? p.facilities.some((f) => f.toLowerCase().includes(query))
+          : (p.facilities || "").toLowerCase().includes(query);
+        if (!nameMatch && !cityMatch && !addressMatch && !facMatch) return false;
+      }
+      if (poolCityFilter !== "all" && p.city !== poolCityFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [pools, poolSearch, poolCityFilter]);
+
+  const filteredBookings = useMemo(() => {
+    const todayStr = new Date().toISOString().split("T")[0];
+    return bookings.filter((b) => {
+      if (bookingSearch.trim()) {
+        const query = bookingSearch.toLowerCase();
+        const codeMatch = (b.code || b.ticket_code || "").toLowerCase().includes(query);
+        const nameMatch = (b.customer_name || "").toLowerCase().includes(query);
+        const phoneMatch = (b.customer_phone || "").toLowerCase().includes(query);
+        const poolMatch = (b.pool_name || "").toLowerCase().includes(query);
+        if (!codeMatch && !nameMatch && !phoneMatch && !poolMatch) return false;
+      }
+      if (bookingStatusFilter !== "all" && b.status !== bookingStatusFilter) {
+        return false;
+      }
+      if (bookingDateFilter === "today" && b.date !== todayStr) {
+        return false;
+      }
+      return true;
+    });
+  }, [bookings, bookingSearch, bookingStatusFilter, bookingDateFilter]);
+
+  const filteredReviews = useMemo(() => {
+    return reviews.filter((r) => {
+      if (reviewSearch.trim()) {
+        const query = reviewSearch.toLowerCase();
+        const targetMatch = (r.target_name || "").toLowerCase().includes(query);
+        const nameMatch = (r.name || "").toLowerCase().includes(query);
+        const commentMatch = (r.comment || "").toLowerCase().includes(query);
+        if (!targetMatch && !nameMatch && !commentMatch) return false;
+      }
+      if (reviewRatingFilter !== "all" && Number(r.rating) !== Number(reviewRatingFilter)) {
+        return false;
+      }
+      if (reviewTypeFilter !== "all" && r.target_type !== reviewTypeFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [reviews, reviewSearch, reviewRatingFilter, reviewTypeFilter]);
 
   // Check existing token
   useEffect(() => {
@@ -244,10 +367,19 @@ export function Admin() {
     e.preventDefault();
     try {
       const formattedTickets = (poolForm.ticket_types && poolForm.ticket_types.length > 0)
-        ? poolForm.ticket_types.filter((t) => t.name.trim()).map((t) => ({ name: t.name.trim(), price: Number(t.price) || 0 }))
+        ? poolForm.ticket_types.filter((t) => t.name.trim()).map((t) => {
+            const pw = Number(t.price_weekday ?? t.price) || 0;
+            const pe = Number(t.price_weekend ?? t.price ?? pw) || pw;
+            return {
+              name: t.name.trim(),
+              price: pw,
+              price_weekday: pw,
+              price_weekend: pe,
+            };
+          })
         : [
-            { name: "Dewasa", price: 50000 },
-            { name: "Anak", price: 30000 },
+            { name: "Dewasa", price: 50000, price_weekday: 50000, price_weekend: 65000 },
+            { name: "Anak", price: 30000, price_weekday: 30000, price_weekend: 40000 },
           ];
 
       const formattedGallery = Array.isArray(poolForm.gallery)
@@ -271,7 +403,9 @@ export function Admin() {
           ? poolForm.facilities.split(",").map((s) => s.trim())
           : poolForm.facilities,
         ticket_types: formattedTickets,
-        time_slots: ["07:00 - 10:00", "10:00 - 13:00", "14:00 - 17:00", "18:00 - 21:00"],
+        time_slots: poolForm.has_time_slots
+          ? (poolForm.time_slots_str || "").split(",").map((s) => s.trim()).filter(Boolean)
+          : [],
         lat: Number(poolForm.lat) || -6.21,
         lng: Number(poolForm.lng) || 106.8,
       };
@@ -298,20 +432,33 @@ export function Admin() {
 
   const openEditPool = (p) => {
     const loadedTicketTypes = Array.isArray(p.ticket_types) && p.ticket_types.length > 0
-      ? p.ticket_types.map((t) => ({ name: t.name || "", price: Number(t.price) || 0 }))
+      ? p.ticket_types.map((t) => {
+          const pw = Number(t.price_weekday ?? t.price) || 0;
+          const pe = Number(t.price_weekend ?? t.price ?? pw) || pw;
+          return {
+            name: t.name || "",
+            price: pw,
+            price_weekday: pw,
+            price_weekend: pe,
+          };
+        })
       : [
-          { name: "Dewasa", price: 50000 },
-          { name: "Anak", price: 30000 },
+          { name: "Dewasa", price: 50000, price_weekday: 50000, price_weekend: 65000 },
+          { name: "Anak", price: 30000, price_weekday: 30000, price_weekend: 40000 },
         ];
 
     const loadedGallery = Array.isArray(p.gallery)
       ? p.gallery.filter(Boolean)
       : [];
 
+    const loadedTimeSlots = Array.isArray(p.time_slots) ? p.time_slots : [];
+
     setEditingPool({
       ...p,
       gallery: loadedGallery,
       ticket_types: loadedTicketTypes,
+      has_time_slots: loadedTimeSlots.length > 0,
+      time_slots_str: loadedTimeSlots.join(", "),
       facilities: Array.isArray(p.facilities) ? p.facilities.join(", ") : p.facilities || "",
       instagram: p.instagram || "",
       threads: p.threads || "",
@@ -324,14 +471,27 @@ export function Admin() {
     if (!editingPool) return;
     try {
       const formattedTickets = (editingPool.ticket_types && editingPool.ticket_types.length > 0)
-        ? editingPool.ticket_types.filter((t) => t.name.trim()).map((t) => ({ name: t.name.trim(), price: Number(t.price) || 0 }))
+        ? editingPool.ticket_types.filter((t) => t.name.trim()).map((t) => {
+            const pw = Number(t.price_weekday ?? t.price) || 0;
+            const pe = Number(t.price_weekend ?? t.price ?? pw) || pw;
+            return {
+              name: t.name.trim(),
+              price: pw,
+              price_weekday: pw,
+              price_weekend: pe,
+            };
+          })
         : [
-            { name: "Dewasa", price: 50000 },
-            { name: "Anak", price: 30000 },
+            { name: "Dewasa", price: 50000, price_weekday: 50000, price_weekend: 65000 },
+            { name: "Anak", price: 30000, price_weekday: 30000, price_weekend: 40000 },
           ];
 
       const formattedGallery = Array.isArray(editingPool.gallery)
         ? editingPool.gallery.map((g) => (typeof g === "string" ? g.trim() : "")).filter(Boolean)
+        : [];
+
+      const finalTimeSlots = editingPool.has_time_slots
+        ? (editingPool.time_slots_str || "").split(",").map((s) => s.trim()).filter(Boolean)
         : [];
 
       const payload = {
@@ -343,6 +503,7 @@ export function Admin() {
           ? editingPool.facilities.split(",").map((s) => s.trim()).filter(Boolean)
           : editingPool.facilities,
         ticket_types: formattedTickets,
+        time_slots: finalTimeSlots,
         lat: Number(editingPool.lat) || -6.21,
         lng: Number(editingPool.lng) || 106.8,
       };
@@ -389,7 +550,7 @@ export function Admin() {
             <div className="w-14 h-14 rounded-full bg-[#0B2A6F] text-[#D4FF00] flex items-center justify-center mx-auto shadow-md">
               <Lock className="w-6 h-6" />
             </div>
-            <h1 className="font-['Sora'] text-2xl font-bold text-[#0B2A6F]">
+            <h1 className="text-2xl font-bold text-[#0B2A6F]">
               Portal Administrator
             </h1>
             <p className="text-xs text-slate-500">
@@ -440,7 +601,7 @@ export function Admin() {
             <span className="text-[10px] uppercase font-bold tracking-widest text-[#D4FF00]">
               Pusat Kontrol
             </span>
-            <h2 className="font-['Sora'] font-bold text-lg text-white">SwimHub Admin</h2>
+            <h2 className="font-bold text-lg text-white">SwimHub Admin</h2>
           </div>
 
           <Button
@@ -513,7 +674,7 @@ export function Admin() {
         {activeTab === "overview" && stats && (
           <div className="space-y-8 animate-in fade-in">
             <div>
-              <h2 className="font-['Sora'] text-2xl font-bold text-[#0B2A6F]">
+              <h2 className="text-2xl font-bold text-[#0B2A6F]">
                 Ringkasan Kinerja & Data
               </h2>
               <p className="text-xs text-slate-500">
@@ -525,7 +686,7 @@ export function Admin() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-[24px] bg-white border border-slate-200 shadow-xs">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Pendapatan Tiket</span>
-                <div className="font-['Sora'] font-bold text-2xl text-[#FF5722] mt-1 tabular-nums">
+                <div className="font-bold text-2xl text-[#FF5722] mt-1 tabular-nums">
                   {formatRupiah(stats.revenue)}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
@@ -536,7 +697,7 @@ export function Admin() {
 
               <div className="p-5 rounded-[24px] bg-white border border-slate-200 shadow-xs">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Tiket Dipesan</span>
-                <div className="font-['Sora'] font-bold text-2xl text-[#0B2A6F] mt-1 tabular-nums">
+                <div className="font-bold text-2xl text-[#0B2A6F] mt-1 tabular-nums">
                   {stats.bookings}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1">
@@ -546,7 +707,7 @@ export function Admin() {
 
               <div className="p-5 rounded-[24px] bg-white border border-slate-200 shadow-xs">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Penyedia Les Renang</span>
-                <div className="font-['Sora'] font-bold text-2xl text-[#0B2A6F] mt-1 tabular-nums">
+                <div className="font-bold text-2xl text-[#0B2A6F] mt-1 tabular-nums">
                   {stats.providers}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1">Sekolah, Club, Coach, Terapi</div>
@@ -554,7 +715,7 @@ export function Admin() {
 
               <div className="p-5 rounded-[24px] bg-white border border-slate-200 shadow-xs">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Fasilitas Kolam</span>
-                <div className="font-['Sora'] font-bold text-2xl text-[#0B2A6F] mt-1 tabular-nums">
+                <div className="font-bold text-2xl text-[#0B2A6F] mt-1 tabular-nums">
                   {stats.pools}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1">Olimpiade, Rekreasi, Indoor</div>
@@ -564,7 +725,7 @@ export function Admin() {
             {/* Recent Bookings in Overview */}
             <div className="bg-white rounded-[28px] p-6 border border-slate-200 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-['Sora'] font-bold text-lg text-[#0B2A6F]">
+                <h3 className="text-lg font-bold text-[#0B2A6F]">
                   Pemesanan Tiket Terbaru
                 </h3>
                 <Button variant="outline" size="sm" onClick={() => setActiveTab("bookings")} className="text-xs rounded-full border-slate-200">
@@ -613,7 +774,7 @@ export function Admin() {
           <div className="space-y-6 animate-in fade-in">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="font-['Outfit'] text-2xl font-black text-[#0A192F]">
+                <h2 className="text-2xl font-bold text-[#0B2A6F]">
                   Kelola Pelatih & Sekolah Renang
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -646,79 +807,190 @@ export function Admin() {
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="p-4">Nama & Kategori</th>
-                      <th className="p-4">Kota</th>
-                      <th className="p-4">Tarif</th>
-                      <th className="p-4">Kontak</th>
-                      <th className="p-4">Rating</th>
-                      <th className="p-4 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {providers.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50/80">
-                        <td className="p-4">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-sm text-[#0A192F]">{p.name}</span>
-                            {p.verified ? (
-                              <VerifiedBadge
-                                size="pill"
-                                showText={true}
-                                text="Terverifikasi"
-                                trainerName={p.name}
-                              />
-                            ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
-                                Belum Verifikasi
-                              </span>
-                            )}
-                          </div>
-                          <Badge variant="ocean" className="text-[10px] mt-1">{typeLabel(p.type)}</Badge>
-                        </td>
-                        <td className="p-4 text-slate-600">{p.city}</td>
-                        <td className="p-4 font-bold text-[#FF5722]">
-                          {formatRupiah(p.price_from)}/{p.price_unit}
-                        </td>
-                        <td className="p-4 text-slate-600">
-                          <div>WA: {p.whatsapp}</div>
-                          <div className="text-slate-400">Tel: {p.phone}</div>
-                        </td>
-                        <td className="p-4 font-bold text-amber-600">
-                          {p.review_count > 0 && p.rating > 0 ? `★ ${p.rating} (${p.review_count})` : "- (0)"}
-                        </td>
-                        <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openEditProvider(p)}
-                            className="h-8 px-2.5 rounded-lg border-blue-200 text-[#006BFF] hover:bg-blue-50 gap-1.5 text-xs font-semibold"
-                            title="Edit Data Penyedia"
-                            data-testid={`edit-provider-btn-${p.id}`}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleDeleteProvider(p.id)}
-                            className="h-8 w-8 p-0 rounded-lg"
-                            title="Hapus Penyedia"
-                            data-testid={`delete-provider-btn-${p.id}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* Filter Toolbar: Providers */}
+            <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    type="text"
+                    value={providerSearch}
+                    onChange={(e) => setProviderSearch(e.target.value)}
+                    placeholder="Cari nama pelatih, sekolah, spesialisasi..."
+                    className="pl-9 pr-8 h-9 text-xs rounded-xl bg-slate-50/70 border-slate-200 focus:bg-white"
+                  />
+                  {providerSearch && (
+                    <button
+                      onClick={() => setProviderSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={providerTypeFilter}
+                    onChange={(e) => setProviderTypeFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Kategori</option>
+                    <option value="pelatih">Pelatih Privat</option>
+                    <option value="sekolah">Sekolah Renang</option>
+                    <option value="club">Club Renang</option>
+                    <option value="terapi">Terapi Air</option>
+                  </select>
+
+                  <select
+                    value={providerVerifiedFilter}
+                    onChange={(e) => setProviderVerifiedFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Status</option>
+                    <option value="verified">✓ Terverifikasi</option>
+                    <option value="unverified">Belum Verifikasi</option>
+                  </select>
+
+                  {providerCities.length > 0 && (
+                    <select
+                      value={providerCityFilter}
+                      onChange={(e) => setProviderCityFilter(e.target.value)}
+                      className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                    >
+                      <option value="all">Semua Kota</option>
+                      {providerCities.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
               </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                  Menampilkan <strong className="text-[#0B2A6F] font-bold">{filteredProviders.length}</strong> dari {providers.length}
+                </span>
+
+                {(providerSearch || providerTypeFilter !== "all" || providerVerifiedFilter !== "all" || providerCityFilter !== "all") && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setProviderSearch("");
+                      setProviderTypeFilter("all");
+                      setProviderVerifiedFilter("all");
+                      setProviderCityFilter("all");
+                    }}
+                    className="h-8 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 gap-1 rounded-lg"
+                    title="Reset Filter"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm">
+              {filteredProviders.length === 0 ? (
+                <div className="p-12 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#006BFF] flex items-center justify-center mx-auto mb-3">
+                    <Search className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-sm">Tidak ada penyedia yang sesuai</h3>
+                  <p className="text-xs text-slate-500 mt-1">Coba sesuaikan kata kunci pencarian atau reset filter.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setProviderSearch("");
+                      setProviderTypeFilter("all");
+                      setProviderVerifiedFilter("all");
+                      setProviderCityFilter("all");
+                    }}
+                    className="mt-4 text-xs font-semibold rounded-full gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Semua Filter
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
+                      <tr>
+                        <th className="p-4">Nama & Kategori</th>
+                        <th className="p-4">Kota</th>
+                        <th className="p-4">Tarif</th>
+                        <th className="p-4">Kontak</th>
+                        <th className="p-4">Rating</th>
+                        <th className="p-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredProviders.map((p) => (
+                        <tr key={p.id} className="hover:bg-slate-50/80">
+                          <td className="p-4">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-sm text-[#0A192F]">{p.name}</span>
+                              {p.verified ? (
+                                <VerifiedBadge
+                                  size="pill"
+                                  showText={true}
+                                  text="Terverifikasi"
+                                  trainerName={p.name}
+                                />
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                                  Belum Verifikasi
+                                </span>
+                              )}
+                            </div>
+                            <Badge variant="ocean" className="text-[10px] mt-1">{typeLabel(p.type)}</Badge>
+                          </td>
+                          <td className="p-4 text-slate-600">{p.city}</td>
+                          <td className="p-4 font-bold text-[#FF5722]">
+                            {formatRupiah(p.price_from)}/{p.price_unit}
+                          </td>
+                          <td className="p-4 text-slate-600">
+                            <div>WA: {p.whatsapp}</div>
+                            <div className="text-slate-400">Tel: {p.phone}</div>
+                          </td>
+                          <td className="p-4 font-bold text-amber-600">
+                            {p.review_count > 0 && p.rating > 0 ? `★ ${p.rating} (${p.review_count})` : "- (0)"}
+                          </td>
+                          <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openEditProvider(p)}
+                              className="h-8 px-2.5 rounded-lg border-blue-200 text-[#006BFF] hover:bg-blue-50 gap-1.5 text-xs font-semibold"
+                              title="Edit Data Penyedia"
+                              data-testid={`edit-provider-btn-${p.id}`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeleteProvider(p.id)}
+                              className="h-8 w-8 p-0 rounded-lg"
+                              title="Hapus Penyedia"
+                              data-testid={`delete-provider-btn-${p.id}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -728,7 +1000,7 @@ export function Admin() {
           <div className="space-y-6 animate-in fade-in">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="font-['Outfit'] text-2xl font-black text-[#0A192F]">
+                <h2 className="text-2xl font-bold text-[#0B2A6F]">
                   Kelola Fasilitas Kolam Renang
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -761,65 +1033,162 @@ export function Admin() {
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="p-4">Nama Kolam</th>
-                      <th className="p-4">Kota & Alamat</th>
-                      <th className="p-4">Spesifikasi</th>
-                      <th className="p-4">Tiket Masuk</th>
-                      <th className="p-4 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {pools.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50/80">
-                        <td className="p-4">
-                          <div className="font-bold text-sm text-[#0A192F]">{p.name}</div>
-                          <div className="text-[11px] text-slate-400">{p.open_hours}</div>
-                        </td>
-                        <td className="p-4 text-slate-600 max-w-xs truncate">{p.address}</td>
-                        <td className="p-4 text-slate-600">
-                          <div>Pjg: {p.length}</div>
-                          <div>Dlm: {p.depth}</div>
-                        </td>
-                        <td className="p-4">
-                          {(p.ticket_types || []).map((tt, i) => (
-                            <div key={i} className="text-[11px]">
-                              {tt.name}: <strong className="text-[#FF5722]">{formatRupiah(tt.price)}</strong>
-                            </div>
-                          ))}
-                        </td>
-                        <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openEditPool(p)}
-                            className="h-8 px-2.5 rounded-lg border-blue-200 text-[#006BFF] hover:bg-blue-50 gap-1.5 text-xs font-semibold"
-                            title="Edit Fasilitas Kolam"
-                            data-testid={`edit-pool-btn-${p.id}`}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleDeletePool(p.id)}
-                            className="h-8 w-8 p-0 rounded-lg"
-                            title="Hapus Kolam"
-                            data-testid={`delete-pool-btn-${p.id}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </td>
-                      </tr>
+            {/* Filter Toolbar: Pools */}
+            <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    type="text"
+                    value={poolSearch}
+                    onChange={(e) => setPoolSearch(e.target.value)}
+                    placeholder="Cari nama kolam renang, alamat, fasilitas..."
+                    className="pl-9 pr-8 h-9 text-xs rounded-xl bg-slate-50/70 border-slate-200 focus:bg-white"
+                  />
+                  {poolSearch && (
+                    <button
+                      onClick={() => setPoolSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {poolCities.length > 0 && (
+                  <select
+                    value={poolCityFilter}
+                    onChange={(e) => setPoolCityFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Kota</option>
+                    {poolCities.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
                     ))}
-                  </tbody>
-                </table>
+                  </select>
+                )}
               </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                  Menampilkan <strong className="text-[#0B2A6F] font-bold">{filteredPools.length}</strong> dari {pools.length}
+                </span>
+
+                {(poolSearch || poolCityFilter !== "all") && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setPoolSearch("");
+                      setPoolCityFilter("all");
+                    }}
+                    className="h-8 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 gap-1 rounded-lg"
+                    title="Reset Filter"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm">
+              {filteredPools.length === 0 ? (
+                <div className="p-12 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#006BFF] flex items-center justify-center mx-auto mb-3">
+                    <Search className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-sm">Tidak ada kolam yang sesuai</h3>
+                  <p className="text-xs text-slate-500 mt-1">Coba sesuaikan kata kunci pencarian atau reset filter.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPoolSearch("");
+                      setPoolCityFilter("all");
+                    }}
+                    className="mt-4 text-xs font-semibold rounded-full gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Filter
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
+                      <tr>
+                        <th className="p-4">Nama Kolam</th>
+                        <th className="p-4">Kota & Alamat</th>
+                        <th className="p-4">Spesifikasi</th>
+                        <th className="p-4">Tiket Masuk</th>
+                        <th className="p-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredPools.map((p) => (
+                        <tr key={p.id} className="hover:bg-slate-50/80">
+                          <td className="p-4">
+                            <div className="font-bold text-sm text-[#0A192F]">{p.name}</div>
+                            <div className="text-[11px] text-slate-400">{p.open_hours}</div>
+                          </td>
+                          <td className="p-4 text-slate-600 max-w-xs truncate">{p.address}</td>
+                          <td className="p-4 text-slate-600">
+                            <div>Pjg: {p.length}</div>
+                            <div>Dlm: {p.depth}</div>
+                          </td>
+                          <td className="p-4">
+                            {(p.ticket_types || []).map((tt, i) => {
+                              const pw = tt.price_weekday ?? tt.price ?? 0;
+                              const pe = tt.price_weekend ?? tt.price ?? pw;
+                              const hasDiff = pe !== pw;
+
+                              return (
+                                <div key={i} className="text-[11px] py-0.5">
+                                  <span className="font-semibold text-slate-700">{tt.name}:</span>{" "}
+                                  <span className="text-[#0B2A6F] font-bold">Wkd: {formatRupiah(pw)}</span>
+                                  {hasDiff ? (
+                                    <span className="text-[#FF5722] font-bold ml-1.5">
+                                      Wke: {formatRupiah(pe)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400 text-[10px] ml-1">(Flat)</span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </td>
+                          <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openEditPool(p)}
+                              className="h-8 px-2.5 rounded-lg border-blue-200 text-[#006BFF] hover:bg-blue-50 gap-1.5 text-xs font-semibold"
+                              title="Edit Fasilitas Kolam"
+                              data-testid={`edit-pool-btn-${p.id}`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeletePool(p.id)}
+                              className="h-8 w-8 p-0 rounded-lg"
+                              title="Hapus Kolam"
+                              data-testid={`delete-pool-btn-${p.id}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -827,75 +1196,178 @@ export function Admin() {
         {/* Tab 4: Bookings */}
         {activeTab === "bookings" && (
           <div className="space-y-6 animate-in fade-in">
-            <div>
-              <h2 className="font-['Outfit'] text-2xl font-black text-[#0A192F]">
-                Daftar Pemesanan E-Tiket
-              </h2>
-              <p className="text-xs text-slate-500">
-                Verifikasi kode dan ubah status kedatangan pengunjung di kolam
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-[#0B2A6F]">
+                  Daftar Pemesanan E-Tiket
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Verifikasi kode dan ubah status kedatangan pengunjung di kolam
+                </p>
+              </div>
+            </div>
+
+            {/* Filter Toolbar: Bookings */}
+            <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    type="text"
+                    value={bookingSearch}
+                    onChange={(e) => setBookingSearch(e.target.value)}
+                    placeholder="Cari kode tiket, nama pemesan, no HP, kolam..."
+                    className="pl-9 pr-8 h-9 text-xs rounded-xl bg-slate-50/70 border-slate-200 focus:bg-white font-mono placeholder:font-sans"
+                  />
+                  {bookingSearch && (
+                    <button
+                      onClick={() => setBookingSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={bookingStatusFilter}
+                    onChange={(e) => setBookingStatusFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Status</option>
+                    <option value="confirmed">Aktif (Menunggu Check-In)</option>
+                    <option value="checked_in">Sudah Check-In</option>
+                    <option value="cancelled">Dibatalkan</option>
+                  </select>
+
+                  <select
+                    value={bookingDateFilter}
+                    onChange={(e) => setBookingDateFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Tanggal</option>
+                    <option value="today">Kunjungan Hari Ini</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                  Menampilkan <strong className="text-[#0B2A6F] font-bold">{filteredBookings.length}</strong> dari {bookings.length}
+                </span>
+
+                {(bookingSearch || bookingStatusFilter !== "all" || bookingDateFilter !== "all") && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setBookingSearch("");
+                      setBookingStatusFilter("all");
+                      setBookingDateFilter("all");
+                    }}
+                    className="h-8 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 gap-1 rounded-lg"
+                    title="Reset Filter"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset</span>
+                  </Button>
+                )}
+              </div>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="p-4">Kode Tiket</th>
-                      <th className="p-4">Kolam & Sesi</th>
-                      <th className="p-4">Pemesan</th>
-                      <th className="p-4">Tanggal Kunjungan</th>
-                      <th className="p-4">Biaya</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4 text-right">Tindakan Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {bookings.map((b) => (
-                      <tr key={b.id} className="hover:bg-slate-50/80">
-                        <td className="p-4 font-mono font-bold text-sm text-[#006BFF]">{b.code || b.ticket_code}</td>
-                        <td className="p-4">
-                          <div className="font-bold text-slate-800">{b.pool_name}</div>
-                          <div className="text-[11px] text-slate-400">{b.time_slot}</div>
-                        </td>
-                        <td className="p-4">
-                          <div className="font-semibold text-slate-800">{b.customer_name}</div>
-                          <div className="text-[11px] text-slate-500">{b.customer_phone}</div>
-                        </td>
-                        <td className="p-4 font-medium">{b.date}</td>
-                        <td className="p-4 font-bold text-[#FF5722]">{formatRupiah(b.total_price)}</td>
-                        <td className="p-4">
-                          <Badge variant={b.status === "confirmed" ? "success" : b.status === "checked_in" ? "secondary" : "destructive"}>
-                            {b.status}
-                          </Badge>
-                        </td>
-                        <td className="p-4 text-right space-x-1.5">
-                          {b.status === "confirmed" && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleUpdateBookingStatus(b.id, "checked_in")}
-                              className="text-[11px] h-8 px-2.5 rounded-lg border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
-                            >
-                              Check-In
-                            </Button>
-                          )}
-                          {b.status !== "cancelled" && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleUpdateBookingStatus(b.id, "cancelled")}
-                              className="text-[11px] h-8 px-2 rounded-lg text-red-600 hover:bg-red-50"
-                            >
-                              Batalkan
-                            </Button>
-                          )}
-                        </td>
+              {filteredBookings.length === 0 ? (
+                <div className="p-12 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#006BFF] flex items-center justify-center mx-auto mb-3">
+                    <Ticket className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-sm">Tidak ada tiket yang sesuai</h3>
+                  <p className="text-xs text-slate-500 mt-1">Coba sesuaikan kode tiket atau filter pencarian.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setBookingSearch("");
+                      setBookingStatusFilter("all");
+                      setBookingDateFilter("all");
+                    }}
+                    className="mt-4 text-xs font-semibold rounded-full gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Filter
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
+                      <tr>
+                        <th className="p-4">Kode Tiket</th>
+                        <th className="p-4">Kolam & Sesi</th>
+                        <th className="p-4">Pemesan</th>
+                        <th className="p-4">Tanggal Kunjungan</th>
+                        <th className="p-4">Biaya</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4 text-right">Tindakan Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredBookings.map((b) => (
+                        <tr key={b.id} className="hover:bg-slate-50/80">
+                          <td className="p-4 font-mono font-bold text-sm text-[#006BFF]">{b.code || b.ticket_code}</td>
+                          <td className="p-4">
+                            <div className="font-bold text-slate-800">{b.pool_name}</div>
+                            <div className="text-[11px] text-slate-400">{b.time_slot}</div>
+                          </td>
+                          <td className="p-4">
+                            <div className="font-semibold text-slate-800">{b.customer_name}</div>
+                            <div className="text-[11px] text-slate-500">{b.customer_phone}</div>
+                          </td>
+                          <td className="p-4 font-medium">
+                            <div>{b.date}</div>
+                            {b.day_type ? (
+                              <span className={`inline-block text-[10px] font-bold px-1.5 py-0.2 rounded-full mt-0.5 ${
+                                b.day_type === "weekend" ? "bg-amber-100 text-amber-800" : "bg-blue-50 text-blue-700"
+                              }`}>
+                                {b.day_type === "weekend" ? "Weekend" : "Weekday"}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="p-4 font-bold text-[#FF5722]">{formatRupiah(b.total_price)}</td>
+                          <td className="p-4">
+                            <Badge variant={b.status === "confirmed" ? "success" : b.status === "checked_in" ? "secondary" : "destructive"}>
+                              {b.status === "confirmed" ? "Aktif" : b.status === "checked_in" ? "Checked-in" : "Batal"}
+                            </Badge>
+                          </td>
+                          <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                            {b.status === "confirmed" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleUpdateBookingStatus(b.id, "checked_in")}
+                                className="text-[11px] h-8 px-2.5 rounded-lg border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold"
+                              >
+                                Check-In
+                              </Button>
+                            )}
+                            {b.status !== "cancelled" && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleUpdateBookingStatus(b.id, "cancelled")}
+                                className="text-[11px] h-8 px-2 rounded-lg text-red-600 hover:bg-red-50 font-semibold"
+                              >
+                                Batalkan
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -903,54 +1375,152 @@ export function Admin() {
         {/* Tab 5: Reviews */}
         {activeTab === "reviews" && (
           <div className="space-y-6 animate-in fade-in">
-            <div>
-              <h2 className="font-['Outfit'] text-2xl font-black text-[#0A192F]">
-                Moderasi Ulasan Pengguna
-              </h2>
-              <p className="text-xs text-slate-500">
-                Tinjau atau hapus ulasan publik yang tidak pantas
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-[#0B2A6F]">
+                  Moderasi Ulasan Pengguna
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Tinjau atau hapus ulasan publik yang tidak pantas
+                </p>
+              </div>
+            </div>
+
+            {/* Filter Toolbar: Reviews */}
+            <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+              <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    type="text"
+                    value={reviewSearch}
+                    onChange={(e) => setReviewSearch(e.target.value)}
+                    placeholder="Cari target fasilitas, pengulas, atau komentar..."
+                    className="pl-9 pr-8 h-9 text-xs rounded-xl bg-slate-50/70 border-slate-200 focus:bg-white"
+                  />
+                  {reviewSearch && (
+                    <button
+                      onClick={() => setReviewSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={reviewTypeFilter}
+                    onChange={(e) => setReviewTypeFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Tipe Target</option>
+                    <option value="provider">Pelatih / Penyedia</option>
+                    <option value="pool">Kolam Renang</option>
+                  </select>
+
+                  <select
+                    value={reviewRatingFilter}
+                    onChange={(e) => setReviewRatingFilter(e.target.value)}
+                    className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  >
+                    <option value="all">Semua Rating Bintang</option>
+                    <option value="5">★ 5 Bintang</option>
+                    <option value="4">★ 4 Bintang</option>
+                    <option value="3">★ 3 Bintang</option>
+                    <option value="2">★ 2 Bintang</option>
+                    <option value="1">★ 1 Bintang</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                  Menampilkan <strong className="text-[#0B2A6F] font-bold">{filteredReviews.length}</strong> dari {reviews.length}
+                </span>
+
+                {(reviewSearch || reviewTypeFilter !== "all" || reviewRatingFilter !== "all") && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setReviewSearch("");
+                      setReviewTypeFilter("all");
+                      setReviewRatingFilter("all");
+                    }}
+                    className="h-8 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 gap-1 rounded-lg"
+                    title="Reset Filter"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset</span>
+                  </Button>
+                )}
+              </div>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="p-4">Target Fasilitas/Pelatih</th>
-                      <th className="p-4">Pengulas</th>
-                      <th className="p-4">Rating</th>
-                      <th className="p-4">Komentar</th>
-                      <th className="p-4 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {reviews.map((r) => (
-                      <tr key={r.id} className="hover:bg-slate-50/80">
-                        <td className="p-4">
-                          <div className="font-bold text-slate-800">{r.target_name}</div>
-                          <Badge variant="outline" className="text-[10px] mt-0.5">
-                            {r.target_type === "provider" ? "Penyedia" : "Kolam"}
-                          </Badge>
-                        </td>
-                        <td className="p-4 font-semibold text-slate-700">{r.name}</td>
-                        <td className="p-4 font-bold text-amber-500">★ {r.rating}</td>
-                        <td className="p-4 max-w-sm text-slate-600 italic">"{r.comment}"</td>
-                        <td className="p-4 text-right">
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleDeleteReview(r.id)}
-                            className="h-8 w-8 p-0 rounded-lg"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </td>
+              {filteredReviews.length === 0 ? (
+                <div className="p-12 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3">
+                    <Star className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-sm">Tidak ada ulasan yang sesuai</h3>
+                  <p className="text-xs text-slate-500 mt-1">Coba sesuaikan kata kunci pencarian atau filter rating.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setReviewSearch("");
+                      setReviewTypeFilter("all");
+                      setReviewRatingFilter("all");
+                    }}
+                    className="mt-4 text-xs font-semibold rounded-full gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Filter
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider">
+                      <tr>
+                        <th className="p-4">Target Fasilitas/Pelatih</th>
+                        <th className="p-4">Pengulas</th>
+                        <th className="p-4">Rating</th>
+                        <th className="p-4">Komentar</th>
+                        <th className="p-4 text-right">Aksi</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredReviews.map((r) => (
+                        <tr key={r.id} className="hover:bg-slate-50/80">
+                          <td className="p-4">
+                            <div className="font-bold text-slate-800">{r.target_name}</div>
+                            <Badge variant="outline" className="text-[10px] mt-0.5">
+                              {r.target_type === "provider" ? "Penyedia" : "Kolam"}
+                            </Badge>
+                          </td>
+                          <td className="p-4 font-semibold text-slate-700">{r.name}</td>
+                          <td className="p-4 font-bold text-amber-500">★ {r.rating}</td>
+                          <td className="p-4 max-w-sm text-slate-600 italic">"{r.comment}"</td>
+                          <td className="p-4 text-right">
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeleteReview(r.id)}
+                              className="h-8 w-8 p-0 rounded-lg"
+                              title="Hapus Ulasan"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1152,7 +1722,7 @@ export function Admin() {
                     className="h-6 text-[11px] px-2 rounded-md border-blue-200 text-[#006BFF] hover:bg-blue-50"
                     onClick={() => setPoolForm({
                       ...poolForm,
-                      ticket_types: [...(poolForm.ticket_types || []), { name: "", price: 0 }]
+                      ticket_types: [...(poolForm.ticket_types || []), { name: "", price: 0, price_weekday: 0, price_weekend: 0 }]
                     })}
                   >
                     + Tambah Tipe Tiket
@@ -1160,46 +1730,126 @@ export function Admin() {
                 </div>
                 <div className="space-y-2">
                   {(poolForm.ticket_types || []).map((tt, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <Input
-                        placeholder="Nama Tipe (mis. Dewasa, Anak, Member)"
-                        value={tt.name}
-                        onChange={(e) => {
-                          const updated = [...poolForm.ticket_types];
-                          updated[idx] = { ...updated[idx], name: e.target.value };
-                          setPoolForm({ ...poolForm, ticket_types: updated });
-                        }}
-                        className="flex-1 bg-white"
-                      />
-                      <div className="w-36">
+                    <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+                      <div className="flex items-center gap-2">
                         <Input
-                          type="number"
-                          placeholder="Harga (Rp)"
-                          value={tt.price}
+                          placeholder="Nama Tipe (mis. Dewasa, Anak, Member)"
+                          value={tt.name}
                           onChange={(e) => {
                             const updated = [...poolForm.ticket_types];
-                            updated[idx] = { ...updated[idx], price: Number(e.target.value) || 0 };
+                            updated[idx] = { ...updated[idx], name: e.target.value };
                             setPoolForm({ ...poolForm, ticket_types: updated });
                           }}
-                          className="bg-white"
+                          className="flex-1 bg-white font-semibold text-xs"
                         />
+                        {poolForm.ticket_types.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = poolForm.ticket_types.filter((_, i) => i !== idx);
+                              setPoolForm({ ...poolForm, ticket_types: updated });
+                            }}
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-colors shrink-0"
+                            title="Hapus tipe tiket"
+                          >
+                            ✕
+                          </button>
+                        )}
                       </div>
-                      {poolForm.ticket_types.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const updated = poolForm.ticket_types.filter((_, i) => i !== idx);
-                            setPoolForm({ ...poolForm, ticket_types: updated });
-                          }}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-colors"
-                          title="Hapus tipe tiket"
-                        >
-                          ✕
-                        </button>
-                      )}
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
+                            Tarif Weekday (Senin–Jumat)
+                          </label>
+                          <Input
+                            type="number"
+                            placeholder="Rp Weekday"
+                            value={tt.price_weekday ?? tt.price}
+                            onChange={(e) => {
+                              const val = Number(e.target.value) || 0;
+                              const updated = [...poolForm.ticket_types];
+                              updated[idx] = {
+                                ...updated[idx],
+                                price: val,
+                                price_weekday: val,
+                                price_weekend: updated[idx].price_weekend ?? val,
+                              };
+                              setPoolForm({ ...poolForm, ticket_types: updated });
+                            }}
+                            className="bg-white text-xs tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
+                            Tarif Weekend (Sabtu–Minggu)
+                          </label>
+                          <Input
+                            type="number"
+                            placeholder="Rp Weekend"
+                            value={tt.price_weekend ?? tt.price}
+                            onChange={(e) => {
+                              const val = Number(e.target.value) || 0;
+                              const updated = [...poolForm.ticket_types];
+                              updated[idx] = {
+                                ...updated[idx],
+                                price_weekend: val,
+                              };
+                              setPoolForm({ ...poolForm, ticket_types: updated });
+                            }}
+                            className="bg-white text-xs tabular-nums"
+                          />
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Model Sesi Tiket */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <label className="text-xs font-bold text-slate-700 block">
+                  Model Sesi Tiket
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPoolForm({ ...poolForm, has_time_slots: false })}
+                    className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                      !poolForm.has_time_slots
+                        ? "border-[#006BFF] bg-blue-50/80 text-[#0B2A6F] font-bold"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <div className="text-xs font-bold">Bebas Jam Buka (All Day)</div>
+                    <div className="text-[10px] text-slate-500 font-normal mt-0.5">Pengunjung bebas masuk kapan saja selama jam operasional</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPoolForm({ ...poolForm, has_time_slots: true })}
+                    className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                      poolForm.has_time_slots
+                        ? "border-[#006BFF] bg-blue-50/80 text-[#0B2A6F] font-bold"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <div className="text-xs font-bold">Pakai Sesi Waktu</div>
+                    <div className="text-[10px] text-slate-500 font-normal mt-0.5">Pengunjung memilih salah satu sesi/slot waktu</div>
+                  </button>
+                </div>
+
+                {poolForm.has_time_slots && (
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                      Daftar Sesi Waktu (pisahkan koma)
+                    </label>
+                    <Input
+                      value={poolForm.time_slots_str || ""}
+                      onChange={(e) => setPoolForm({ ...poolForm, time_slots_str: e.target.value })}
+                      placeholder="07:00 - 10:00, 10:00 - 13:00, 14:00 - 17:00, 18:00 - 21:00"
+                      className="bg-white text-xs"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1567,7 +2217,7 @@ export function Admin() {
                       className="h-6 text-[11px] px-2 rounded-md border-blue-200 text-[#006BFF] hover:bg-blue-50"
                       onClick={() => setEditingPool({
                         ...editingPool,
-                        ticket_types: [...(editingPool.ticket_types || []), { name: "", price: 0 }]
+                        ticket_types: [...(editingPool.ticket_types || []), { name: "", price: 0, price_weekday: 0, price_weekend: 0 }]
                       })}
                     >
                       + Tambah Tipe Tiket
@@ -1575,46 +2225,126 @@ export function Admin() {
                   </div>
                   <div className="space-y-2">
                     {(editingPool.ticket_types || []).map((tt, idx) => (
-                      <div key={idx} className="flex items-center gap-2">
-                        <Input
-                          placeholder="Nama Tipe (mis. Dewasa, Anak, Member)"
-                          value={tt.name}
-                          onChange={(e) => {
-                            const updated = [...editingPool.ticket_types];
-                            updated[idx] = { ...updated[idx], name: e.target.value };
-                            setEditingPool({ ...editingPool, ticket_types: updated });
-                          }}
-                          className="flex-1 bg-white"
-                        />
-                        <div className="w-36">
+                      <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+                        <div className="flex items-center gap-2">
                           <Input
-                            type="number"
-                            placeholder="Harga (Rp)"
-                            value={tt.price}
+                            placeholder="Nama Tipe (mis. Dewasa, Anak, Member)"
+                            value={tt.name}
                             onChange={(e) => {
                               const updated = [...editingPool.ticket_types];
-                              updated[idx] = { ...updated[idx], price: Number(e.target.value) || 0 };
+                              updated[idx] = { ...updated[idx], name: e.target.value };
                               setEditingPool({ ...editingPool, ticket_types: updated });
                             }}
-                            className="bg-white"
+                            className="flex-1 bg-white font-semibold text-xs"
                           />
+                          {editingPool.ticket_types.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updated = editingPool.ticket_types.filter((_, i) => i !== idx);
+                                setEditingPool({ ...editingPool, ticket_types: updated });
+                              }}
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-colors shrink-0"
+                              title="Hapus tipe tiket"
+                            >
+                              ✕
+                            </button>
+                          )}
                         </div>
-                        {editingPool.ticket_types.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated = editingPool.ticket_types.filter((_, i) => i !== idx);
-                              setEditingPool({ ...editingPool, ticket_types: updated });
-                            }}
-                            className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 transition-colors"
-                            title="Hapus tipe tiket"
-                          >
-                            ✕
-                          </button>
-                        )}
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
+                              Tarif Weekday (Senin–Jumat)
+                            </label>
+                            <Input
+                              type="number"
+                              placeholder="Rp Weekday"
+                              value={tt.price_weekday ?? tt.price}
+                              onChange={(e) => {
+                                const val = Number(e.target.value) || 0;
+                                const updated = [...editingPool.ticket_types];
+                                updated[idx] = {
+                                  ...updated[idx],
+                                  price: val,
+                                  price_weekday: val,
+                                  price_weekend: updated[idx].price_weekend ?? val,
+                                };
+                                setEditingPool({ ...editingPool, ticket_types: updated });
+                              }}
+                              className="bg-white text-xs tabular-nums"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
+                              Tarif Weekend (Sabtu–Minggu)
+                            </label>
+                            <Input
+                              type="number"
+                              placeholder="Rp Weekend"
+                              value={tt.price_weekend ?? tt.price}
+                              onChange={(e) => {
+                                const val = Number(e.target.value) || 0;
+                                const updated = [...editingPool.ticket_types];
+                                updated[idx] = {
+                                  ...updated[idx],
+                                  price_weekend: val,
+                                };
+                                setEditingPool({ ...editingPool, ticket_types: updated });
+                              }}
+                              className="bg-white text-xs tabular-nums"
+                            />
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
+                </div>
+
+                {/* Model Sesi Tiket */}
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <label className="text-xs font-bold text-slate-700 block">
+                    Model Sesi Tiket
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingPool({ ...editingPool, has_time_slots: false })}
+                      className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                        !editingPool.has_time_slots
+                          ? "border-[#006BFF] bg-blue-50/80 text-[#0B2A6F] font-bold"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      <div className="text-xs font-bold">Bebas Jam Buka (All Day)</div>
+                      <div className="text-[10px] text-slate-500 font-normal mt-0.5">Pengunjung bebas masuk kapan saja selama jam operasional</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingPool({ ...editingPool, has_time_slots: true })}
+                      className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                        editingPool.has_time_slots
+                          ? "border-[#006BFF] bg-blue-50/80 text-[#0B2A6F] font-bold"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      <div className="text-xs font-bold">Pakai Sesi Waktu</div>
+                      <div className="text-[10px] text-slate-500 font-normal mt-0.5">Pengunjung memilih salah satu sesi/slot waktu</div>
+                    </button>
+                  </div>
+
+                  {editingPool.has_time_slots && (
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                        Daftar Sesi Waktu (pisahkan koma)
+                      </label>
+                      <Input
+                        value={editingPool.time_slots_str || ""}
+                        onChange={(e) => setEditingPool({ ...editingPool, time_slots_str: e.target.value })}
+                        placeholder="07:00 - 10:00, 10:00 - 13:00, 14:00 - 17:00, 18:00 - 21:00"
+                        className="bg-white text-xs"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">

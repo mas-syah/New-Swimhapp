@@ -13,6 +13,7 @@ import { PoolDetail } from "@/pages/PoolDetail";
 import { MapPage } from "@/pages/MapPage";
 import { CheckTicket } from "@/pages/CheckTicket";
 import { Admin } from "@/pages/Admin";
+import { Legal } from "@/pages/Legal";
 
 function AppLayout() {
   const location = useLocation();
@@ -31,6 +32,10 @@ function AppLayout() {
           <Route path="/map" element={<MapPage />} />
           <Route path="/check-ticket" element={<CheckTicket />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/privacy" element={<Legal initialTab="privacy" />} />
+          <Route path="/terms" element={<Legal initialTab="terms" />} />
+          <Route path="/kebijakan-privasi" element={<Legal initialTab="privacy" />} />
+          <Route path="/syarat-ketentuan" element={<Legal initialTab="terms" />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

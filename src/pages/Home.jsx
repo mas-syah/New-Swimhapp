@@ -5,6 +5,7 @@ import { api } from "@/lib/apiClient";
 import { ProviderCard } from "@/components/ProviderCard";
 import { PoolCard } from "@/components/PoolCard";
 import { Button } from "@/components/ui/button";
+import { AirbnbSearchBar } from "@/components/AirbnbSearch";
 
 export function Home() {
   const navigate = useNavigate();
@@ -191,19 +192,20 @@ export function Home() {
     <div className="min-h-screen bg-[#F8FAFC] pb-28 text-[#0F172A]">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-10 pt-3 sm:pt-6 md:py-10 pb-6 space-y-5 sm:space-y-8 md:space-y-10">
         {/* 1. SIGNATURE HERO BANNER */}
-        <section>
-          <div className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] bg-white border border-slate-200/80 p-5 sm:p-8 md:p-12 shadow-[0_20px_50px_rgba(11,42,111,0.06)]">
-            {/* Ambient Ocean Gradient Orbs */}
-            <div className="pointer-events-none absolute -right-24 -top-24 w-[450px] h-[450px] rounded-full bg-gradient-to-br from-sky-200/40 to-blue-300/30 blur-2xl" />
-            <div className="pointer-events-none absolute -right-10 top-10 w-[220px] h-[220px] rounded-full bg-[#D4FF00]/30 blur-[50px]" />
+        <section className="relative z-40">
+          <div className="relative rounded-[24px] sm:rounded-[32px] bg-white border border-slate-200/80 p-5 sm:p-8 md:p-12 shadow-[0_20px_50px_rgba(11,42,111,0.06)]">
+            {/* Ambient Ocean Gradient Orbs (clipped safely inside inner container) */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] sm:rounded-[32px]">
+              <div className="absolute -right-24 -top-24 w-[450px] h-[450px] rounded-full bg-gradient-to-br from-sky-200/40 to-blue-300/30 blur-2xl" />
+              <div className="absolute -right-10 top-10 w-[220px] h-[220px] rounded-full bg-[#D4FF00]/30 blur-[50px]" />
+            </div>
 
             <div className="relative z-10 max-w-3xl">
-              <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/80 border border-blue-100 text-[11px] font-bold uppercase tracking-wider text-[#0B2A6F]">
-                <Waves size={13} className="text-[#0284C7]" />
+              <div className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-full bg-blue-50/80 border border-blue-100 text-[11px] font-bold uppercase tracking-wider text-[#0B2A6F]">
                 <span>Direktori Renang No. 1 Indonesia</span>
               </div>
 
-              <h1 className="text-[26px] sm:text-[52px] md:text-[64px] leading-[1.15] sm:leading-[1.02] tracking-[-0.035em] font-extrabold font-['Sora'] text-[#0B2A6F]">
+              <h1 className="text-[26px] sm:text-[52px] md:text-[64px] leading-[1.15] sm:leading-[1.02] tracking-[-0.035em] font-extrabold font-['Plus_Jakarta_Sans'] text-[#0B2A6F]">
                 Temukan <span className="instrument font-normal text-[#0284C7] italic">les renang</span> & tiket kolam terbaik
               </h1>
 
@@ -211,68 +213,49 @@ export function Home() {
                 Platform lengkap untuk mencari pelatih renang privat bersertifikat, sekolah & akademi renang, terapi air (hydrotherapy), dan reservasi tiket masuk kolam renang instan di kotamu.
               </p>
 
-              <div className="hidden sm:flex mt-8 flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsSearchModalOpen(true)}
-                  className="px-6 h-12 rounded-full bg-[#0B2A6F] text-white hover:bg-[#123DA0] text-[13px] font-bold flex items-center gap-2.5 shadow-[0_10px_24px_rgba(11,42,111,0.22)] transition-all active:scale-[0.98] cursor-pointer"
-                >
-                  <Search className="w-4 h-4 text-[#D4FF00]" />
-                  <span>Mulai Cari Sekarang</span>
-                </button>
+              {/* Desktop Airbnb Search Bar embedded in Hero */}
+              <div className="hidden md:block mt-8 max-w-3xl">
+                <AirbnbSearchBar
+                  searchQuery={searchQuery}
+                  setSearchQuery={setSearchQuery}
+                  selectedCity={selectedCity}
+                  setSelectedCity={setSelectedCity}
+                  serviceType={serviceType}
+                  setServiceType={setServiceType}
+                  cities={cities}
+                  onSearch={() => {
+                    if (serviceType === "pools") {
+                      navigate(`/pools?q=${encodeURIComponent(searchQuery)}&city=${selectedCity}`);
+                    } else {
+                      navigate(`/providers?q=${encodeURIComponent(searchQuery)}&type=${serviceType}&city=${selectedCity}`);
+                    }
+                  }}
+                  getServiceLabel={getServiceLabel}
+                />
               </div>
             </div>
           </div>
         </section>
 
-        {/* 2. SLEEK SEARCH TRIGGER PILL & MODAL POPUP (OPSI A) */}
-        <section id="search-console-section" className="space-y-3">
-          {/* Floating Pill Trigger Bar */}
-          <div
-            onClick={() => setIsSearchModalOpen(true)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setIsSearchModalOpen(true);
+        {/* 2. AIRBNB-INSPIRED SEARCH CONSOLE - MOBILE INTERACTIVE BAR */}
+        <section id="search-console-section" className="md:hidden space-y-3 relative z-30">
+          <AirbnbSearchBar
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            selectedCity={selectedCity}
+            setSelectedCity={setSelectedCity}
+            serviceType={serviceType}
+            setServiceType={setServiceType}
+            cities={cities}
+            onSearch={() => {
+              if (serviceType === "pools") {
+                navigate(`/pools?q=${encodeURIComponent(searchQuery)}&city=${selectedCity}`);
+              } else {
+                navigate(`/providers?q=${encodeURIComponent(searchQuery)}&type=${serviceType}&city=${selectedCity}`);
               }
             }}
-            className="group relative bg-white hover:bg-slate-50/80 rounded-full p-2.5 sm:p-3 shadow-[0_12px_36px_rgba(11,42,111,0.06)] hover:shadow-[0_16px_40px_rgba(11,42,111,0.12)] border border-slate-200/90 hover:border-[#0B2A6F]/40 flex items-center justify-between gap-3 cursor-pointer transition-all active:scale-[0.995]"
-            data-testid="search-modal-trigger"
-          >
-            <div className="flex items-center gap-3 pl-2.5 sm:pl-3.5 min-w-0 flex-1">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-50 text-[#0B2A6F] flex items-center justify-center shrink-0 group-hover:bg-[#0B2A6F] group-hover:text-white transition-all shadow-xs">
-                <Search className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-              </div>
-
-              <div className="flex flex-col min-w-0">
-                <div className="text-[13px] sm:text-[14px] font-bold text-slate-900 truncate">
-                  {searchQuery ? (
-                    <span className="text-[#0B2A6F]">"{searchQuery}"</span>
-                  ) : (
-                    "Cari les renang, pelatih privat, atau tiket kolam..."
-                  )}
-                </div>
-                <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 truncate">
-                  <span className="inline-flex items-center gap-1 text-[#0284C7]">
-                    <MapPin className="w-3 h-3 shrink-0" />
-                    <span>{selectedCity === "all" ? "Semua Kota" : selectedCity}</span>
-                  </span>
-                  <span className="inline-block w-1 h-1 rounded-full bg-slate-300" />
-                  <span className="truncate">{getServiceLabel(serviceType)}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 pr-1">
-              <span className="h-10 sm:h-11 px-4 sm:px-6 rounded-full bg-[#0B2A6F] text-white group-hover:bg-[#123DA0] font-bold text-xs sm:text-[13px] flex items-center gap-2 shadow-[0_4px_16px_rgba(11,42,111,0.22)] transition-all">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4FF00]" />
-                <span className="hidden sm:inline">Cari & Filter</span>
-                <span className="sm:hidden">Cari</span>
-              </span>
-            </div>
-          </div>
+            getServiceLabel={getServiceLabel}
+          />
 
           {/* Active Filter Chips (if any filter is applied) */}
           {hasActiveFilters && (
@@ -511,6 +494,61 @@ export function Home() {
           </div>
         )}
 
+        {/* Desktop Active Filter Chips */}
+        {hasActiveFilters && (
+          <div className="hidden md:flex items-center flex-wrap gap-2 px-1 text-xs">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+              Filter Aktif:
+            </span>
+            {searchQuery.trim() && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0B2A6F] border border-blue-200/80 font-semibold">
+                <span>Kata Kunci: "{searchQuery}"</span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="hover:text-red-500 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {selectedCity !== "all" && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200 font-semibold">
+                <MapPin className="w-3 h-3 text-[#0284C7]" />
+                <span>{selectedCity}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCity("all")}
+                  className="hover:text-red-500 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {serviceType !== "all" && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 font-semibold">
+                <Waves className="w-3 h-3 text-indigo-600" />
+                <span>{getServiceLabel(serviceType)}</span>
+                <button
+                  type="button"
+                  onClick={() => setServiceType("all")}
+                  className="hover:text-red-500 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-red-600 transition-colors cursor-pointer ml-1"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset Semua</span>
+            </button>
+          </div>
+        )}
+
         {/* 3. MAIN CONTENT (LESSONS & POOLS WITH RESPONSIVE GRID) */}
         <main className="space-y-8">
           {activeCategory !== "all" && (
@@ -540,7 +578,7 @@ export function Home() {
                 <div className="space-y-4">
                   <div className="flex items-end justify-between gap-4">
                     <div>
-                      <h2 className="font-['Sora'] text-xl md:text-2xl font-bold text-[#0B2A6F]">
+                      <h2 className="font-['Plus_Jakarta_Sans'] text-xl md:text-2xl font-extrabold text-[#0B2A6F] tracking-tight">
                         Pelatih Renang & Akademi Pilihan
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -597,7 +635,7 @@ export function Home() {
                           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0B2A6F] to-[#2EC4B6] text-white flex items-center justify-center shadow-md shadow-blue-900/15 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                             <Compass className="w-6 h-6" />
                           </div>
-                          <h3 className="mt-3.5 font-['Sora'] text-base font-bold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
+                          <h3 className="mt-3.5 font-['Plus_Jakarta_Sans'] text-base font-extrabold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
                             Lihat Semua Pelatih
                           </h3>
                           <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-blue-100/80 text-[#0B2A6F] rounded-full text-[11px] font-semibold">
@@ -625,7 +663,7 @@ export function Home() {
                 <div className="space-y-4">
                   <div className="flex items-end justify-between gap-4">
                     <div>
-                      <h2 className="font-['Sora'] text-xl md:text-2xl font-bold text-[#0B2A6F]">
+                      <h2 className="font-['Plus_Jakarta_Sans'] text-xl md:text-2xl font-extrabold text-[#0B2A6F] tracking-tight">
                         Kolam Renang & Tiket Masuk
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -682,7 +720,7 @@ export function Home() {
                           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0B2A6F] to-[#2EC4B6] text-white flex items-center justify-center shadow-md shadow-blue-900/15 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                             <Waves className="w-6 h-6" />
                           </div>
-                          <h3 className="mt-3.5 font-['Sora'] text-base font-bold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
+                          <h3 className="mt-3.5 font-['Plus_Jakarta_Sans'] text-base font-extrabold text-[#0B2A6F] group-hover:text-blue-600 transition-colors">
                             Lihat Semua Kolam
                           </h3>
                           <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-blue-100/80 text-[#0B2A6F] rounded-full text-[11px] font-semibold">
@@ -709,7 +747,7 @@ export function Home() {
               {filteredProviders.length === 0 && filteredPools.length === 0 && (
                 <div className="py-20 text-center space-y-3 bg-white rounded-[28px] border border-slate-200 p-8 shadow-sm max-w-lg mx-auto">
                   <Sparkles className="w-8 h-8 text-amber-500 mx-auto" />
-                  <h3 className="font-['Sora'] font-bold text-base text-[#0B2A6F]">
+                  <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-base text-[#0B2A6F]">
                     Tidak ditemukan data untuk kategori ini
                   </h3>
                   <p className="text-xs text-slate-500 max-w-xs mx-auto">

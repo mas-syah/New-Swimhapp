@@ -6,6 +6,7 @@ import {
   Clock,
   MessageCircle,
   Navigation,
+  MapPin,
   Globe,
   Instagram,
   ChevronLeft,
@@ -108,7 +109,7 @@ export function ProviderDetail() {
   if (!provider) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="font-['Outfit'] text-2xl font-bold text-slate-800">
+        <h2 className="text-2xl font-bold text-slate-800">
           Penyedia tidak ditemukan
         </h2>
         <Link to="/providers">
@@ -274,6 +275,83 @@ export function ProviderDetail() {
                   <span>{provider.schedule || "Fleksibel sesuai kesepakatan"}</span>
                 </div>
               </div>
+
+              {/* Directions / Petunjuk Arah */}
+              <div className="pt-3 border-t border-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-start gap-3 text-[#6B7280] min-w-0">
+                  <MapPin className="w-4 h-4 text-[#0B2A6F] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <span className="font-bold text-[#121826] block">Lokasi & Area Latihan:</span>
+                    <span className="line-clamp-2">{provider.address || `${provider.city}, Indonesia`}</span>
+                  </div>
+                </div>
+                <a
+                  href={directionsUrl({
+                    lat: provider.lat,
+                    lng: provider.lng,
+                    address: provider.address,
+                    name: provider.name,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0"
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full border-slate-200 hover:border-[#0B2A6F] hover:bg-slate-50 text-[#0B2A6F] font-bold gap-2 text-xs h-9 px-4 shadow-2xs cursor-pointer"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-[#0B2A6F]" />
+                    <span>Petunjuk Arah Google Maps</span>
+                  </Button>
+                </a>
+              </div>
+
+              {/* Social Media & Web Links */}
+              {(provider.instagram || provider.threads || provider.website) && (
+                <div className="pt-3 border-t border-black/5">
+                  <h4 className="font-['Plus_Jakarta_Sans'] font-bold text-xs uppercase tracking-wider text-[#6B7280] mb-2.5">
+                    Sosial Media & Website
+                  </h4>
+                  <div className="flex items-center flex-wrap gap-2.5 text-xs text-[#6B7280]">
+                    {provider.instagram && (
+                      <a
+                        href={`https://instagram.com/${provider.instagram.replace(/^@/, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-pink-50 border border-slate-200 hover:border-pink-200 text-slate-700 hover:text-pink-700 font-semibold transition-all shadow-2xs"
+                        title="Kunjungi Instagram"
+                      >
+                        <Instagram className="w-3.5 h-3.5 text-pink-600" />
+                        <span>@{provider.instagram.replace(/^@/, "")}</span>
+                      </a>
+                    )}
+                    {provider.threads && (
+                      <a
+                        href={`https://threads.net/@${provider.threads.replace(/^@/, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-black font-semibold transition-all shadow-2xs"
+                        title="Kunjungi Threads"
+                      >
+                        <span className="font-mono text-xs font-black px-1 rounded bg-black text-white leading-none py-0.5">@</span>
+                        <span>@{provider.threads.replace(/^@/, "")}</span>
+                      </a>
+                    )}
+                    {provider.website && (
+                      <a
+                        href={provider.website.startsWith("http") ? provider.website : `https://${provider.website}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-200 text-slate-700 hover:text-sky-700 font-semibold transition-all shadow-2xs"
+                      >
+                        <Globe className="w-3.5 h-3.5 text-sky-600" />
+                        <span>Website</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -304,7 +382,7 @@ export function ProviderDetail() {
               </div>
             </div>
 
-            <div className="space-y-2.5 pt-2 border-t border-black/5">
+            <div className="pt-2 border-t border-black/5">
               {(provider.whatsapp || provider.phone) && (
                 <a
                   href={waLink(
@@ -322,64 +400,7 @@ export function ProviderDetail() {
                   </Button>
                 </a>
               )}
-
-              <a
-                href={directionsUrl({
-                  lat: provider.lat,
-                  lng: provider.lng,
-                  address: provider.address,
-                  name: provider.name,
-                })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block"
-              >
-                <Button variant="ghost" className="w-full h-10 rounded-full text-[#6B7280] hover:text-[#121826] font-semibold gap-2 text-xs">
-                  <Navigation className="w-3.5 h-3.5 text-[#0B2A6F]" />
-                  Petunjuk Arah Google Maps
-                </Button>
-              </a>
             </div>
-
-            {(provider.instagram || provider.threads || provider.website) && (
-              <div className="pt-3 border-t border-black/5 flex items-center justify-center flex-wrap gap-4 text-xs text-[#6B7280]">
-                {provider.instagram && (
-                  <a
-                    href={`https://instagram.com/${provider.instagram.replace(/^@/, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
-                    title="Kunjungi Instagram"
-                  >
-                    <Instagram className="w-3.5 h-3.5 text-pink-600" />
-                    <span>@{provider.instagram.replace(/^@/, "")}</span>
-                  </a>
-                )}
-                {provider.threads && (
-                  <a
-                    href={`https://threads.net/@${provider.threads.replace(/^@/, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
-                    title="Kunjungi Threads"
-                  >
-                    <span className="font-mono text-xs font-black px-1 rounded bg-black text-white leading-none py-0.5">@</span>
-                    <span>@{provider.threads.replace(/^@/, "")}</span>
-                  </a>
-                )}
-                {provider.website && (
-                  <a
-                    href={provider.website.startsWith("http") ? provider.website : `https://${provider.website}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 hover:text-[#0B2A6F] font-semibold transition-colors"
-                  >
-                    <Globe className="w-3.5 h-3.5 text-sky-600" />
-                    <span>Website</span>
-                  </a>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </div>
