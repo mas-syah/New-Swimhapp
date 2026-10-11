@@ -60,10 +60,6 @@ export function Footer() {
             <Link to="/terms" className="hover:text-[#D4FF00] transition-colors font-bold text-white">
               Syarat & Ketentuan
             </Link>
-            <span className="text-white/20">•</span>
-            <Link to="/admin" className="hover:text-white/60 transition-colors text-white/40">
-              Admin
-            </Link>
           </div>
 
           <div className="mt-4 text-[11px] text-white/50">

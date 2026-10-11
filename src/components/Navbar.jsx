@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, LogOut, User } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 export function Navbar() {
@@ -117,13 +117,6 @@ export function Navbar() {
               <span>Masuk</span>
             </button>
           )}
-
-          <Link to="/admin" data-testid="navbar-admin-btn">
-            <div className="px-4 h-9 rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white text-[12px] font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95">
-              <span>Admin</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[#D4FF00]" />
-            </div>
-          </Link>
         </div>
       </div>
     </header>
