@@ -839,39 +839,66 @@ export function CheckTicket() {
 
         {/* Filter Tabs when tickets exist */}
         {userBookings.length > 0 && (
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100/80 rounded-2xl w-fit">
+          <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-grid gap-1.5 p-1.5 bg-slate-100/90 rounded-2xl border border-slate-200/60">
             <button
               type="button"
               onClick={() => setActiveTabFilter("all")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 sm:px-5 rounded-xl text-xs font-bold transition-all cursor-pointer sm:min-w-[110px] ${
                 activeTabFilter === "all"
                   ? "bg-white text-[#0B2A6F] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
               }`}
             >
-              Semua ({userBookings.length})
+              <span>Semua</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums ${
+                  activeTabFilter === "all"
+                    ? "bg-blue-100/80 text-[#0B2A6F]"
+                    : "bg-slate-200/80 text-slate-600"
+                }`}
+              >
+                {userBookings.length}
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTabFilter("active")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 sm:px-5 rounded-xl text-xs font-bold transition-all cursor-pointer sm:min-w-[110px] ${
                 activeTabFilter === "active"
                   ? "bg-white text-emerald-800 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
               }`}
             >
-              Valid & Aktif ({activeCount})
+              <span>Aktif</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums ${
+                  activeTabFilter === "active"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-slate-200/80 text-slate-600"
+                }`}
+              >
+                {activeCount}
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTabFilter("completed")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 sm:px-5 rounded-xl text-xs font-bold transition-all cursor-pointer sm:min-w-[110px] ${
                 activeTabFilter === "completed"
                   ? "bg-white text-slate-800 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
               }`}
             >
-              Riwayat / Selesai ({completedCount})
+              <span>Riwayat</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums ${
+                  activeTabFilter === "completed"
+                    ? "bg-slate-200 text-slate-800"
+                    : "bg-slate-200/80 text-slate-600"
+                }`}
+              >
+                {completedCount}
+              </span>
             </button>
           </div>
         )}
