@@ -19,6 +19,7 @@ import {
   Copy,
   Instagram,
   Globe,
+  Info,
 } from "lucide-react";
 import { api, formatRupiah, directionsUrl } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,9 @@ export function PoolDetail() {
 
   // Floating tariff & action bar: auto-hide when scrolled to or past the tariff/booking card section
   const [showFloatingTariff, setShowFloatingTariff] = useState(true);
+  const [isInfoMinimized, setIsInfoMinimized] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
   const cardSectionRef = useRef(null);
 
   useEffect(() => {
@@ -1146,34 +1150,57 @@ export function PoolDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Floating Tariff & Action Bar (Auto-hide ketika scroll melewati card section tarif) */}
+      {/* Static Floating Bar: Informasi Ticketing Kolam Dalam Pengembangan */}
       <div
-        className={`lg:hidden fixed bottom-[84px] md:bottom-5 left-4 right-4 max-w-md md:max-w-lg mx-auto z-40 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-[0_16px_36px_rgba(11,42,111,0.18)] flex items-center justify-between transition-all duration-300 ease-in-out ${
-          showFloatingTariff
-            ? "opacity-100 translate-y-0 pointer-events-auto"
-            : "opacity-0 translate-y-4 pointer-events-none"
+        className={`fixed bottom-[84px] md:bottom-5 z-40 transition-all duration-300 pointer-events-auto ${
+          isInfoMinimized
+            ? "right-4 left-auto"
+            : "left-4 right-4 max-w-2xl mx-auto bg-[#0E131F] rounded-[28px] px-5 py-4 shadow-[0_20px_48px_rgba(14,19,31,0.35)] flex items-start justify-between gap-3 text-white"
         }`}
+        data-testid="pool-ticketing-dev-floating-bar"
       >
-        <div>
-          <span className="text-[10px] text-slate-500 font-semibold block uppercase tracking-wider">
-            {totalQuantity > 0 ? `${totalQuantity} Tiket Dipilih` : `Tiket Masuk (${isWeekend ? "Weekend" : "Weekday"})`}
-          </span>
-          <div className="flex items-baseline gap-1">
-            <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-sm sm:text-base text-[#0B2A6F] tabular-nums">
-              {formatRupiah(totalPrice > 0 ? totalPrice : pool?.ticket_types?.[0]?.price_weekday || pool?.ticket_types?.[0]?.price || pool?.price_from || pool?.price || 0)}
-            </span>
-            {totalQuantity === 0 && <span className="text-[10px] text-slate-500 font-medium">/orang</span>}
-          </div>
-        </div>
-        <Button
-          type="button"
-          onClick={handleMobileBookClick}
-          className="h-10 px-5 text-xs sm:text-sm font-bold rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white shadow-md active:scale-95 transition-all gap-1.5"
-          data-testid="mobile-sticky-book-btn"
-        >
-          <Waves className="w-3.5 h-3.5 text-[#D4FF00]" />
-          <span>Pesan Tiket</span>
-        </Button>
+        {isInfoMinimized ? (
+          <button
+            type="button"
+            onClick={() => setIsInfoMinimized(false)}
+            className="w-12 h-12 rounded-full bg-[#0E131F] text-white border border-white/15 shadow-[0_12px_28px_rgba(14,19,31,0.45)] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer relative"
+            aria-label="Tampilkan info ticketing kolam"
+            title="Info Ticketing Kolam"
+          >
+            <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center">
+              <Info className="w-4 h-4 text-[#0E131F]" />
+            </div>
+            <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#D4FF00] border-2 border-[#0E131F]" />
+          </button>
+        ) : (
+          <>
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
+                  <Waves className="w-4 h-4 text-[#0E131F]" />
+                </div>
+                <span className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                  Fitur Ticketing Kolam
+                </span>
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-white/90">
+                  Dalam Pengembangan
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#94A3B8] leading-relaxed">
+                Pemesanan e-tiket kolam renang saat ini masih dalam tahap pengembangan. Silakan kunjungi atau hubungi pengelola kolam secara langsung.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsInfoMinimized(true)}
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors shrink-0 cursor-pointer"
+              aria-label="Perkecil informasi menjadi ikon"
+              title="Minimize info"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </>
+        )}
       </div>
     </motion.div>
   );
