@@ -3,14 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 import { Star, Waves } from "lucide-react";
 import { formatRupiah, typeLabel } from "@/lib/apiClient";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { getProviderSlug } from "@/lib/utils";
 
 export function ProviderCard({ provider }) {
   const navigate = useNavigate();
   const [imageError, setImageError] = useState(false);
+  const slug = getProviderSlug(provider);
 
   return (
     <article
-      onClick={() => navigate(`/providers/${provider.id}`, { state: { provider } })}
+      onClick={() => navigate(`/providers/${slug}`, { state: { provider } })}
       className="group bg-white rounded-[24px] overflow-hidden border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.08)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.14)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 flex flex-col justify-between cursor-pointer h-full"
       data-testid={`provider-card-${provider.id}`}
     >
@@ -18,7 +20,7 @@ export function ProviderCard({ provider }) {
         {/* Clickable Image Container with flush top, left, and right */}
         <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#2EC4B6] via-[#5AA2D8] to-[#8FC3E8]">
           <Link
-            to={`/providers/${provider.id}`}
+            to={`/providers/${slug}`}
             state={{ provider }}
             className="block w-full h-full cursor-pointer relative"
             data-testid={`provider-card-image-${provider.id}`}
@@ -74,7 +76,7 @@ export function ProviderCard({ provider }) {
         <div className="p-4 flex-1 flex flex-col justify-between">
           <div>
             <Link
-              to={`/providers/${provider.id}`}
+              to={`/providers/${slug}`}
               state={{ provider }}
               onClick={(e) => e.stopPropagation()}
               className="block group/title"

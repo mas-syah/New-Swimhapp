@@ -12,6 +12,7 @@ import {
   orderBy,
 } from "firebase/firestore";
 import { db, auth } from "./firebase";
+import { matchesSlugOrId } from "./utils";
 
 export const OperationType = {
   CREATE: "create",
@@ -378,15 +379,22 @@ export async function getFirestoreProviders({ type, city, q } = {}) {
 }
 
 export async function getFirestoreProviderById(pid) {
-  const path = `providers/${pid}`;
   try {
     const snap = await getDoc(doc(db, "providers", pid));
     if (snap.exists()) return { id: snap.id, ...snap.data() };
-    return initialProviders.find((p) => p.id === pid) || null;
   } catch (err) {
-    console.warn("Firestore provider read notice, using fallback:", err);
-    return initialProviders.find((p) => p.id === pid) || null;
+    // Continue to slug-based lookup
   }
+
+  try {
+    const all = await getFirestoreProviders();
+    const match = all.find((p) => matchesSlugOrId(p, pid));
+    if (match) return match;
+  } catch (err) {
+    console.warn("Firestore provider slug lookup fallback notice:", err);
+  }
+
+  return initialProviders.find((p) => matchesSlugOrId(p, pid)) || null;
 }
 
 export async function addFirestoreProvider(data) {
@@ -463,15 +471,22 @@ export async function getFirestorePools({ city, q } = {}) {
 }
 
 export async function getFirestorePoolById(pid) {
-  const path = `pools/${pid}`;
   try {
     const snap = await getDoc(doc(db, "pools", pid));
-    if (!snap.exists()) return initialPools.find((p) => p.id === pid) || null;
-    return { id: snap.id, ...snap.data() };
+    if (snap.exists()) return { id: snap.id, ...snap.data() };
   } catch (err) {
-    console.warn("Firestore pool read notice, using fallback:", err);
-    return initialPools.find((p) => p.id === pid) || null;
+    // Continue to slug-based lookup
   }
+
+  try {
+    const all = await getFirestorePools();
+    const match = all.find((p) => matchesSlugOrId(p, pid));
+    if (match) return match;
+  } catch (err) {
+    console.warn("Firestore pool slug lookup fallback notice:", err);
+  }
+
+  return initialPools.find((p) => matchesSlugOrId(p, pid)) || null;
 }
 
 export async function addFirestorePool(data) {

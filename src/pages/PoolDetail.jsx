@@ -33,6 +33,8 @@ import {
 import { Reviews } from "@/components/Reviews";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { SEO } from "@/components/SEO";
+import { getPoolSlug } from "@/lib/utils";
 
 export function PoolDetail() {
   const { pid } = useParams();
@@ -138,6 +140,15 @@ export function PoolDetail() {
   useEffect(() => {
     fetchPool();
   }, [pid]);
+
+  useEffect(() => {
+    if (pool) {
+      const canonicalSlug = getPoolSlug(pool);
+      if (canonicalSlug && pid !== canonicalSlug && typeof window !== "undefined") {
+        window.history.replaceState(null, "", `/pools/${canonicalSlug}`);
+      }
+    }
+  }, [pool, pid]);
 
   const isWeekend = useMemo(() => {
     if (!visitDate) return false;
@@ -352,6 +363,39 @@ export function PoolDetail() {
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8 pb-28"
     >
+      <SEO
+        title={`${pool.name} - Tiket & Fasilitas Kolam Renang ${pool.city} | SwimHub`}
+        description={`${pool.name} di ${pool.city}: ${pool.description ? pool.description.slice(0, 140) : "Fasilitas kolam renang lengkap"}... Pesan tiket online sekarang di SwimHub.`}
+        image={pool.image}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "SportsActivityLocation",
+          "name": pool.name,
+          "description": pool.description,
+          "image": pool.image,
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": pool.address,
+            "addressLocality": pool.city,
+            "addressCountry": "ID"
+          },
+          ...(pool.lat && pool.lng ? {
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": pool.lat,
+              "longitude": pool.lng
+            }
+          } : {}),
+          ...(pool.review_count > 0 ? {
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": pool.rating,
+              "reviewCount": pool.review_count
+            }
+          } : {})
+        }}
+      />
+
       {/* Breadcrumb */}
       <div className="flex items-center justify-between">
         <Link

@@ -3,14 +3,22 @@ import { getAuth } from "firebase/auth";
 import { initializeFirestore, doc, getDocFromServer } from "firebase/firestore";
 import firebaseConfig from "../../firebase-applet-config.json";
 
-const app = initializeApp(firebaseConfig);
+// Allow overriding authDomain with a custom branded domain in production (e.g. auth.swimhub.id)
+const resolvedConfig = {
+  ...firebaseConfig,
+  authDomain:
+    (typeof import.meta !== "undefined" && import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN) ||
+    firebaseConfig.authDomain,
+};
+
+const app = initializeApp(resolvedConfig);
 
 // CRITICAL: The app will break without firebaseConfig.firestoreDatabaseId
-// Using experimentalAutoDetectLongPolling prevents WebChannel 10-second backend connection timeouts in preview/proxy environments.
+// Using experimentalForceLongPolling completely prevents the WebChannel 10-second backend connection timeout in proxy/cloud run environments.
 export const db = initializeFirestore(
   app,
   {
-    experimentalAutoDetectLongPolling: true,
+    experimentalForceLongPolling: true,
   },
   firebaseConfig.firestoreDatabaseId
 );
@@ -21,9 +29,7 @@ export async function testFirestoreConnection() {
   try {
     await getDocFromServer(doc(db, "test", "connection"));
   } catch (error) {
-    if (error instanceof Error && error.message.includes("the client is offline")) {
-      console.warn("Firestore connection check: client operates in offline mode until connection is established.");
-    }
+    // Graceful fallback: Firestore operates via offline cache and long-polling
   }
 }
 

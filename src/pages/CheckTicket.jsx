@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
+import { SEO } from "@/components/SEO";
 
 export function CheckTicket() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -151,6 +152,17 @@ export function CheckTicket() {
     }
   };
 
+  // Auto-dismiss "Tiket Tidak Ditemukan" or empty input error after 5 seconds
+  useEffect(() => {
+    if (errorMsg || isEmptyError) {
+      const timer = setTimeout(() => {
+        setErrorMsg("");
+        setIsEmptyError(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [errorMsg, isEmptyError]);
+
   useEffect(() => {
     if (initialCode) {
       verifyTicket(initialCode);
@@ -263,6 +275,10 @@ export function CheckTicket() {
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 md:px-8 pt-6 sm:pt-8 pb-32 sm:pb-36 space-y-8">
+      <SEO
+        title="Cek Status E-Tiket & Verifikasi QR Code | SwimHub"
+        description="Periksa status reservasi tiket kolam renang SwimHub, unduh bukti booking resmi, dan dapatkan QR code untuk akses masuk loket kolam renang."
+      />
       {/* 1. Header Hero with SwimHub Signature Style */}
       <div className="text-center space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-[#0B2A6F] text-xs font-bold shadow-2xs mb-1">
@@ -294,6 +310,7 @@ export function CheckTicket() {
               onChange={(e) => {
                 setTicketCode(e.target.value.toUpperCase());
                 if (isEmptyError) setIsEmptyError(false);
+                if (errorMsg) setErrorMsg("");
               }}
               className={`pl-11 pr-10 h-12 uppercase tracking-wider font-mono font-bold text-[#0B2A6F] text-xs sm:text-sm rounded-full transition-all border-0 shadow-none focus-visible:ring-0 ${
                 isEmptyError
@@ -433,9 +450,20 @@ export function CheckTicket() {
       {/* Fallback 2: Tiket Tidak Ditemukan */}
       {!loading && !isEmptyError && errorMsg && (
         <div
-          className="max-w-2xl mx-auto p-6 sm:p-7 rounded-[28px] bg-rose-50/90 border border-rose-200 text-center space-y-3 shadow-xs animate-in fade-in"
+          className="relative max-w-2xl mx-auto p-6 sm:p-7 rounded-[28px] bg-rose-50/90 border border-rose-200 text-center space-y-3 shadow-xs animate-in fade-in slide-in-from-top-2 duration-300"
           data-testid="ticket-not-found"
         >
+          {/* Close button */}
+          <button
+            type="button"
+            onClick={() => setErrorMsg("")}
+            className="absolute top-4 right-4 p-1.5 rounded-full text-rose-400 hover:text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
+            title="Tutup pesan ini"
+            aria-label="Tutup pesan"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
           <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto shadow-2xs">
             <AlertCircle className="w-6 h-6" />
           </div>
@@ -447,17 +475,32 @@ export function CheckTicket() {
             memesan saat login, tiket dapat dipilih langsung dari daftar tiket
             di bawah.
           </p>
-          <div className="pt-2 flex justify-center gap-2">
+
+          <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2">
             <Link to="/pools">
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-full text-xs font-bold border-rose-200 hover:bg-rose-100/50 text-rose-900"
+                className="rounded-full text-xs font-bold border-rose-200 hover:bg-rose-100/50 text-rose-900 cursor-pointer"
               >
                 Jelajahi Kolam Renang
               </Button>
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg("");
+                inputRef.current?.focus();
+              }}
+              className="text-[11px] font-bold text-rose-800 hover:underline px-3 py-1 cursor-pointer"
+            >
+              Coba Kode Lain
+            </button>
           </div>
+
+          <span className="text-[10px] text-rose-500 font-medium block pt-1">
+            ⏱️ Pesan ini otomatis hilang dalam 5 detik
+          </span>
         </div>
       )}
 

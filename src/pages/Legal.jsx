@@ -17,6 +17,7 @@ import {
   PhoneCall,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SEO } from "@/components/SEO";
 
 export function Legal({ initialTab = "privacy" }) {
   const location = useLocation();
@@ -50,6 +51,10 @@ export function Legal({ initialTab = "privacy" }) {
 
   return (
     <div className="flex-1 bg-[#F8FAFC] pb-16">
+      <SEO
+        title={activeTab === "privacy" ? "Kebijakan Privasi Pengguna | SwimHub Indonesia" : "Syarat & Ketentuan Layanan | SwimHub Indonesia"}
+        description="Pelajari ketentuan penggunaan platform, perlindungan privasi data pribadi pengguna (UU PDP), dan tata tertib pemesanan tiket kolam renang di SwimHub."
+      />
       {/* Top Breadcrumb & Actions Bar */}
       <div className="bg-white border-b border-slate-200/80 sticky top-0 md:top-[72px] z-30 shadow-xs">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-8 py-3.5 flex items-center justify-between gap-4">

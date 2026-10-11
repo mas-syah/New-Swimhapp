@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { api } from "@/lib/apiClient";
+import { SEO } from "@/components/SEO";
 
 export function About() {
   const [form, setForm] = useState({
@@ -115,6 +116,10 @@ export function About() {
 
   return (
     <div className="flex-1 bg-[#F8FAFC] pb-28 md:pb-16 text-[#0F172A]">
+      <SEO
+        title="Tentang SwimHub Indonesia & Layanan Kontak Kemitraan"
+        description="Mengenal SwimHub Indonesia: platform agregator resmi direktori fasilitas kolam renang, akademi renang, dan tiket renang online di Indonesia."
+      />
       {/* Top Breadcrumb & Status Bar */}
       <div className="bg-white border-b border-slate-200/80 sticky top-0 md:top-[72px] z-30 shadow-xs">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-3 flex items-center justify-between gap-4">

@@ -426,6 +426,40 @@ function genCode(prefix = "TKT") {
   return `${prefix}-${str}`;
 }
 
+function slugify(text: string): string {
+  if (!text) return "";
+  return String(text)
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function getPoolSlug(pool: Pool): string {
+  if (!pool) return "";
+  const nameSlug = slugify(pool.name);
+  const citySlug = pool.city ? slugify(pool.city) : "";
+  return citySlug && !nameSlug.includes(citySlug) ? `${nameSlug}-${citySlug}` : nameSlug || pool.id;
+}
+
+function getProviderSlug(provider: Provider): string {
+  if (!provider) return "";
+  const nameSlug = slugify(provider.name);
+  const citySlug = provider.city ? slugify(provider.city) : "";
+  return citySlug && !nameSlug.includes(citySlug) ? `${nameSlug}-${citySlug}` : nameSlug || provider.id;
+}
+
+function matchesSlugOrId(item: { id: string; name: string; city?: string }, param: string): boolean {
+  if (!item || !param) return false;
+  const p = String(param).toLowerCase().trim();
+  if (String(item.id).toLowerCase() === p) return true;
+  const nameSlug = slugify(item.name);
+  const citySlug = item.city ? slugify(item.city) : "";
+  const fullSlug = citySlug && !nameSlug.includes(citySlug) ? `${nameSlug}-${citySlug}` : nameSlug;
+  return fullSlug === p || nameSlug === p;
+}
+
 function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
   const token = req.headers["x-admin-token"] as string;
   if (!token) {
@@ -547,7 +581,7 @@ async function startServer() {
   });
 
   apiRouter.get("/providers/:pid", (req, res) => {
-    const doc = providers.find((p) => p.id === req.params.pid);
+    const doc = providers.find((p) => matchesSlugOrId(p, req.params.pid));
     if (!doc) return res.status(404).json({ detail: "Penyedia tidak ditemukan" });
     res.json(doc);
   });
@@ -599,7 +633,7 @@ async function startServer() {
   });
 
   apiRouter.get("/pools/:pid", (req, res) => {
-    const doc = pools.find((p) => p.id === req.params.pid);
+    const doc = pools.find((p) => matchesSlugOrId(p, req.params.pid));
     if (!doc) return res.status(404).json({ detail: "Kolam tidak ditemukan" });
     res.json(doc);
   });
@@ -936,6 +970,84 @@ async function startServer() {
   });
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
+  });
+
+  // Robots.txt for Search Engines and AI Crawlers (AEO / GEO)
+  app.get("/robots.txt", (_req, res) => {
+    res.type("text/plain");
+    res.send(
+`User-agent: *
+Allow: /
+Disallow: /api/admin
+Disallow: /admin
+
+# Allow Generative Engine & Answer Engine Crawlers
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: /sitemap.xml
+`
+    );
+  });
+
+  // Dynamic Sitemap for SEO & GEO Indexing
+  app.get("/sitemap.xml", (req, res) => {
+    const host = req.get("host") || "swimhub.id";
+    const protocol = req.protocol === "https" || req.get("x-forwarded-proto") === "https" ? "https" : "http";
+    const baseUrl = `${protocol}://${host}`;
+    const today = new Date().toISOString().split("T")[0];
+
+    const staticUrls = [
+      { loc: `${baseUrl}/`, priority: "1.0", changefreq: "daily" },
+      { loc: `${baseUrl}/pools`, priority: "0.9", changefreq: "daily" },
+      { loc: `${baseUrl}/providers`, priority: "0.9", changefreq: "daily" },
+      { loc: `${baseUrl}/check-ticket`, priority: "0.8", changefreq: "weekly" },
+      { loc: `${baseUrl}/about`, priority: "0.7", changefreq: "monthly" },
+      { loc: `${baseUrl}/legal`, priority: "0.5", changefreq: "monthly" },
+    ];
+
+    const poolUrls = pools.map((p) => ({
+      loc: `${baseUrl}/pools/${getPoolSlug(p)}`,
+      priority: "0.8",
+      changefreq: "weekly",
+    }));
+
+    const providerUrls = providers.map((p) => ({
+      loc: `${baseUrl}/providers/${getProviderSlug(p)}`,
+      priority: "0.8",
+      changefreq: "weekly",
+    }));
+
+    const allUrls = [...staticUrls, ...poolUrls, ...providerUrls];
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${allUrls
+  .map(
+    (u) => `  <url>
+    <loc>${u.loc}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+  )
+  .join("\n")}
+</urlset>`;
+
+    res.type("application/xml");
+    res.send(xml);
   });
 
   // Mount API router

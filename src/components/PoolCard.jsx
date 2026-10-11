@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Star, Waves } from "lucide-react";
 import { formatRupiah } from "@/lib/apiClient";
+import { getPoolSlug } from "@/lib/utils";
 
 export function PoolCard({ pool }) {
   const navigate = useNavigate();
   const [imageError, setImageError] = useState(false);
+  const slug = getPoolSlug(pool);
   const minTicketPrice = (() => {
     if (pool.ticket_types && pool.ticket_types.length > 0) {
       const valid = pool.ticket_types
@@ -18,7 +20,7 @@ export function PoolCard({ pool }) {
 
   return (
     <article
-      onClick={() => navigate(`/pools/${pool.id}`, { state: { pool } })}
+      onClick={() => navigate(`/pools/${slug}`, { state: { pool } })}
       className="group bg-white rounded-[24px] overflow-hidden border border-black/[0.06] shadow-[0_20px_40px_rgba(11,42,111,0.08)] hover:shadow-[0_24px_48px_rgba(11,42,111,0.14)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 flex flex-col justify-between cursor-pointer h-full"
       data-testid={`pool-card-${pool.id}`}
     >
@@ -26,7 +28,7 @@ export function PoolCard({ pool }) {
         {/* Clickable Image Container with flush top, left, and right */}
         <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#2EC4B6] via-[#5AA2D8] to-[#8FC3E8]">
           <Link
-            to={`/pools/${pool.id}`}
+            to={`/pools/${slug}`}
             state={{ pool }}
             className="block w-full h-full cursor-pointer relative"
             data-testid={`pool-card-image-${pool.id}`}
@@ -82,7 +84,7 @@ export function PoolCard({ pool }) {
         <div className="p-4 flex-1 flex flex-col justify-between">
           <div>
             <Link
-              to={`/pools/${pool.id}`}
+              to={`/pools/${slug}`}
               state={{ pool }}
               onClick={(e) => e.stopPropagation()}
               className="block group/title"

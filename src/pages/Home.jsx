@@ -7,6 +7,8 @@ import { PoolCard } from "@/components/PoolCard";
 import { Button } from "@/components/ui/button";
 import { AirbnbSearchBar } from "@/components/AirbnbSearch";
 import { CardsSliderSkeleton } from "@/components/CardSkeleton";
+import { SEO } from "@/components/SEO";
+import { FaqSection } from "@/components/FaqSection";
 
 export function Home() {
   const navigate = useNavigate();
@@ -191,6 +193,11 @@ export function Home() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-28 text-[#0F172A]">
+      <SEO
+        title="SwimHub | Direktori Renang & Tiket Kolam Renang Indonesia"
+        description="Pesan tiket kolam renang online dan temukan direktori terpercaya sekolah renang anak, klub atletik, pelatih privat, serta pusat terapi air di Indonesia."
+        image="/src/assets/images/hero_aquatic_center_1791295943396.jpg"
+      />
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-10 pt-3 sm:pt-6 md:py-10 pb-6 space-y-5 sm:space-y-8 md:space-y-10">
         {/* 1. SIGNATURE HERO BANNER */}
         <section className="relative z-40">
@@ -754,6 +761,9 @@ export function Home() {
               )}
             </div>
           )}
+
+          {/* AEO / GEO Search and Answer Section */}
+          <FaqSection />
         </main>
       </div>
     </div>

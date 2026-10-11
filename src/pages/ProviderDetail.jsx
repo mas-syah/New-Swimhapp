@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Reviews } from "@/components/Reviews";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { toast } from "sonner";
+import { SEO } from "@/components/SEO";
+import { getProviderSlug } from "@/lib/utils";
 
 export function ProviderDetail() {
   const { pid } = useParams();
@@ -68,6 +70,15 @@ export function ProviderDetail() {
   useEffect(() => {
     fetchProvider();
   }, [pid]);
+
+  useEffect(() => {
+    if (provider) {
+      const canonicalSlug = getProviderSlug(provider);
+      if (canonicalSlug && pid !== canonicalSlug && typeof window !== "undefined") {
+        window.history.replaceState(null, "", `/providers/${canonicalSlug}`);
+      }
+    }
+  }, [provider, pid]);
 
   const handleShare = () => {
     if (navigator.clipboard) {
@@ -126,6 +137,39 @@ export function ProviderDetail() {
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8 pb-28"
     >
+      <SEO
+        title={`${provider.name} - ${typeLabel(provider.type)} di ${provider.city} | SwimHub`}
+        description={`${provider.name} (${typeLabel(provider.type)}) di ${provider.city}: ${provider.description ? provider.description.slice(0, 140) : "Les dan pelatihan renang"}... Hubungi langsung via WhatsApp.`}
+        image={provider.image}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "SportsClub",
+          "name": provider.name,
+          "description": provider.description,
+          "image": provider.image,
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": provider.address,
+            "addressLocality": provider.city,
+            "addressCountry": "ID"
+          },
+          ...(provider.lat && provider.lng ? {
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": provider.lat,
+              "longitude": provider.lng
+            }
+          } : {}),
+          ...(provider.review_count > 0 ? {
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": provider.rating,
+              "reviewCount": provider.review_count
+            }
+          } : {})
+        }}
+      />
+
       {/* Breadcrumb & Navigation */}
       <div className="flex items-center justify-between">
         <Link

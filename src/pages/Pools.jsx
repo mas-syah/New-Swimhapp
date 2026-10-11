@@ -7,6 +7,8 @@ import { PoolCard } from "@/components/PoolCard";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/CardSkeleton";
 import { Pagination } from "@/components/Pagination";
+import { SEO } from "@/components/SEO";
+import { getPoolSlug } from "@/lib/utils";
 
 export function Pools() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -74,6 +76,21 @@ export function Pools() {
 
   return (
     <div className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8 pb-28">
+      <SEO
+        title={city && city !== "all" ? `Kolam Renang di ${city} - Pesan Tiket Masuk Online | SwimHub` : "Direktori Kolam Renang & Tiket Masuk Indonesia | SwimHub"}
+        description="Temukan kolam renang olimpiade, indoor berair hangat, waterpark, dan arena rekreasi di kotamu. Pesan tiket masuk online resmi tanpa antre."
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          "name": "Direktori Kolam Renang Indonesia",
+          "itemListElement": pools.map((p, index) => ({
+            "@type": "ListItem",
+            "position": index + 1,
+            "name": p.name,
+            "url": `https://swimhub.id/pools/${getPoolSlug(p)}`
+          }))
+        }}
+      />
       {/* Header */}
       <div className="space-y-4 border-b border-slate-200/80 pb-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">

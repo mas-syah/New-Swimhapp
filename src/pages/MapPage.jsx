@@ -22,6 +22,7 @@ import "leaflet/dist/leaflet.css";
 import { api, typeLabel, formatRupiah } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { getPoolSlug, getProviderSlug } from "@/lib/utils";
 
 // Fix Leaflet marker icons in Vite
 delete L.Icon.Default.prototype._getIconUrl;
@@ -394,7 +395,7 @@ export function MapPage() {
                         <h4 className="font-bold text-sm text-[#0B1320]">{pool.name}</h4>
                         <p className="text-slate-500 line-clamp-1">{pool.address}</p>
                         <Link
-                          to={`/pools/${pool.id}`}
+                          to={`/pools/${getPoolSlug(pool)}`}
                           state={{ pool }}
                           className="inline-block mt-2 font-medium text-sky-700 hover:underline"
                         >
@@ -438,7 +439,7 @@ export function MapPage() {
                         </h4>
                         <p className="text-slate-500 line-clamp-1">{prov.address}</p>
                         <Link
-                          to={`/providers/${prov.id}`}
+                          to={`/providers/${getProviderSlug(prov)}`}
                           state={{ provider: prov }}
                           className="inline-block mt-2 font-medium text-sky-700 hover:underline"
                         >
@@ -884,8 +885,8 @@ export function MapPage() {
                     <Link
                       to={
                         selectedItem.type === "pool"
-                          ? `/pools/${selectedItem.data.id}`
-                          : `/providers/${selectedItem.data.id}`
+                          ? `/pools/${getPoolSlug(selectedItem.data)}`
+                          : `/providers/${getProviderSlug(selectedItem.data)}`
                       }
                       state={
                         selectedItem.type === "pool"

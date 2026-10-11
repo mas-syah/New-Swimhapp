@@ -7,6 +7,8 @@ import { ProviderCard } from "@/components/ProviderCard";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/CardSkeleton";
 import { Pagination } from "@/components/Pagination";
+import { SEO } from "@/components/SEO";
+import { getProviderSlug } from "@/lib/utils";
 
 export function Providers() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -82,6 +84,21 @@ export function Providers() {
 
   return (
     <div className="mx-auto max-w-[1280px] w-full px-5 sm:px-6 md:px-10 py-8 space-y-8 pb-28">
+      <SEO
+        title={city && city !== "all" ? `Les Renang & Pelatih Privat di ${city} | SwimHub` : "Direktori Les Renang, Sekolah Renang & Terapi Air Indonesia | SwimHub"}
+        description="Temukan sekolah renang anak, kursus renang privat dewasa, klub renang atlet, dan terapi air (hidroterapi) berlisensi terdekat di kotamu."
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          "name": "Direktori Les Renang & Pelatih Indonesia",
+          "itemListElement": providers.map((p, index) => ({
+            "@type": "ListItem",
+            "position": index + 1,
+            "name": p.name,
+            "url": `https://swimhub.id/providers/${getProviderSlug(p)}`
+          }))
+        }}
+      />
       {/* Header Bar */}
       <div className="space-y-4 border-b border-slate-200/80 pb-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
