@@ -49,6 +49,8 @@ import {
   PROVIDER_TYPES,
   typeLabel,
   waLink,
+  extractCoordinatesFromMapsUrl,
+  extractImageUrlFromMapsUrl,
 } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +63,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { getPoolSlug, getProviderSlug } from "@/lib/utils";
 
 export function Admin() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -105,6 +108,7 @@ export function Admin() {
     verified: true,
     lat: -6.2,
     lng: 106.8,
+    maps_url: "",
     instagram: "",
     threads: "",
   });
@@ -134,6 +138,7 @@ export function Admin() {
     time_slots_str: "07:00 - 10:00, 10:00 - 13:00, 14:00 - 17:00, 18:00 - 21:00",
     lat: -6.21,
     lng: 106.8,
+    maps_url: "",
   });
 
   // Edit States & Forms
@@ -538,6 +543,7 @@ export function Admin() {
           : providerForm.specialties,
         lat: Number(providerForm.lat) || -6.2,
         lng: Number(providerForm.lng) || 106.8,
+        maps_url: providerForm.maps_url?.trim() || "",
         instagram: providerForm.instagram?.trim() || "",
         threads: providerForm.threads?.trim() || "",
       };
@@ -565,6 +571,7 @@ export function Admin() {
   const openEditProvider = (p) => {
     setEditingProvider({
       ...p,
+      maps_url: p.maps_url || p.google_maps_url || "",
       verified: p.verified !== undefined ? Boolean(p.verified) : true,
       specialties: Array.isArray(p.specialties) ? p.specialties.join(", ") : p.specialties || "",
       instagram: p.instagram || "",
@@ -585,12 +592,19 @@ export function Admin() {
           : editingProvider.specialties,
         lat: Number(editingProvider.lat) || -6.2,
         lng: Number(editingProvider.lng) || 106.8,
+        maps_url: editingProvider.maps_url?.trim() || "",
         instagram: editingProvider.instagram?.trim() || "",
         threads: editingProvider.threads?.trim() || "",
       };
 
       await api.put(`/providers/${editingProvider.id}`, payload, { headers: adminHeaders() });
-      toast.success("Penyedia les renang berhasil diperbarui!");
+      const targetSlug = getProviderSlug(payload);
+      toast.success("Penyedia les renang berhasil diperbarui!", {
+        action: {
+          label: "Buka Halaman",
+          onClick: () => window.open(`/providers/${targetSlug}`, "_blank"),
+        },
+      });
       setShowEditProviderModal(false);
       setEditingProvider(null);
       loadAdminData();
@@ -645,6 +659,7 @@ export function Admin() {
           : [],
         lat: Number(poolForm.lat) || -6.21,
         lng: Number(poolForm.lng) || 106.8,
+        maps_url: poolForm.maps_url?.trim() || "",
       };
 
       await api.post("/pools", payload, { headers: adminHeaders() });
@@ -692,6 +707,7 @@ export function Admin() {
 
     setEditingPool({
       ...p,
+      maps_url: p.maps_url || p.google_maps_url || "",
       gallery: loadedGallery,
       ticket_types: loadedTicketTypes,
       has_time_slots: loadedTimeSlots.length > 0,
@@ -743,10 +759,17 @@ export function Admin() {
         time_slots: finalTimeSlots,
         lat: Number(editingPool.lat) || -6.21,
         lng: Number(editingPool.lng) || 106.8,
+        maps_url: editingPool.maps_url?.trim() || "",
       };
 
       await api.put(`/pools/${editingPool.id}`, payload, { headers: adminHeaders() });
-      toast.success("Data kolam renang berhasil diperbarui!");
+      const targetSlug = getPoolSlug(payload);
+      toast.success("Data kolam renang berhasil diperbarui!", {
+        action: {
+          label: "Buka Halaman",
+          onClick: () => window.open(`/pools/${targetSlug}`, "_blank"),
+        },
+      });
       setShowEditPoolModal(false);
       setEditingPool(null);
       loadAdminData();
@@ -1255,6 +1278,16 @@ export function Admin() {
                           <td className="p-4">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-sm text-[#0A192F]">{p.name}</span>
+                              <a
+                                href={`/providers/${getProviderSlug(p)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#006BFF] hover:bg-blue-100 text-[10px] font-bold transition-colors"
+                                title="Buka Halaman Detail Pelatih (Tab Baru)"
+                              >
+                                <span>Lihat</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
                               {p.verified ? (
                                 <VerifiedBadge
                                   size="pill"
@@ -1282,6 +1315,22 @@ export function Admin() {
                             {p.review_count > 0 && p.rating > 0 ? `★ ${p.rating} (${p.review_count})` : "- (0)"}
                           </td>
                           <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                            <a
+                              href={`/providers/${getProviderSlug(p)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-block align-middle"
+                              title="Buka Halaman Detail Pelatih (Tab Baru)"
+                            >
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-2.5 rounded-lg border-slate-200 text-slate-700 hover:text-[#0B2A6F] hover:bg-slate-50 gap-1.5 text-xs font-semibold cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5 text-[#0284C7]" />
+                                <span>Lihat Halaman</span>
+                              </Button>
+                            </a>
                             <Button
                               variant="outline"
                               size="sm"
@@ -1463,7 +1512,19 @@ export function Admin() {
                       {paginatedPools.map((p) => (
                         <tr key={p.id} className="hover:bg-slate-50/80">
                           <td className="p-4">
-                            <div className="font-bold text-sm text-[#0A192F]">{p.name}</div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-sm text-[#0A192F]">{p.name}</span>
+                              <a
+                                href={`/pools/${getPoolSlug(p)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#006BFF] hover:bg-blue-100 text-[10px] font-bold transition-colors"
+                                title="Buka Halaman Detail Kolam (Tab Baru)"
+                              >
+                                <span>Lihat</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            </div>
                             <div className="text-[11px] text-slate-400">{p.open_hours}</div>
                           </td>
                           <td className="p-4 text-slate-600 max-w-xs truncate">{p.address}</td>
@@ -1493,6 +1554,22 @@ export function Admin() {
                             })}
                           </td>
                           <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                            <a
+                              href={`/pools/${getPoolSlug(p)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-block align-middle"
+                              title="Buka Halaman Detail Kolam (Tab Baru)"
+                            >
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-2.5 rounded-lg border-slate-200 text-slate-700 hover:text-[#0B2A6F] hover:bg-slate-50 gap-1.5 text-xs font-semibold cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5 text-[#0284C7]" />
+                                <span>Lihat Halaman</span>
+                              </Button>
+                            </a>
                             <Button
                               variant="outline"
                               size="sm"
@@ -1660,9 +1737,34 @@ export function Admin() {
                     <tbody className="divide-y divide-slate-100">
                       {paginatedBookings.map((b) => (
                         <tr key={b.id} className="hover:bg-slate-50/80">
-                          <td className="p-4 font-mono font-bold text-sm text-[#006BFF]">{b.code || b.ticket_code}</td>
+                          <td className="p-4 font-mono font-bold text-sm text-[#006BFF]">
+                            <div className="flex items-center gap-1.5">
+                              <span>{b.code || b.ticket_code}</span>
+                              <a
+                                href={`/check-ticket?code=${b.code || b.ticket_code}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1 rounded-md text-slate-400 hover:text-[#006BFF] hover:bg-blue-50 transition-colors"
+                                title="Buka Halaman E-Tiket Resmi (Tab Baru)"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          </td>
                           <td className="p-4">
-                            <div className="font-bold text-slate-800">{b.pool_name}</div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-slate-800">{b.pool_name}</span>
+                              <a
+                                href={`/pools/${getPoolSlug({ id: b.pool_id, name: b.pool_name })}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0284C7] bg-sky-50 px-2 py-0.5 rounded-full hover:bg-sky-100 transition-colors"
+                                title="Buka Halaman Kolam (Tab Baru)"
+                              >
+                                <span>Kolam</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            </div>
                             <div className="text-[11px] text-slate-400">{b.time_slot}</div>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {b.items && b.items.length > 0 ? (
@@ -1702,6 +1804,38 @@ export function Admin() {
                             </Badge>
                           </td>
                           <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                            <a
+                              href={`/check-ticket?code=${b.code || b.ticket_code}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-block align-middle"
+                              title="Buka Halaman E-Tiket Resmi (Tab Baru)"
+                            >
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-[11px] h-8 px-2.5 rounded-lg border-blue-200 text-[#0B2A6F] hover:bg-blue-50 font-bold gap-1 cursor-pointer"
+                              >
+                                <ExternalLink className="w-3 h-3 text-[#0284C7]" />
+                                <span>E-Tiket</span>
+                              </Button>
+                            </a>
+                            <a
+                              href={`/pools/${getPoolSlug({ id: b.pool_id, name: b.pool_name })}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-block align-middle"
+                              title="Buka Halaman Detail Kolam (Tab Baru)"
+                            >
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-[11px] h-8 px-2.5 rounded-lg border-slate-200 text-slate-700 hover:text-[#0B2A6F] hover:bg-slate-50 font-semibold gap-1 cursor-pointer"
+                              >
+                                <ExternalLink className="w-3 h-3 text-[#0284C7]" />
+                                <span>Detail Kolam</span>
+                              </Button>
+                            </a>
                             <Button
                               size="sm"
                               variant="outline"
@@ -2648,6 +2782,78 @@ export function Admin() {
                 />
               </div>
 
+              {/* Koordinat GPS & Link Google Maps */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#006BFF]" />
+                    <span>Lokasi & Navigasi Google Maps</span>
+                  </label>
+                  <span className="text-[10px] text-slate-500 font-medium">
+                    Titik pin & petunjuk arah
+                  </span>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Link Google Maps (Share Link / URL Langsung)
+                  </label>
+                  <Input
+                    type="url"
+                    placeholder="Contoh: https://maps.app.goo.gl/pFSnBUhAnFw2Sncq9"
+                    value={providerForm.maps_url || ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const coords = extractCoordinatesFromMapsUrl(val);
+                      if (coords) {
+                        setProviderForm({ ...providerForm, maps_url: val, lat: coords.lat, lng: coords.lng });
+                      } else {
+                        setProviderForm({ ...providerForm, maps_url: val });
+                      }
+                    }}
+                    className="bg-white text-xs"
+                    data-testid="add-provider-maps-url"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    💡 <em>Bisa langsung pakai link Google Maps</em> (contoh: <code>https://maps.app.goo.gl/...</code>). Tombol <strong>Petunjuk Arah</strong> di aplikasi akan langsung membuka link ini!
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-200/70">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                      Latitude (Garis Lintang)
+                    </label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="Contoh: -6.2185"
+                      value={providerForm.lat ?? ""}
+                      onChange={(e) => setProviderForm({ ...providerForm, lat: e.target.value })}
+                      className="bg-white font-mono text-xs"
+                      data-testid="add-provider-lat"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                      Longitude (Garis Bujur)
+                    </label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="Contoh: 106.8025"
+                      value={providerForm.lng ?? ""}
+                      onChange={(e) => setProviderForm({ ...providerForm, lng: e.target.value })}
+                      className="bg-white font-mono text-xs"
+                      data-testid="add-provider-lng"
+                    />
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-tight">
+                  * Koordinat Latitude & Longitude otomatis terisi jika link memuat koordinat, dan digunakan untuk menandai pin di Peta Interaktif.
+                </p>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">Harga Mulai (Rp)</label>
@@ -2784,6 +2990,78 @@ export function Admin() {
                   value={poolForm.address}
                   onChange={(e) => setPoolForm({ ...poolForm, address: e.target.value })}
                 />
+              </div>
+
+              {/* Koordinat GPS & Link Google Maps */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#006BFF]" />
+                    <span>Lokasi & Navigasi Google Maps</span>
+                  </label>
+                  <span className="text-[10px] text-slate-500 font-medium">
+                    Titik pin & petunjuk arah
+                  </span>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    Link Google Maps (Share Link / URL Langsung)
+                  </label>
+                  <Input
+                    type="url"
+                    placeholder="Contoh: https://maps.app.goo.gl/pFSnBUhAnFw2Sncq9"
+                    value={poolForm.maps_url || ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const coords = extractCoordinatesFromMapsUrl(val);
+                      if (coords) {
+                        setPoolForm({ ...poolForm, maps_url: val, lat: coords.lat, lng: coords.lng });
+                      } else {
+                        setPoolForm({ ...poolForm, maps_url: val });
+                      }
+                    }}
+                    className="bg-white text-xs"
+                    data-testid="add-pool-maps-url"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    💡 <em>Bisa langsung pakai link Google Maps</em> (contoh: <code>https://maps.app.goo.gl/...</code>). Tombol <strong>Petunjuk Arah</strong> di aplikasi akan langsung membuka link ini!
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-200/70">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                      Latitude (Garis Lintang)
+                    </label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="Contoh: -6.2185"
+                      value={poolForm.lat ?? ""}
+                      onChange={(e) => setPoolForm({ ...poolForm, lat: e.target.value })}
+                      className="bg-white font-mono text-xs"
+                      data-testid="add-pool-lat"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                      Longitude (Garis Bujur)
+                    </label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="Contoh: 106.8025"
+                      value={poolForm.lng ?? ""}
+                      onChange={(e) => setPoolForm({ ...poolForm, lng: e.target.value })}
+                      className="bg-white font-mono text-xs"
+                      data-testid="add-pool-lng"
+                    />
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-tight">
+                  * Koordinat Latitude & Longitude otomatis terisi jika link memuat koordinat, dan digunakan untuk menandai pin di Peta Interaktif.
+                </p>
               </div>
 
               <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -2960,7 +3238,11 @@ export function Admin() {
                 <div className="flex items-center gap-2">
                   <Input
                     value={poolForm.image}
-                    onChange={(e) => setPoolForm({ ...poolForm, image: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const extracted = extractImageUrlFromMapsUrl(val);
+                      setPoolForm({ ...poolForm, image: extracted || val });
+                    }}
                     placeholder="https://... atau /src/assets/images/..."
                     required
                   />
@@ -3000,8 +3282,10 @@ export function Admin() {
                           placeholder={`URL Foto Galeri #${gIdx + 1} (https://...)`}
                           value={imgUrl}
                           onChange={(e) => {
+                            const val = e.target.value;
+                            const extracted = extractImageUrlFromMapsUrl(val);
                             const updated = [...poolForm.gallery];
-                            updated[gIdx] = e.target.value;
+                            updated[gIdx] = extracted || val;
                             setPoolForm({ ...poolForm, gallery: updated });
                           }}
                           className="flex-1 bg-white"
@@ -3074,8 +3358,20 @@ export function Admin() {
       {/* Edit Provider Modal */}
       <Dialog open={showEditProviderModal} onOpenChange={setShowEditProviderModal}>
         <DialogContent className="max-w-lg max-h-[85vh] flex flex-col p-6 overflow-hidden">
-          <DialogHeader className="shrink-0 pb-2 border-b border-slate-100">
+          <DialogHeader className="shrink-0 pb-2 border-b border-slate-100 flex flex-row items-center justify-between">
             <DialogTitle>Edit Data Penyedia / Pelatih Renang</DialogTitle>
+            {editingProvider && (
+              <a
+                href={`/providers/${getProviderSlug(editingProvider)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-[#006BFF] text-xs font-bold transition-colors"
+                title="Buka halaman detail pelatih di tab baru untuk cek hasil update"
+              >
+                <span>Lihat Halaman</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
           </DialogHeader>
           {editingProvider && (
             <form onSubmit={handleUpdateProvider} className="flex-1 flex flex-col min-h-0 pt-2" data-testid="edit-provider-form">
@@ -3118,6 +3414,78 @@ export function Admin() {
                     value={editingProvider.address || ""}
                     onChange={(e) => setEditingProvider({ ...editingProvider, address: e.target.value })}
                   />
+                </div>
+
+                {/* Koordinat GPS & Link Google Maps */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#006BFF]" />
+                      <span>Lokasi & Navigasi Google Maps</span>
+                    </label>
+                    <span className="text-[10px] text-slate-500 font-medium">
+                      Titik pin & petunjuk arah
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                      Link Google Maps (Share Link / URL Langsung)
+                    </label>
+                    <Input
+                      type="url"
+                      placeholder="Contoh: https://maps.app.goo.gl/pFSnBUhAnFw2Sncq9"
+                      value={editingProvider.maps_url || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const coords = extractCoordinatesFromMapsUrl(val);
+                        if (coords) {
+                          setEditingProvider({ ...editingProvider, maps_url: val, lat: coords.lat, lng: coords.lng });
+                        } else {
+                          setEditingProvider({ ...editingProvider, maps_url: val });
+                        }
+                      }}
+                      className="bg-white text-xs"
+                      data-testid="edit-provider-maps-url"
+                    />
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      💡 <em>Bisa langsung pakai link Google Maps</em> (contoh: <code>https://maps.app.goo.gl/...</code>). Tombol <strong>Petunjuk Arah</strong> di aplikasi akan langsung membuka link ini!
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-200/70">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                        Latitude (Garis Lintang)
+                      </label>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="Contoh: -6.2185"
+                        value={editingProvider.lat ?? ""}
+                        onChange={(e) => setEditingProvider({ ...editingProvider, lat: e.target.value })}
+                        className="bg-white font-mono text-xs"
+                        data-testid="edit-provider-lat"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                        Longitude (Garis Bujur)
+                      </label>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="Contoh: 106.8025"
+                        value={editingProvider.lng ?? ""}
+                        onChange={(e) => setEditingProvider({ ...editingProvider, lng: e.target.value })}
+                        className="bg-white font-mono text-xs"
+                        data-testid="edit-provider-lng"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-400 leading-tight">
+                    * Koordinat Latitude & Longitude otomatis terisi jika link memuat koordinat, dan digunakan untuk menandai pin di Peta Interaktif.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -3224,13 +3592,26 @@ export function Admin() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 shrink-0 bg-white">
-                <Button type="button" variant="outline" size="sm" onClick={() => setShowEditProviderModal(false)}>
-                  Batal
-                </Button>
-                <Button type="submit" variant="default" size="sm" data-testid="save-edit-provider-btn">
-                  Simpan Perubahan
-                </Button>
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 shrink-0 bg-white">
+                <a
+                  href={`/providers/${getProviderSlug(editingProvider)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Buka halaman pelatih di tab baru untuk cek hasil update"
+                >
+                  <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs font-semibold text-[#0B2A6F] border-slate-200 hover:bg-slate-50 cursor-pointer">
+                    <ExternalLink className="w-3.5 h-3.5 text-[#0284C7]" />
+                    <span>Cek Halaman Detail</span>
+                  </Button>
+                </a>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setShowEditProviderModal(false)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" variant="default" size="sm" data-testid="save-edit-provider-btn">
+                    Simpan Perubahan
+                  </Button>
+                </div>
               </div>
             </form>
           )}
@@ -3240,8 +3621,20 @@ export function Admin() {
       {/* Edit Pool Modal */}
       <Dialog open={showEditPoolModal} onOpenChange={setShowEditPoolModal}>
         <DialogContent className="max-w-lg max-h-[85vh] flex flex-col p-6 overflow-hidden">
-          <DialogHeader className="shrink-0 pb-2 border-b border-slate-100">
+          <DialogHeader className="shrink-0 pb-2 border-b border-slate-100 flex flex-row items-center justify-between">
             <DialogTitle>Edit Fasilitas & Tiket Kolam Renang</DialogTitle>
+            {editingPool && (
+              <a
+                href={`/pools/${getPoolSlug(editingPool)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-[#006BFF] text-xs font-bold transition-colors"
+                title="Buka halaman detail kolam di tab baru untuk cek hasil update"
+              >
+                <span>Lihat Halaman</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
           </DialogHeader>
           {editingPool && (
             <form onSubmit={handleUpdatePool} className="flex-1 flex flex-col min-h-0 pt-2" data-testid="edit-pool-form">
@@ -3279,6 +3672,78 @@ export function Admin() {
                     value={editingPool.address || ""}
                     onChange={(e) => setEditingPool({ ...editingPool, address: e.target.value })}
                   />
+                </div>
+
+                {/* Koordinat GPS & Link Google Maps */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#006BFF]" />
+                      <span>Lokasi & Navigasi Google Maps</span>
+                    </label>
+                    <span className="text-[10px] text-slate-500 font-medium">
+                      Titik pin & petunjuk arah
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                      Link Google Maps (Share Link / URL Langsung)
+                    </label>
+                    <Input
+                      type="url"
+                      placeholder="Contoh: https://maps.app.goo.gl/pFSnBUhAnFw2Sncq9"
+                      value={editingPool.maps_url || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const coords = extractCoordinatesFromMapsUrl(val);
+                        if (coords) {
+                          setEditingPool({ ...editingPool, maps_url: val, lat: coords.lat, lng: coords.lng });
+                        } else {
+                          setEditingPool({ ...editingPool, maps_url: val });
+                        }
+                      }}
+                      className="bg-white text-xs"
+                      data-testid="edit-pool-maps-url"
+                    />
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      💡 <em>Bisa langsung pakai link Google Maps</em> (contoh: <code>https://maps.app.goo.gl/...</code>). Tombol <strong>Petunjuk Arah</strong> di aplikasi akan langsung membuka link ini!
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-200/70">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                        Latitude (Garis Lintang)
+                      </label>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="Contoh: -6.2185"
+                        value={editingPool.lat ?? ""}
+                        onChange={(e) => setEditingPool({ ...editingPool, lat: e.target.value })}
+                        className="bg-white font-mono text-xs"
+                        data-testid="edit-pool-lat"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+                        Longitude (Garis Bujur)
+                      </label>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="Contoh: 106.8025"
+                        value={editingPool.lng ?? ""}
+                        onChange={(e) => setEditingPool({ ...editingPool, lng: e.target.value })}
+                        className="bg-white font-mono text-xs"
+                        data-testid="edit-pool-lng"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-400 leading-tight">
+                    * Koordinat Latitude & Longitude otomatis terisi jika link memuat koordinat, dan digunakan untuk menandai pin di Peta Interaktif.
+                  </p>
                 </div>
 
                 <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -3452,7 +3917,11 @@ export function Admin() {
                   <div className="flex items-center gap-2">
                     <Input
                       value={editingPool.image || ""}
-                      onChange={(e) => setEditingPool({ ...editingPool, image: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const extracted = extractImageUrlFromMapsUrl(val);
+                        setEditingPool({ ...editingPool, image: extracted || val });
+                      }}
                       placeholder="https://... atau /src/assets/images/..."
                       required
                     />
@@ -3492,8 +3961,10 @@ export function Admin() {
                             placeholder={`URL Foto Galeri #${gIdx + 1} (https://...)`}
                             value={imgUrl}
                             onChange={(e) => {
+                              const val = e.target.value;
+                              const extracted = extractImageUrlFromMapsUrl(val);
                               const updated = [...(editingPool.gallery || [])];
-                              updated[gIdx] = e.target.value;
+                              updated[gIdx] = extracted || val;
                               setEditingPool({ ...editingPool, gallery: updated });
                             }}
                             className="flex-1 bg-white"
@@ -3551,13 +4022,26 @@ export function Admin() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 shrink-0 bg-white">
-                <Button type="button" variant="outline" size="sm" onClick={() => setShowEditPoolModal(false)}>
-                  Batal
-                </Button>
-                <Button type="submit" variant="default" size="sm" data-testid="save-edit-pool-btn">
-                  Simpan Perubahan
-                </Button>
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 shrink-0 bg-white">
+                <a
+                  href={`/pools/${getPoolSlug(editingPool)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Buka halaman kolam di tab baru untuk cek hasil update"
+                >
+                  <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs font-semibold text-[#0B2A6F] border-slate-200 hover:bg-slate-50 cursor-pointer">
+                    <ExternalLink className="w-3.5 h-3.5 text-[#0284C7]" />
+                    <span>Cek Halaman Detail</span>
+                  </Button>
+                </a>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setShowEditPoolModal(false)}>
+                    Batal
+                  </Button>
+                  <Button type="submit" variant="default" size="sm" data-testid="save-edit-pool-btn">
+                    Simpan Perubahan
+                  </Button>
+                </div>
               </div>
             </form>
           )}
@@ -3644,6 +4128,44 @@ export function Admin() {
                 <span className="font-extrabold text-base text-[#0B2A6F] tabular-nums">
                   {formatRupiah(selectedBookingDetail.total_price)}
                 </span>
+              </div>
+
+              {/* Shortcut buttons to view Kolam or E-Tiket */}
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <a
+                  href={`/pools/${getPoolSlug({ id: selectedBookingDetail.pool_id, name: selectedBookingDetail.pool_name })}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1"
+                  title="Buka Halaman Detail Kolam di Tab Baru"
+                >
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full h-8 text-xs font-semibold text-[#0B2A6F] border-slate-200 hover:bg-slate-50 gap-1.5 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-[#0284C7]" />
+                    <span>Lihat Halaman Kolam</span>
+                  </Button>
+                </a>
+                <a
+                  href={`/check-ticket?code=${selectedBookingDetail.code || selectedBookingDetail.ticket_code}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1"
+                  title="Buka Halaman E-Tiket Publik di Tab Baru"
+                >
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full h-8 text-xs font-semibold text-[#006BFF] border-blue-200 hover:bg-blue-50 gap-1.5 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Buka E-Tiket Publik</span>
+                  </Button>
+                </a>
               </div>
 
               <div className="flex justify-between items-center pt-2">
@@ -3834,6 +4356,17 @@ export function Admin() {
                                 Check-In
                               </Button>
                             )}
+
+                            <a
+                              href={`/pools/${getPoolSlug({ id: b.pool_id, name: b.pool_name })}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-7 px-2.5 text-[11px] rounded-lg font-semibold border border-slate-200 hover:bg-slate-50 text-[#0B2A6F] inline-flex items-center gap-1 transition-colors"
+                              title="Buka Halaman Detail Kolam di Tab Baru"
+                            >
+                              <ExternalLink className="w-3 h-3 text-[#0284C7]" />
+                              <span>Detail Kolam</span>
+                            </a>
 
                             <a
                               href={`/check-ticket?code=${ticketCode}`}

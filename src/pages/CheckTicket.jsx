@@ -747,7 +747,13 @@ export function CheckTicket() {
                   </Button>
 
                   <a
-                    href={directionsUrl({ name: booking.pool_name })}
+                    href={directionsUrl({
+                      lat: poolsMap[booking.pool_id]?.lat,
+                      lng: poolsMap[booking.pool_id]?.lng,
+                      address: poolsMap[booking.pool_id]?.address,
+                      name: booking.pool_name,
+                      maps_url: poolsMap[booking.pool_id]?.maps_url || poolsMap[booking.pool_id]?.google_maps_url,
+                    })}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

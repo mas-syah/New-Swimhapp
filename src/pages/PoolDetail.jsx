@@ -12,7 +12,6 @@ import {
   ChevronRight,
   Maximize2,
   X,
-  Calendar,
   Plus,
   Minus,
   Check,
@@ -623,6 +622,7 @@ export function PoolDetail() {
                     lng: pool.lng,
                     address: pool.address,
                     name: pool.name,
+                    maps_url: pool.maps_url || pool.google_maps_url,
                   })}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -794,10 +794,9 @@ export function PoolDetail() {
                         }
                       }}
                       required
-                      className="block w-full h-11 text-sm rounded-full border-slate-200 bg-slate-50 pl-3.5 pr-10 font-semibold text-slate-800 focus:bg-white box-border m-0 shadow-xs cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:top-0 [&::-webkit-calendar-picker-indicator]:w-11 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                      className="block w-full h-11 text-sm rounded-full border-slate-200 bg-slate-50 px-4 font-semibold text-slate-800 focus:bg-white box-border m-0 shadow-xs cursor-pointer"
                       data-testid="booking-date-input"
                     />
-                    <Calendar className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 

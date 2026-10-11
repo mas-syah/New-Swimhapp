@@ -344,10 +344,48 @@ export function formatRupiah(n) {
   return "Rp " + Number(n || 0).toLocaleString("id-ID");
 }
 
-export function directionsUrl({ lat, lng, address, name } = {}) {
+export function directionsUrl({ lat, lng, address, name, maps_url } = {}) {
+  const direct = (maps_url || "").trim();
+  if (direct && (direct.startsWith("http://") || direct.startsWith("https://"))) {
+    return direct;
+  }
   if (lat && lng) return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
   const q = encodeURIComponent(address || name || "");
   return `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+}
+
+/**
+ * Extracts latitude and longitude from Google Maps URLs (if present in the URL string)
+ */
+export function extractCoordinatesFromMapsUrl(url) {
+  if (!url || typeof url !== "string") return null;
+  // Format 1: @-6.218571,106.802542
+  const atMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (atMatch) {
+    return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+  }
+  // Format 2: ?q=-6.218571,106.802542 or &ll=-6.218571,106.802542
+  const qMatch = url.match(/[?&](?:q|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (qMatch) {
+    return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
+  }
+  return null;
+}
+
+/**
+ * Extracts direct photo image URL from Google Maps photo URLs
+ */
+export function extractImageUrlFromMapsUrl(url) {
+  if (!url || typeof url !== "string") return null;
+  const match = url.match(/!6s(https?[^!]+)/i);
+  if (match) {
+    try {
+      let img = decodeURIComponent(match[1]);
+      img = img.replace(/=w\d+-h\d+[^&?]*/, "=w1200-h800-k-no");
+      return img;
+    } catch (_) {}
+  }
+  return null;
 }
 
 export function normalizePhoneID(phone) {

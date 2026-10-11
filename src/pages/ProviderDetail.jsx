@@ -335,6 +335,7 @@ export function ProviderDetail() {
                     lng: provider.lng,
                     address: provider.address,
                     name: provider.name,
+                    maps_url: provider.maps_url || provider.google_maps_url,
                   })}
                   target="_blank"
                   rel="noopener noreferrer"

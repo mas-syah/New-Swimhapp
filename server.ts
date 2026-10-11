@@ -53,6 +53,7 @@ interface Provider {
   facebook?: string;
   tiktok?: string;
   website?: string;
+  maps_url?: string;
   created_at: string;
 }
 
@@ -75,6 +76,7 @@ interface Pool {
   time_slots: string[];
   lat: number;
   lng: number;
+  maps_url?: string;
   instagram?: string;
   threads?: string;
   created_at: string;
