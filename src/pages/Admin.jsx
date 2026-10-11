@@ -24,9 +24,22 @@ import {
   MessageCircle,
   Home,
   ArrowLeft,
+  UserCheck,
+  User,
+  Calendar,
+  Phone,
+  ExternalLink,
+  Eye,
+  Copy,
+  Check,
+  Clock,
+  MapPin,
+  QrCode,
+  DollarSign,
 } from "lucide-react";
 import { CsvImportModal } from "@/components/CsvImportModal";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { Pagination } from "@/components/Pagination";
 import {
   api,
   getAdminToken,
@@ -35,6 +48,7 @@ import {
   formatRupiah,
   PROVIDER_TYPES,
   typeLabel,
+  waLink,
 } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +78,13 @@ export function Admin() {
   const [messageSearch, setMessageSearch] = useState("");
   const [messageCategoryFilter, setMessageCategoryFilter] = useState("all");
   const [messageStatusFilter, setMessageStatusFilter] = useState("all");
+  const [members, setMembers] = useState([]);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberFilter, setMemberFilter] = useState("all"); // all | has_active | has_booking | no_booking
+  const [memberSort, setMemberSort] = useState("recent"); // recent | most_bookings | highest_spent | name
+  const [selectedMemberForTickets, setSelectedMemberForTickets] = useState(null);
+  const [showMemberTicketsModal, setShowMemberTicketsModal] = useState(false);
+  const [copiedMemberTicketCode, setCopiedMemberTicketCode] = useState(null);
   const [loading, setLoading] = useState(false);
 
   // Modal forms
@@ -301,13 +322,14 @@ export function Admin() {
   const loadAdminData = async () => {
     try {
       setLoading(true);
-      const [statsRes, provRes, poolRes, bookRes, revRes, msgRes] = await Promise.all([
+      const [statsRes, provRes, poolRes, bookRes, revRes, msgRes, usersRes] = await Promise.all([
         api.get("/stats", { headers: adminHeaders() }),
         api.get("/providers"),
         api.get("/pools"),
         api.get("/bookings", { headers: adminHeaders() }),
         api.get("/admin/reviews", { headers: adminHeaders() }),
         api.get("/messages", { headers: adminHeaders() }),
+        api.get("/users").catch(() => ({ data: [] })),
       ]);
       setStats(statsRes.data);
       setProviders(provRes.data);
@@ -315,6 +337,7 @@ export function Admin() {
       setBookings(bookRes.data);
       setReviews(revRes.data);
       setMessages(msgRes?.data || []);
+      setMembers(usersRes?.data || []);
     } catch (err) {
       console.error("Gagal mengambil data admin", err);
       if (err.response?.status === 401) {
@@ -324,6 +347,184 @@ export function Admin() {
       setLoading(false);
     }
   };
+
+  // Enriched Members Directory (combines /users with actual bookings activity)
+  const enrichedMembers = useMemo(() => {
+    const userMap = new Map();
+
+    // 1. Tambahkan seluruh member terdaftar dari koleksi /users Firestore
+    for (const u of members) {
+      const key = (u.id || u.uid || u.email || "").toLowerCase();
+      if (!key) continue;
+      userMap.set(key, {
+        id: u.id || u.uid,
+        displayName: u.displayName || u.name || "Member SwimHub",
+        email: u.email || "",
+        photoURL: u.photoURL || "",
+        phoneNumber: u.phoneNumber || u.phone || "",
+        created_at: u.created_at || "",
+        last_active: u.last_active || u.created_at || "",
+        isRegisteredAccount: true,
+        bookings: [],
+        totalSpent: 0,
+        activeTickets: 0,
+      });
+    }
+
+    // 2. Hubungkan atau tambahkan data dari koleksi bookings
+    for (const b of bookings) {
+      const uIdKey = b.user_id ? b.user_id.toLowerCase() : "";
+      const uEmailKey = b.user_email ? b.user_email.toLowerCase() : "";
+      const uPhoneKey = b.customer_phone ? b.customer_phone.replace(/[^0-9]/g, "") : "";
+
+      let memberEntry = null;
+      if (uIdKey && userMap.has(uIdKey)) {
+        memberEntry = userMap.get(uIdKey);
+      } else if (uEmailKey && userMap.has(uEmailKey)) {
+        memberEntry = userMap.get(uEmailKey);
+      }
+
+      if (!memberEntry) {
+        const primaryKey = uIdKey || uEmailKey || uPhoneKey || (b.customer_name || "cust").toLowerCase();
+        memberEntry = {
+          id: b.user_id || `cust-${b.id}`,
+          displayName: b.customer_name || "Pengunjung Kolam",
+          email: b.user_email || "",
+          photoURL: "",
+          phoneNumber: b.customer_phone || "",
+          created_at: b.created_at || new Date().toISOString(),
+          last_active: b.created_at || new Date().toISOString(),
+          isRegisteredAccount: Boolean(b.user_id),
+          bookings: [],
+          totalSpent: 0,
+          activeTickets: 0,
+        };
+        userMap.set(primaryKey, memberEntry);
+      }
+
+      if (!memberEntry.phoneNumber && b.customer_phone) {
+        memberEntry.phoneNumber = b.customer_phone;
+      }
+      if (!memberEntry.email && b.user_email) {
+        memberEntry.email = b.user_email;
+      }
+
+      memberEntry.bookings.push(b);
+      if (b.status !== "cancelled") {
+        memberEntry.totalSpent += Number(b.total_price || 0);
+      }
+      if (b.status === "confirmed") {
+        memberEntry.activeTickets += 1;
+      }
+      if (b.created_at && (!memberEntry.last_active || new Date(b.created_at) > new Date(memberEntry.last_active))) {
+        memberEntry.last_active = b.created_at;
+      }
+    }
+
+    // Sort bookings descending per member
+    for (const m of userMap.values()) {
+      m.bookings.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    }
+
+    return Array.from(userMap.values());
+  }, [members, bookings]);
+
+  // Filter & sort members
+  const filteredMembers = useMemo(() => {
+    return enrichedMembers
+      .filter((m) => {
+        if (memberSearch.trim()) {
+          const q = memberSearch.toLowerCase();
+          const matchName = (m.displayName || "").toLowerCase().includes(q);
+          const matchEmail = (m.email || "").toLowerCase().includes(q);
+          const matchPhone = (m.phoneNumber || "").toLowerCase().includes(q);
+          if (!matchName && !matchEmail && !matchPhone) return false;
+        }
+
+        if (memberFilter === "has_active") {
+          return m.activeTickets > 0;
+        }
+        if (memberFilter === "no_booking") {
+          return m.bookings.length === 0;
+        }
+        if (memberFilter === "has_booking") {
+          return m.bookings.length > 0;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (memberSort === "most_bookings") {
+          return b.bookings.length - a.bookings.length;
+        }
+        if (memberSort === "highest_spent") {
+          return b.totalSpent - a.totalSpent;
+        }
+        if (memberSort === "name") {
+          return (a.displayName || "").localeCompare(b.displayName || "");
+        }
+        return new Date(b.last_active || b.created_at || 0) - new Date(a.last_active || a.created_at || 0);
+      });
+  }, [enrichedMembers, memberSearch, memberFilter, memberSort]);
+
+  const membersWithBookingsCount = useMemo(() => {
+    return enrichedMembers.filter((m) => m.bookings.length > 0).length;
+  }, [enrichedMembers]);
+
+  const totalMemberTickets = useMemo(() => {
+    return enrichedMembers.reduce((sum, m) => sum + m.bookings.reduce((s, b) => s + (b.quantity || 1), 0), 0);
+  }, [enrichedMembers]);
+
+  const totalMemberSpent = useMemo(() => {
+    return enrichedMembers.reduce((sum, m) => sum + m.totalSpent, 0);
+  }, [enrichedMembers]);
+
+  // Pagination states for all Admin listing tabs (10 items per page)
+  const ADMIN_PAGE_SIZE = 10;
+  const [providerPage, setProviderPage] = useState(1);
+  const [poolPage, setPoolPage] = useState(1);
+  const [bookingPage, setBookingPage] = useState(1);
+  const [memberPage, setMemberPage] = useState(1);
+  const [reviewPage, setReviewPage] = useState(1);
+  const [messagePage, setMessagePage] = useState(1);
+
+  // Auto-reset page numbers when searches or filters change
+  useEffect(() => { setProviderPage(1); }, [providerSearch, providerTypeFilter, providerVerifiedFilter, providerCityFilter]);
+  useEffect(() => { setPoolPage(1); }, [poolSearch, poolCityFilter]);
+  useEffect(() => { setBookingPage(1); }, [bookingSearch, bookingStatusFilter, bookingDateFilter]);
+  useEffect(() => { setMemberPage(1); }, [memberSearch, memberFilter, memberSort]);
+  useEffect(() => { setReviewPage(1); }, [reviewSearch, reviewRatingFilter, reviewTypeFilter]);
+  useEffect(() => { setMessagePage(1); }, [messageSearch, messageCategoryFilter, messageStatusFilter]);
+
+  // Sliced lists for current active page
+  const paginatedProviders = useMemo(() => {
+    const start = (providerPage - 1) * ADMIN_PAGE_SIZE;
+    return filteredProviders.slice(start, start + ADMIN_PAGE_SIZE);
+  }, [filteredProviders, providerPage]);
+
+  const paginatedPools = useMemo(() => {
+    const start = (poolPage - 1) * ADMIN_PAGE_SIZE;
+    return filteredPools.slice(start, start + ADMIN_PAGE_SIZE);
+  }, [filteredPools, poolPage]);
+
+  const paginatedBookings = useMemo(() => {
+    const start = (bookingPage - 1) * ADMIN_PAGE_SIZE;
+    return filteredBookings.slice(start, start + ADMIN_PAGE_SIZE);
+  }, [filteredBookings, bookingPage]);
+
+  const paginatedReviews = useMemo(() => {
+    const start = (reviewPage - 1) * ADMIN_PAGE_SIZE;
+    return filteredReviews.slice(start, start + ADMIN_PAGE_SIZE);
+  }, [filteredReviews, reviewPage]);
+
+  const paginatedMessages = useMemo(() => {
+    const start = (messagePage - 1) * ADMIN_PAGE_SIZE;
+    return filteredMessages.slice(start, start + ADMIN_PAGE_SIZE);
+  }, [filteredMessages, messagePage]);
+
+  const paginatedMembers = useMemo(() => {
+    const start = (memberPage - 1) * ADMIN_PAGE_SIZE;
+    return filteredMembers.slice(start, start + ADMIN_PAGE_SIZE);
+  }, [filteredMembers, memberPage]);
 
   // Provider CRUD
   const handleSaveProvider = async (e) => {
@@ -736,6 +937,16 @@ export function Admin() {
           </button>
 
           <button
+            onClick={() => setActiveTab("members")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all shrink-0 ${
+              activeTab === "members" ? "bg-[#D4FF00] text-[#0B2A6F] font-bold shadow-xs" : "text-white/80 hover:text-white hover:bg-white/10"
+            }`}
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            <span>Member ({enrichedMembers.length})</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("reviews")}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all shrink-0 ${
               activeTab === "reviews" ? "bg-[#D4FF00] text-[#0B2A6F] font-bold shadow-xs" : "text-white/80 hover:text-white hover:bg-white/10"
@@ -772,12 +983,12 @@ export function Admin() {
                 Ringkasan Kinerja & Data
               </h2>
               <p className="text-xs text-slate-500">
-                Statistik terkini direktori, tiket, dan transaksi SwimHub
+                Statistik terkini direktori, tiket, member, dan transaksi SwimHub
               </p>
             </div>
 
             {/* High density metric cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
               <div className="p-5 rounded-[24px] bg-white border border-slate-200 shadow-xs">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Pendapatan Tiket</span>
                 <div className="font-bold text-2xl text-[#FF5722] mt-1 tabular-nums">
@@ -796,6 +1007,23 @@ export function Admin() {
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1">
                   {stats.confirmed} Aktif · {stats.checked_in} Checked-in
+                </div>
+              </div>
+
+              <div
+                onClick={() => setActiveTab("members")}
+                className="p-5 rounded-[24px] bg-white border border-slate-200 shadow-xs cursor-pointer hover:border-[#0B2A6F]/40 hover:shadow-sm transition-all"
+                title="Buka Tab Kelola Member"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Member Terdaftar</span>
+                  <UserCheck className="w-4 h-4 text-[#0B2A6F]" />
+                </div>
+                <div className="font-bold text-2xl text-[#0B2A6F] mt-1 tabular-nums">
+                  {enrichedMembers.length}
+                </div>
+                <div className="text-[11px] text-emerald-600 font-semibold mt-1">
+                  {membersWithBookingsCount} Bertransaksi Aktif
                 </div>
               </div>
 
@@ -1025,7 +1253,7 @@ export function Admin() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredProviders.map((p) => (
+                      {paginatedProviders.map((p) => (
                         <tr key={p.id} className="hover:bg-slate-50/80">
                           <td className="p-4">
                             <div className="flex items-center gap-2 flex-wrap">
@@ -1083,6 +1311,19 @@ export function Admin() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {/* Pagination for Providers */}
+              {filteredProviders.length > 0 && (
+                <div className="px-4 border-t border-slate-100 bg-slate-50/50">
+                  <Pagination
+                    currentPage={providerPage}
+                    totalPages={Math.max(1, Math.ceil(filteredProviders.length / ADMIN_PAGE_SIZE))}
+                    totalItems={filteredProviders.length}
+                    pageSize={ADMIN_PAGE_SIZE}
+                    onPageChange={setProviderPage}
+                  />
                 </div>
               )}
             </div>
@@ -1222,7 +1463,7 @@ export function Admin() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredPools.map((p) => (
+                      {paginatedPools.map((p) => (
                         <tr key={p.id} className="hover:bg-slate-50/80">
                           <td className="p-4">
                             <div className="font-bold text-sm text-[#0A192F]">{p.name}</div>
@@ -1281,6 +1522,19 @@ export function Admin() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {/* Pagination for Pools */}
+              {filteredPools.length > 0 && (
+                <div className="px-4 border-t border-slate-100 bg-slate-50/50">
+                  <Pagination
+                    currentPage={poolPage}
+                    totalPages={Math.max(1, Math.ceil(filteredPools.length / ADMIN_PAGE_SIZE))}
+                    totalItems={filteredPools.length}
+                    pageSize={ADMIN_PAGE_SIZE}
+                    onPageChange={setPoolPage}
+                  />
                 </div>
               )}
             </div>
@@ -1407,7 +1661,7 @@ export function Admin() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredBookings.map((b) => (
+                      {paginatedBookings.map((b) => (
                         <tr key={b.id} className="hover:bg-slate-50/80">
                           <td className="p-4 font-mono font-bold text-sm text-[#006BFF]">{b.code || b.ticket_code}</td>
                           <td className="p-4">
@@ -1484,6 +1738,19 @@ export function Admin() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {/* Pagination for Bookings */}
+              {filteredBookings.length > 0 && (
+                <div className="px-4 border-t border-slate-100 bg-slate-50/50">
+                  <Pagination
+                    currentPage={bookingPage}
+                    totalPages={Math.max(1, Math.ceil(filteredBookings.length / ADMIN_PAGE_SIZE))}
+                    totalItems={filteredBookings.length}
+                    pageSize={ADMIN_PAGE_SIZE}
+                    onPageChange={setBookingPage}
+                  />
                 </div>
               )}
             </div>
@@ -1611,7 +1878,7 @@ export function Admin() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredReviews.map((r) => (
+                      {paginatedReviews.map((r) => (
                         <tr key={r.id} className="hover:bg-slate-50/80">
                           <td className="p-4">
                             <div className="font-bold text-slate-800">{r.target_name}</div>
@@ -1637,6 +1904,19 @@ export function Admin() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {/* Pagination for Reviews */}
+              {filteredReviews.length > 0 && (
+                <div className="px-4 border-t border-slate-100 bg-slate-50/50">
+                  <Pagination
+                    currentPage={reviewPage}
+                    totalPages={Math.max(1, Math.ceil(filteredReviews.length / ADMIN_PAGE_SIZE))}
+                    totalItems={filteredReviews.length}
+                    pageSize={ADMIN_PAGE_SIZE}
+                    onPageChange={setReviewPage}
+                  />
                 </div>
               )}
             </div>
@@ -1767,7 +2047,7 @@ export function Admin() {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredMessages.map((m) => {
+                {paginatedMessages.map((m) => {
                   const isUnread = m.status === "unread";
                   const categoryName = {
                     general: "Pertanyaan Umum",
@@ -1901,6 +2181,422 @@ export function Admin() {
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Pagination for Messages */}
+            {filteredMessages.length > 0 && (
+              <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+                <Pagination
+                  currentPage={messagePage}
+                  totalPages={Math.max(1, Math.ceil(filteredMessages.length / ADMIN_PAGE_SIZE))}
+                  totalItems={filteredMessages.length}
+                  pageSize={ADMIN_PAGE_SIZE}
+                  onPageChange={setMessagePage}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tab: Members (Kelola Member & Pengguna) */}
+        {activeTab === "members" && (
+          <div className="space-y-6 animate-in fade-in" data-testid="admin-members-tab">
+            {/* Header & Subtitle */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-2xl font-bold text-[#0B2A6F]">
+                    Kelola Member & Pengguna
+                  </h2>
+                  <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-[#0B2A6F]">
+                    {enrichedMembers.length} Member
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Daftar akun member terdaftar di database Firebase dan perenang yang pernah memesan tiket di SwimHub
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={loadAdminData}
+                  disabled={loading}
+                  className="rounded-full text-xs font-bold gap-1.5 border-slate-200 hover:bg-slate-50"
+                  title="Perbarui data member dari Firebase"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#0B2A6F]" : ""}`} />
+                  <span>Segarkan Data</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Metric Summary Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-1">
+                <div className="flex items-center justify-between text-slate-500">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">Total Member</span>
+                  <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#0B2A6F] flex items-center justify-center">
+                    <UserCheck className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="text-2xl font-black text-[#0B2A6F] tabular-nums">
+                  {enrichedMembers.length}
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Akun Google & pengguna aktif
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-1">
+                <div className="flex items-center justify-between text-slate-500">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">Member Bertransaksi</span>
+                  <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <CheckCircle className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="text-2xl font-black text-emerald-700 tabular-nums">
+                  {membersWithBookingsCount}
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Pernah memesan tiket kolam
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-1">
+                <div className="flex items-center justify-between text-slate-500">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">Tiket Dipesan Member</span>
+                  <div className="w-7 h-7 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center">
+                    <Ticket className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="text-2xl font-black text-[#0B2A6F] tabular-nums">
+                  {totalMemberTickets}
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Akumulasi seluruh pengunjung
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-1">
+                <div className="flex items-center justify-between text-slate-500">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">Total Perputaran</span>
+                  <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <DollarSign className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="text-2xl font-black text-[#FF5722] tabular-nums">
+                  {formatRupiah(totalMemberSpent)}
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Nilai total transaksi e-tiket
+                </p>
+              </div>
+            </div>
+
+            {/* Search and Filters Toolbar */}
+            <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+              <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    placeholder="Cari nama member, email, atau nomor WhatsApp..."
+                    value={memberSearch}
+                    onChange={(e) => setMemberSearch(e.target.value)}
+                    className="pl-9 h-10 text-xs rounded-xl bg-slate-50 border-slate-200 focus:bg-white"
+                  />
+                  {memberSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setMemberSearch("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <select
+                    value={memberFilter}
+                    onChange={(e) => setMemberFilter(e.target.value)}
+                    className="h-10 px-3 text-xs font-semibold rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none"
+                  >
+                    <option value="all">Semua Member ({enrichedMembers.length})</option>
+                    <option value="has_active">Tiket Aktif ({enrichedMembers.filter((m) => m.activeTickets > 0).length})</option>
+                    <option value="has_booking">Pernah Pesan ({membersWithBookingsCount})</option>
+                    <option value="no_booking">Belum Pesan ({enrichedMembers.filter((m) => m.bookings.length === 0).length})</option>
+                  </select>
+
+                  <select
+                    value={memberSort}
+                    onChange={(e) => setMemberSort(e.target.value)}
+                    className="h-10 px-3 text-xs font-semibold rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none"
+                  >
+                    <option value="recent">Terbaru Aktif</option>
+                    <option value="most_bookings">Paling Banyak Tiket</option>
+                    <option value="highest_spent">Nilai Belanja Terbesar</option>
+                    <option value="name">Nama (A-Z)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px] text-slate-500">
+                <span>
+                  Menampilkan <strong className="text-[#0B2A6F] font-bold">{filteredMembers.length}</strong> member
+                </span>
+                {(memberSearch || memberFilter !== "all" || memberSort !== "recent") && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setMemberSearch("");
+                      setMemberFilter("all");
+                      setMemberSort("recent");
+                    }}
+                    className="h-7 px-2 text-[11px] text-red-600 hover:bg-red-50"
+                  >
+                    <RotateCcw className="w-3 h-3 mr-1" />
+                    Reset
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Member Table */}
+            {filteredMembers.length === 0 ? (
+              <div className="bg-white rounded-3xl border border-slate-200/90 p-12 text-center shadow-sm space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#0B2A6F] flex items-center justify-center mx-auto shadow-2xs">
+                  <UserCheck className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Tidak ada member yang sesuai
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                    Coba sesuaikan kata kunci pencarian atau ubah filter untuk menemukan member yang Anda cari.
+                  </p>
+                </div>
+                {(memberSearch || memberFilter !== "all") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setMemberSearch("");
+                      setMemberFilter("all");
+                    }}
+                    className="rounded-full text-xs font-bold gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset Filter</span>
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-xs" data-testid="members-table-container">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left" data-testid="members-table">
+                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                      <tr>
+                        <th className="p-4 pl-6">Member & Akun</th>
+                        <th className="p-4">Statistik Tiket</th>
+                        <th className="p-4">Total Belanja</th>
+                        <th className="p-4">Aktivitas Terakhir</th>
+                        <th className="p-4 pr-6 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {paginatedMembers.map((member) => {
+                        const cleanPhone = (member.phoneNumber || "").replace(/[^0-9]/g, "");
+                        const waNumber = cleanPhone.startsWith("0") ? `62${cleanPhone.slice(1)}` : cleanPhone;
+                        const waGreeting = encodeURIComponent(
+                          `Halo ${member.displayName || "Kak"}, kami dari SwimHub. Terima kasih telah menjadi member resmi kami! Ada yang bisa kami bantu seputar tiket atau jadwal renang Anda?`
+                        );
+                        const totalTickets = member.bookings.reduce((s, b) => s + (b.quantity || 1), 0);
+
+                        return (
+                          <tr
+                            key={member.id}
+                            className="hover:bg-blue-50/30 transition-colors group"
+                            data-testid={`member-row-${member.id}`}
+                          >
+                            {/* 1. Member Profile & Combined Contact */}
+                            <td className="p-4 pl-6">
+                              <div className="flex items-start gap-3">
+                                {member.photoURL ? (
+                                  <img
+                                    src={member.photoURL}
+                                    alt={member.displayName}
+                                    className="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0 mt-0.5"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                  />
+                                ) : (
+                                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0B2A6F] to-[#0284C7] text-[#D4FF00] font-black text-sm flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                                    {(member.displayName || "M")[0].toUpperCase()}
+                                  </div>
+                                )}
+
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-extrabold text-sm text-slate-900 group-hover:text-[#0B2A6F] transition-colors truncate max-w-[220px]">
+                                      {member.displayName || "Member SwimHub"}
+                                    </span>
+                                    {member.isRegisteredAccount && (
+                                      <span className="px-1.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#0B2A6F] text-[9px] font-bold shrink-0">
+                                        Google
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {/* Gabungan Email & Nomor Telepon */}
+                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                                    {member.email && (
+                                      <span className="inline-flex items-center gap-1 truncate max-w-[220px]" title={member.email}>
+                                        <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                        <span className="truncate">{member.email}</span>
+                                      </span>
+                                    )}
+                                    {member.phoneNumber && (
+                                      <span className="inline-flex items-center gap-1 font-medium">
+                                        <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                        <span>{member.phoneNumber}</span>
+                                      </span>
+                                    )}
+                                    {!member.email && !member.phoneNumber && (
+                                      <span className="text-slate-400 italic">Kontak belum ada</span>
+                                    )}
+                                  </div>
+
+                                  <div className="text-[10px] text-slate-400 font-mono">
+                                    ID: {member.id.slice(0, 14)}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* 3. Ticket Stats */}
+                            <td className="p-4">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-bold text-slate-800">
+                                    {member.bookings.length} Pesanan
+                                  </span>
+                                  <span className="text-slate-300">•</span>
+                                  <span className="font-semibold text-slate-600">
+                                    {totalTickets} Tiket
+                                  </span>
+                                </div>
+                                {member.activeTickets > 0 ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                    <span>{member.activeTickets} Tiket Aktif</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] text-slate-400">
+                                    {member.bookings.length === 0 ? "Belum ada pesanan" : "Tidak ada tiket aktif"}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* 4. Total Spent */}
+                            <td className="p-4">
+                              <div className="font-black text-sm text-[#FF5722] tabular-nums">
+                                {formatRupiah(member.totalSpent)}
+                              </div>
+                              <span className="text-[10px] text-slate-400">
+                                dari {member.bookings.length} transaksi
+                              </span>
+                            </td>
+
+                            {/* 5. Last Activity */}
+                            <td className="p-4 text-slate-600">
+                              <div className="font-semibold text-slate-800">
+                                {member.last_active
+                                  ? new Date(member.last_active).toLocaleDateString("id-ID", {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    })
+                                  : "-"}
+                              </div>
+                              <div className="text-[11px] text-slate-400">
+                                {member.last_active
+                                  ? new Date(member.last_active).toLocaleTimeString("id-ID", {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })
+                                  : ""}
+                              </div>
+                            </td>
+
+                            {/* 6. Actions */}
+                            <td className="p-4 pr-6 text-right whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-1.5">
+                                {member.bookings.length > 0 && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      setSelectedMemberForTickets(member);
+                                      setShowMemberTicketsModal(true);
+                                    }}
+                                    className="h-8 px-2.5 rounded-lg border-blue-200 text-[#0B2A6F] hover:bg-blue-50 font-bold text-xs gap-1"
+                                    title="Lihat riwayat tiket member ini"
+                                    data-testid={`view-tickets-btn-${member.id}`}
+                                  >
+                                    <Ticket className="w-3.5 h-3.5 text-[#0284C7]" />
+                                    <span>Tiket ({member.bookings.length})</span>
+                                  </Button>
+                                )}
+
+                                {waNumber && (
+                                  <a
+                                    href={`https://wa.me/${waNumber}?text=${waGreeting}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="h-8 w-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 inline-flex items-center justify-center transition-colors"
+                                    title={`Kirim pesan WhatsApp ke ${member.displayName}`}
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" />
+                                  </a>
+                                )}
+
+                                {member.email && (
+                                  <a
+                                    href={`mailto:${member.email}?subject=${encodeURIComponent("Informasi SwimHub")}`}
+                                    className="h-8 w-8 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center transition-colors"
+                                    title={`Kirim email ke ${member.email}`}
+                                  >
+                                    <Mail className="w-3.5 h-3.5" />
+                                  </a>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination for Members */}
+                {filteredMembers.length > 0 && (
+                  <div className="px-6 border-t border-slate-100 bg-slate-50/50">
+                    <Pagination
+                      currentPage={memberPage}
+                      totalPages={Math.max(1, Math.ceil(filteredMembers.length / ADMIN_PAGE_SIZE))}
+                      totalItems={filteredMembers.length}
+                      pageSize={ADMIN_PAGE_SIZE}
+                      onPageChange={setMemberPage}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -2982,6 +3678,193 @@ export function Admin() {
                     Tutup
                   </Button>
                 </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail E-Tiket Member Modal */}
+      <Dialog open={showMemberTicketsModal} onOpenChange={setShowMemberTicketsModal}>
+        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6 overflow-hidden">
+          <DialogHeader className="shrink-0 pb-3 border-b border-slate-100">
+            <DialogTitle className="flex items-center gap-2 text-base text-[#0B2A6F]">
+              <Ticket className="w-4 h-4 text-[#0284C7]" />
+              <span>Riwayat E-Tiket Member: {selectedMemberForTickets?.displayName}</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedMemberForTickets && (
+            <div className="flex-1 flex flex-col min-h-0 space-y-4 pt-2">
+              {/* Profile Bar in Modal */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-3">
+                  {selectedMemberForTickets.photoURL ? (
+                    <img
+                      src={selectedMemberForTickets.photoURL}
+                      alt={selectedMemberForTickets.displayName}
+                      className="w-10 h-10 rounded-xl object-cover border border-slate-200"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-xl bg-[#0B2A6F] text-[#D4FF00] font-bold flex items-center justify-center">
+                      {(selectedMemberForTickets.displayName || "M")[0].toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <div className="font-extrabold text-slate-900">{selectedMemberForTickets.displayName}</div>
+                    <div className="text-[11px] text-slate-500">{selectedMemberForTickets.email || selectedMemberForTickets.phoneNumber || "-"}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 text-right">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Pesanan</span>
+                    <span className="font-extrabold text-[#0B2A6F] text-xs">
+                      {selectedMemberForTickets.bookings.length} Pesanan
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Belanja</span>
+                    <span className="font-extrabold text-[#FF5722] text-xs">
+                      {formatRupiah(selectedMemberForTickets.totalSpent)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tickets List */}
+              <div className="flex-1 overflow-y-auto pr-1 space-y-3">
+                {selectedMemberForTickets.bookings.length === 0 ? (
+                  <div className="p-8 text-center bg-slate-50 rounded-2xl text-slate-500 text-xs">
+                    Member ini belum memiliki riwayat pemesanan e-tiket.
+                  </div>
+                ) : (
+                  selectedMemberForTickets.bookings.map((b) => {
+                    const ticketCode = b.code || b.ticket_code;
+                    const isCopied = copiedMemberTicketCode === ticketCode;
+
+                    return (
+                      <div
+                        key={b.id || ticketCode}
+                        className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:border-[#0B2A6F]/30 transition-all space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3 pb-2 border-b border-slate-100">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-black text-sm text-[#0B2A6F] tracking-wide">
+                                {ticketCode}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(ticketCode);
+                                  setCopiedMemberTicketCode(ticketCode);
+                                  toast.success(`Kode tiket ${ticketCode} berhasil disalin!`);
+                                  setTimeout(() => setCopiedMemberTicketCode(null), 2000);
+                                }}
+                                className="p-1 text-slate-400 hover:text-slate-600 rounded transition-colors"
+                                title="Salin Kode Tiket"
+                              >
+                                {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                            </div>
+                            <h4 className="font-extrabold text-sm text-slate-800 mt-0.5">
+                              {b.pool_name}
+                            </h4>
+                          </div>
+
+                          <div className="text-right">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold inline-block ${
+                              b.status === "confirmed"
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                : b.status === "checked_in"
+                                ? "bg-slate-100 text-slate-600 border border-slate-200"
+                                : "bg-rose-50 text-rose-700 border border-rose-200"
+                            }`}>
+                              {b.status === "confirmed" ? "Valid & Aktif" : b.status === "checked_in" ? "Sudah Digunakan" : "Dibatalkan"}
+                            </span>
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {b.created_at ? new Date(b.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Details Grid */}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                          <div>
+                            <span className="text-[10px] text-slate-400 font-bold block uppercase">Tanggal</span>
+                            <span className="font-bold text-slate-700">{b.date}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 font-bold block uppercase">Sesi Waktu</span>
+                            <span className="font-bold text-slate-700">{b.time_slot || "Bebas Jam Buka"}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 font-bold block uppercase">Rincian Tiket</span>
+                            <span className="font-bold text-slate-700">{b.ticket_type} ({b.quantity} org)</span>
+                          </div>
+                        </div>
+
+                        {/* Total & Action row */}
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Total Tagihan</span>
+                            <span className="font-extrabold text-sm text-[#FF5722] tabular-nums">
+                              {formatRupiah(b.total_price)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {b.status === "confirmed" && (
+                              <Button
+                                size="sm"
+                                onClick={async () => {
+                                  await handleUpdateBookingStatus(b.id, "checked_in");
+                                  setSelectedMemberForTickets((prev) => {
+                                    if (!prev) return null;
+                                    return {
+                                      ...prev,
+                                      activeTickets: Math.max(0, prev.activeTickets - 1),
+                                      bookings: prev.bookings.map((item) =>
+                                        item.id === b.id ? { ...item, status: "checked_in" } : item
+                                      ),
+                                    };
+                                  });
+                                  toast.success(`Tiket ${ticketCode} berhasil di-check in!`);
+                                }}
+                                className="h-7 px-2.5 text-[11px] rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                              >
+                                Check-In
+                              </Button>
+                            )}
+
+                            <a
+                              href={`/check-ticket?code=${ticketCode}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-7 px-2.5 text-[11px] rounded-lg font-semibold border border-slate-200 hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1 transition-colors"
+                              title="Buka QR Code Loket di Tab Baru"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Buka Gate Pass</span>
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 flex justify-end">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowMemberTicketsModal(false)}
+                  className="rounded-full text-xs font-bold px-4"
+                >
+                  Tutup
+                </Button>
               </div>
             </div>
           )}

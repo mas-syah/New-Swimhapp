@@ -22,6 +22,8 @@ import {
   getFirestoreMessages,
   updateFirestoreMessageStatus,
   deleteFirestoreMessage,
+  syncFirestoreUser,
+  getFirestoreUsers,
 } from "./firestoreService";
 
 const getBackendUrl = () => {
@@ -39,6 +41,36 @@ export const API = BACKEND_URL ? `${BACKEND_URL}/api` : "/api";
 
 const axiosInstance = axios.create({ baseURL: API });
 
+function wrapPaginated(items, params = {}) {
+  if (!Array.isArray(items)) return { data: items };
+  const total = items.length;
+  const page = parseInt(params.page, 10);
+  const limit = parseInt(params.limit || params.per_page || 10, 10);
+
+  if (!page || isNaN(page) || page <= 0) {
+    return {
+      data: items,
+      total,
+      totalPages: 1,
+      page: 1,
+      limit: total,
+    };
+  }
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+  const paginated = items.slice(start, start + limit);
+
+  return {
+    data: paginated,
+    total,
+    page,
+    limit,
+    totalPages,
+    pagination: { page, limit, total, totalPages },
+  };
+}
+
 // Smart client: Directly uses Firebase Firestore so it works seamlessly on Cloudflare Pages without a backend server!
 export const api = {
   async get(url, config = {}) {
@@ -55,7 +87,7 @@ export const api = {
       // Providers
       if (path === "/providers") {
         const data = await getFirestoreProviders(params);
-        return { data };
+        return wrapPaginated(data, params);
       }
       if (path.startsWith("/providers/")) {
         const pid = path.replace("/providers/", "");
@@ -67,7 +99,7 @@ export const api = {
       // Pools
       if (path === "/pools") {
         const data = await getFirestorePools(params);
-        return { data };
+        return wrapPaginated(data, params);
       }
       if (path.startsWith("/pools/")) {
         const pid = path.replace("/pools/", "");
@@ -94,7 +126,7 @@ export const api = {
         return { data };
       }
 
-      // Bookings (supports user filtering)
+      // Bookings (supports user filtering & pagination)
       if (path === "/bookings") {
         const { user_id, user_email } = params || {};
         let data = await getFirestoreBookings();
@@ -111,14 +143,14 @@ export const api = {
             return matchId || matchEmail;
           });
         }
-        return { data };
+        return wrapPaginated(data, params);
       }
 
       // Reviews
       if (path === "/reviews") {
         const { target_type, target_id } = params;
         const data = await getFirestoreReviews(target_type, target_id);
-        return { data };
+        return wrapPaginated(data, params);
       }
 
       // Admin Reviews
@@ -134,21 +166,28 @@ export const api = {
           ...r,
           target_name: (r.target_type === "provider" ? provMap.get(r.target_id) : poolMap.get(r.target_id)) || "(dihapus)",
         }));
-        return { data: enriched };
+        return wrapPaginated(enriched, params);
       }
 
       // Contact Messages (Admin)
       if (path === "/messages") {
         const data = await getFirestoreMessages();
-        return { data };
+        return wrapPaginated(data, params);
+      }
+
+      // Users / Members (Admin)
+      if (path === "/users") {
+        const data = await getFirestoreUsers();
+        return wrapPaginated(data, params);
       }
 
       // Admin Stats
       if (path === "/stats") {
-        const [provs, pools, books] = await Promise.all([
+        const [provs, pools, books, members] = await Promise.all([
           getFirestoreProviders(),
           getFirestorePools(),
           getFirestoreBookings(),
+          getFirestoreUsers().catch(() => []),
         ]);
         const confirmed = books.filter((b) => b.status === "confirmed").length;
         const checked_in = books.filter((b) => b.status === "checked_in").length;
@@ -161,6 +200,7 @@ export const api = {
             providers: provs.length,
             pools: pools.length,
             bookings: books.length,
+            members: members ? members.length : 0,
             confirmed,
             checked_in,
             revenue,
@@ -208,6 +248,11 @@ export const api = {
       if (url === "/messages") {
         const data = await createFirestoreMessage(payload);
         return { data };
+      }
+
+      if (url === "/users/sync") {
+        await syncFirestoreUser(payload);
+        return { data: { ok: true } };
       }
 
       return axiosInstance.post(url, payload, config);

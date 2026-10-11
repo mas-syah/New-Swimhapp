@@ -482,6 +482,31 @@ async function startServer() {
     res.json({ ok: true, seeded: true, providers: providers.length, pools: pools.length });
   });
 
+  // Helper for RESTful pagination
+  function sendPaginated<T>(res: express.Response, req: express.Request, items: T[]) {
+    const pageStr = req.query.page as string | undefined;
+    const limitStr = (req.query.limit || req.query.per_page) as string | undefined;
+    const total = items.length;
+
+    if (!pageStr) {
+      res.setHeader("X-Total-Count", total.toString());
+      return res.json(items);
+    }
+
+    const page = Math.max(1, parseInt(pageStr, 10) || 1);
+    const limit = Math.max(1, parseInt(limitStr || "10", 10) || 10);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const paginated = items.slice(start, start + limit);
+
+    res.setHeader("X-Total-Count", total.toString());
+    res.setHeader("X-Total-Pages", totalPages.toString());
+    res.setHeader("X-Current-Page", page.toString());
+    res.setHeader("X-Per-Page", limit.toString());
+
+    return res.json(paginated);
+  }
+
   // Providers
   apiRouter.get("/providers", (req, res) => {
     const { type, city, q } = req.query as { type?: string; city?: string; q?: string };
@@ -502,7 +527,7 @@ async function startServer() {
           p.city.toLowerCase().includes(qLower)
       );
     }
-    res.json(filtered);
+    sendPaginated(res, req, filtered);
   });
 
   apiRouter.get("/providers/:pid", (req, res) => {
@@ -554,7 +579,7 @@ async function startServer() {
           p.city.toLowerCase().includes(qLower)
       );
     }
-    res.json(filtered);
+    sendPaginated(res, req, filtered);
   });
 
   apiRouter.get("/pools/:pid", (req, res) => {
@@ -704,7 +729,7 @@ async function startServer() {
       return res.json(filtered);
     }
     return requireAdmin(req, res, () => {
-      res.json(bookings);
+      sendPaginated(res, req, bookings);
     });
   });
 
@@ -809,7 +834,7 @@ async function startServer() {
         target_name: lookup.get(r.target_id) || "(dihapus)",
       };
     });
-    res.json(enriched);
+    sendPaginated(res, req, enriched);
   });
 
   apiRouter.delete("/reviews/:rid", requireAdmin, (req, res) => {
@@ -822,7 +847,7 @@ async function startServer() {
 
   // Contact Messages
   apiRouter.get("/messages", requireAdmin, (req, res) => {
-    res.json(contactMessages);
+    sendPaginated(res, req, contactMessages);
   });
 
   apiRouter.post("/messages", (req, res) => {
@@ -856,6 +881,11 @@ async function startServer() {
     if (idx === -1) return res.status(404).json({ detail: "Pesan tidak ditemukan" });
     contactMessages.splice(idx, 1);
     res.json({ ok: true });
+  });
+
+  // Users / Members
+  apiRouter.get("/users", requireAdmin, (_req, res) => {
+    res.json([]);
   });
 
   // Meta

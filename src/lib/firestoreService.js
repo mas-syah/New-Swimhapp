@@ -44,6 +44,13 @@ export function handleFirestoreError(error, operationType, path) {
   throw new Error(JSON.stringify(errInfo));
 }
 
+// Purge any legacy localStorage tickets to enforce Firestore-only storage
+try {
+  if (typeof window !== "undefined" && window.localStorage) {
+    localStorage.removeItem("swimhub_local_bookings");
+  }
+} catch (_) {}
+
 // Initial Seed Data to ensure instant readiness
 const initialProviders = [
   {
@@ -620,20 +627,27 @@ export async function createFirestoreBooking(payload) {
       created_at: new Date().toISOString(),
     };
 
-    // Save to local storage cache so it's immediately accessible even if offline
-    try {
-      const stored = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
-      stored.unshift(booking);
-      localStorage.setItem("swimhub_local_bookings", JSON.stringify(stored.slice(0, 50)));
-    } catch (e) {
-      console.warn("LocalStorage bookings error:", e);
+    // Simpan eksklusif ke database Firestore
+    await setDoc(doc(db, "bookings", id), booking);
+
+    // Sinkronisasi data member ke koleksi users di Firestore
+    if (payload.user_id) {
+      try {
+        await syncFirestoreUser({
+          uid: payload.user_id,
+          displayName: payload.customer_name,
+          email: payload.user_email,
+          phoneNumber: payload.customer_phone,
+        });
+      } catch (_) {}
     }
 
+    // Pastikan cache lokal lama dibersihkan agar hanya tersimpan di Firebase
     try {
-      await setDoc(doc(db, "bookings", id), booking);
-    } catch (err) {
-      console.warn("Firestore save booking warning (using local fallback):", err);
-    }
+      if (typeof window !== "undefined" && window.localStorage) {
+        localStorage.removeItem("swimhub_local_bookings");
+      }
+    } catch (_) {}
 
     return booking;
   } catch (err) {
@@ -655,22 +669,8 @@ export async function getFirestoreBookingByCode(code) {
       return { id: docData.id, ...data, ticket_code: data.code || data.ticket_code || codeUpper };
     }
   } catch (err) {
-    console.warn("Firestore get booking error, checking local fallback:", err);
-  }
-
-  // Fallback to local storage if Firestore is unreachable or offline
-  try {
-    const stored = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
-    const found = stored.find(
-      (b) =>
-        (b.code && b.code.toUpperCase() === codeUpper) ||
-        (b.ticket_code && b.ticket_code.toUpperCase() === codeUpper)
-    );
-    if (found) {
-      return { ...found, ticket_code: found.code || found.ticket_code || codeUpper };
-    }
-  } catch (e) {
-    console.warn("Error reading local bookings:", e);
+    console.warn("Firestore get booking error:", err);
+    handleFirestoreError(err, OperationType.GET, path);
   }
 
   return null;
@@ -678,32 +678,18 @@ export async function getFirestoreBookingByCode(code) {
 
 export async function getFirestoreBookings() {
   const path = "bookings";
-  let list = [];
   try {
     const snap = await getDocs(collection(db, "bookings"));
-    list = snap.docs.map((d) => {
+    const list = snap.docs.map((d) => {
       const data = d.data();
       return { id: d.id, ...data, ticket_code: data.code || data.ticket_code };
     });
+    list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    return list;
   } catch (err) {
-    console.warn("Firestore list bookings error, checking local fallback:", err);
+    console.warn("Firestore list bookings error:", err);
+    handleFirestoreError(err, OperationType.LIST, path);
   }
-
-  // Merge with local storage bookings to ensure no booking is missed
-  try {
-    const stored = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
-    const existingIds = new Set(list.map((b) => b.id));
-    for (const b of stored) {
-      if (!existingIds.has(b.id)) {
-        list.push({ ...b, ticket_code: b.code || b.ticket_code });
-      }
-    }
-  } catch (e) {
-    console.warn("Local storage bookings merge error:", e);
-  }
-
-  list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  return list;
 }
 
 export async function updateFirestoreBookingStatus(bid, status) {
@@ -873,4 +859,53 @@ export async function deleteFirestoreMessage(id) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
+
+// ================= USERS / MEMBERS =================
+export async function syncFirestoreUser(userData) {
+  if (!userData?.uid) return;
+  const path = `users/${userData.uid}`;
+  try {
+    const userRef = doc(db, "users", userData.uid);
+    const snap = await getDoc(userRef);
+    const now = new Date().toISOString();
+    if (snap.exists()) {
+      await updateDoc(userRef, {
+        displayName: userData.displayName || snap.data().displayName || "Member SwimHub",
+        email: userData.email || snap.data().email || "",
+        photoURL: userData.photoURL || snap.data().photoURL || "",
+        phoneNumber: userData.phoneNumber || snap.data().phoneNumber || "",
+        last_active: now,
+      });
+    } else {
+      await setDoc(userRef, {
+        id: userData.uid,
+        displayName: userData.displayName || "Member SwimHub",
+        email: userData.email || "",
+        photoURL: userData.photoURL || "",
+        phoneNumber: userData.phoneNumber || "",
+        created_at: now,
+        last_active: now,
+      });
+    }
+  } catch (err) {
+    console.warn("syncFirestoreUser warning:", err);
+  }
+}
+
+export async function getFirestoreUsers() {
+  const path = "users";
+  try {
+    const snap = await getDocs(collection(db, "users"));
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort(
+      (a, b) =>
+        new Date(b.last_active || b.created_at || 0) -
+        new Date(a.last_active || a.created_at || 0)
+    );
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
 

@@ -110,6 +110,21 @@
         "created_at": { "type": "string" }
       },
       "required": ["name", "message"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Profil akun member terdaftar di SwimHub",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 100 },
+        "photoURL": { "type": "string" },
+        "phoneNumber": { "type": "string", "maxLength": 30 },
+        "created_at": { "type": "string" },
+        "last_active": { "type": "string" }
+      },
+      "required": ["id", "email"]
     }
   },
   "firestore": {
@@ -132,6 +147,10 @@
     "/contact_messages/{messageId}": {
       "schema": "ContactMessage",
       "description": "Pesan kontak dan pengajuan kemitraan"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Data profil member SwimHub"
     }
   }
 }

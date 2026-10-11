@@ -66,5 +66,11 @@ service cloud.firestore {
                     && incoming().message.size() <= 2000;
       allow update, delete: if true;
     }
+
+    // Users / Members collection
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if true;
+    }
   }
 }

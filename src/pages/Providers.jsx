@@ -6,6 +6,7 @@ import { api, PROVIDER_TYPES } from "@/lib/apiClient";
 import { ProviderCard } from "@/components/ProviderCard";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/CardSkeleton";
+import { Pagination } from "@/components/Pagination";
 
 export function Providers() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -19,6 +20,12 @@ export function Providers() {
   const [cities, setCities] = useState([]);
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const pageSize = 8;
 
   // Sync with searchParams if changed from outside
   useEffect(() => {
@@ -34,18 +41,28 @@ export function Providers() {
     }).catch(console.error);
   }, []);
 
+  // Reset to page 1 on filter or search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [type, city, query]);
+
   // Fetch providers
   useEffect(() => {
     async function fetchProviders() {
       try {
         setLoading(true);
-        const params = {};
+        const params = {
+          page: currentPage,
+          limit: pageSize,
+        };
         if (type && type !== "all") params.type = type;
         if (city && city !== "all") params.city = city;
         if (query.trim()) params.q = query.trim();
 
         const res = await api.get("/providers", { params });
         setProviders(res.data || []);
+        setTotalItems(res.total ?? (res.data ? res.data.length : 0));
+        setTotalPages(res.totalPages ?? 1);
       } catch (err) {
         console.error("Gagal mengambil data penyedia", err);
       } finally {
@@ -53,12 +70,13 @@ export function Providers() {
       }
     }
     fetchProviders();
-  }, [type, city, query]);
+  }, [type, city, query, currentPage]);
 
   const resetFilters = () => {
     setType("all");
     setCity("all");
     setQuery("");
+    setCurrentPage(1);
     setSearchParams({});
   };
 
@@ -198,6 +216,21 @@ export function Providers() {
             </motion.div>
           ))}
         </div>
+      )}
+
+      {/* Pagination Controls */}
+      {!loading && providers.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={(p) => {
+            setCurrentPage(p);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className="mt-6 border-t border-slate-200/80 pt-4"
+        />
       )}
     </div>
   );

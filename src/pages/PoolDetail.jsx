@@ -245,13 +245,10 @@ export function PoolDetail() {
 
       const res = await api.post("/bookings", payload);
       setConfirmedBooking(res.data);
+      // Bersihkan sisa cache lokal agar tiket hanya tersimpan di database Firebase
       try {
-        const local = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
-        const updated = [res.data, ...local.filter((b) => b.id !== res.data.id && b.code !== res.data.code)].slice(0, 50);
-        localStorage.setItem("swimhub_local_bookings", JSON.stringify(updated));
-      } catch (localErr) {
-        console.warn("Gagal menyimpan tiket lokal:", localErr);
-      }
+        localStorage.removeItem("swimhub_local_bookings");
+      } catch (_) {}
       setShowSuccessModal(true);
       toast.success("Tiket berhasil dipesan!");
     } catch (err) {

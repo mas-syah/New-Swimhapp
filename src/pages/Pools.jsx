@@ -6,6 +6,7 @@ import { api } from "@/lib/apiClient";
 import { PoolCard } from "@/components/PoolCard";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/CardSkeleton";
+import { Pagination } from "@/components/Pagination";
 
 export function Pools() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -18,6 +19,12 @@ export function Pools() {
   const [pools, setPools] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const pageSize = 8;
+
   useEffect(() => {
     if (searchParams.get("q") !== null) setQuery(searchParams.get("q") || "");
     if (searchParams.get("city")) setCity(searchParams.get("city"));
@@ -29,16 +36,26 @@ export function Pools() {
     }).catch(console.error);
   }, []);
 
+  // Reset to page 1 on search or filter change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [city, query]);
+
   useEffect(() => {
     async function fetchPools() {
       try {
         setLoading(true);
-        const params = {};
+        const params = {
+          page: currentPage,
+          limit: pageSize,
+        };
         if (city && city !== "all") params.city = city;
         if (query.trim()) params.q = query.trim();
 
         const res = await api.get("/pools", { params });
         setPools(res.data || []);
+        setTotalItems(res.total ?? (res.data ? res.data.length : 0));
+        setTotalPages(res.totalPages ?? 1);
       } catch (err) {
         console.error("Gagal mengambil data kolam", err);
       } finally {
@@ -46,11 +63,12 @@ export function Pools() {
       }
     }
     fetchPools();
-  }, [city, query]);
+  }, [city, query, currentPage]);
 
   const resetFilters = () => {
     setCity("all");
     setQuery("");
+    setCurrentPage(1);
     setSearchParams({});
   };
 
@@ -161,6 +179,21 @@ export function Pools() {
             </motion.div>
           ))}
         </div>
+      )}
+
+      {/* Pagination Controls */}
+      {!loading && pools.length > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={(p) => {
+            setCurrentPage(p);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className="mt-6 border-t border-slate-200/80 pt-4"
+        />
       )}
     </div>
   );

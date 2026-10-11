@@ -6,6 +6,7 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { syncFirestoreUser } from "@/lib/firestoreService";
 
 const AUTH_STORAGE_KEY = "swimhub_auth_user";
 
@@ -43,6 +44,7 @@ export function AuthProvider({ children }) {
           photoURL: currentUser.photoURL,
         };
         setUser(userData);
+        syncFirestoreUser(userData).catch(() => {});
         try {
           localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(userData));
         } catch (e) {
@@ -77,6 +79,7 @@ export function AuthProvider({ children }) {
         photoURL: result.user.photoURL,
       };
       setUser(userData);
+      syncFirestoreUser(userData).catch(() => {});
       try {
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(userData));
       } catch (e) {}
@@ -100,13 +103,14 @@ export function AuthProvider({ children }) {
     const demoUser = {
       uid: "usr-" + (Date.now().toString(36) + Math.random().toString(36).substring(2, 6)),
       displayName: (customProfile.displayName || "Demo Akun Google").trim(),
-      email: (customProfile.email || "demoakunsuno.3@gmail.com").trim(),
+      email: (customProfile.email || "demoakunsuno.4@gmail.com").trim(),
       photoURL:
         customProfile.photoURL ||
         "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80",
       isDemoAuth: true,
     };
     setUser(demoUser);
+    syncFirestoreUser(demoUser).catch(() => {});
     try {
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(demoUser));
     } catch (e) {}
