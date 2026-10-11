@@ -102,8 +102,8 @@ export function AuthProvider({ children }) {
   const signInWithDemoGoogle = (customProfile = {}) => {
     const demoUser = {
       uid: "usr-" + (Date.now().toString(36) + Math.random().toString(36).substring(2, 6)),
-      displayName: (customProfile.displayName || "Demo Akun Google").trim(),
-      email: (customProfile.email || "demoakunsuno.4@gmail.com").trim(),
+      displayName: (customProfile.displayName || "Pengguna Tamu").trim(),
+      email: (customProfile.email || "pengguna@example.com").trim(),
       photoURL:
         customProfile.photoURL ||
         "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80",

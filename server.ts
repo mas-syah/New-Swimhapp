@@ -19,6 +19,7 @@ function getPort(): number {
 
 const PORT = getPort();
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || "renang2026";
+const activeAdminSessions = new Set<string>();
 
 // ---------- Interfaces ----------
 interface TicketType {
@@ -426,11 +427,15 @@ function genCode(prefix = "TKT") {
 }
 
 function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const token = req.headers["x-admin-token"];
-  if (token !== ADMIN_PASSCODE) {
+  const token = req.headers["x-admin-token"] as string;
+  if (!token) {
     return res.status(401).json({ detail: "Akses admin tidak valid" });
   }
-  next();
+  // Validate against active session token or valid server passcode
+  if (activeAdminSessions.has(token) || (ADMIN_PASSCODE && token === ADMIN_PASSCODE)) {
+    return next();
+  }
+  return res.status(401).json({ detail: "Akses admin tidak valid atau sesi berakhir" });
 }
 
 function recomputeRating(target_type: "provider" | "pool", target_id: string) {
@@ -469,10 +474,21 @@ async function startServer() {
   // Admin login
   apiRouter.post("/admin/login", (req, res) => {
     const { passcode } = req.body;
-    if (passcode !== ADMIN_PASSCODE) {
-      return res.status(401).json({ detail: "Passcode salah" });
+    if (!passcode || !ADMIN_PASSCODE || passcode !== ADMIN_PASSCODE) {
+      return res.status(401).json({ detail: "Passcode salah atau tidak valid" });
     }
-    return res.json({ token: ADMIN_PASSCODE });
+    const sessionToken = crypto.randomUUID();
+    activeAdminSessions.add(sessionToken);
+    return res.json({ token: sessionToken });
+  });
+
+  // Admin logout
+  apiRouter.post("/admin/logout", (req, res) => {
+    const token = req.headers["x-admin-token"] as string;
+    if (token) {
+      activeAdminSessions.delete(token);
+    }
+    return res.json({ ok: true });
   });
 
   // Seed endpoint

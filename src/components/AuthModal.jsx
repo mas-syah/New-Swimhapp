@@ -12,7 +12,7 @@ export function AuthModal() {
   const [errorMessage, setErrorMessage] = useState("");
   const [isUnauthorizedDomain, setIsUnauthorizedDomain] = useState(false);
   const [demoName, setDemoName] = useState("Pengguna Google");
-  const [demoEmail, setDemoEmail] = useState("demoakunsuno.3@gmail.com");
+  const [demoEmail, setDemoEmail] = useState("");
   const [showManualFields, setShowManualFields] = useState(false);
 
   const currentHostname = typeof window !== "undefined" ? window.location.hostname : "";
@@ -47,7 +47,7 @@ export function AuthModal() {
   const handleQuickPreviewSignIn = (e) => {
     e.preventDefault();
     const finalName = demoName.trim() || "Pengguna Google";
-    const finalEmail = demoEmail.trim() || "demoakunsuno.3@gmail.com";
+    const finalEmail = demoEmail.trim() || "pengguna@example.com";
     const user = signInWithDemoGoogle({
       displayName: finalName,
       email: finalEmail,

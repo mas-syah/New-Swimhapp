@@ -23,13 +23,21 @@ service cloud.firestore {
     // Providers collection
     match /providers/{providerId} {
       allow read: if true;
-      allow write: if true; // Managed via admin passcode in app
+      allow write: if incoming().name is string
+                    && incoming().name.size() > 0
+                    && incoming().name.size() <= 150
+                    && incoming().city is string
+                    && incoming().city.size() > 0;
     }
 
     // Pools collection
     match /pools/{poolId} {
       allow read: if true;
-      allow write: if true; // Managed via admin passcode in app
+      allow write: if incoming().name is string
+                    && incoming().name.size() > 0
+                    && incoming().name.size() <= 150
+                    && incoming().city is string
+                    && incoming().city.size() > 0;
     }
 
     // Bookings collection

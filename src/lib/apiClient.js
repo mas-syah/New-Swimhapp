@@ -217,14 +217,6 @@ export const api = {
 
   async post(url, payload, config = {}) {
     try {
-      // Admin login (passcode: renang2026)
-      if (url === "/admin/login") {
-        if (payload.passcode === "renang2026") {
-          return { data: { token: "renang2026" } };
-        }
-        throw { response: { status: 401, data: { detail: "Passcode salah" } } };
-      }
-
       if (url === "/providers") {
         const data = await addFirestoreProvider(payload);
         return { data };

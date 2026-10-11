@@ -824,7 +824,7 @@ export function Admin() {
               </label>
               <Input
                 type="password"
-                placeholder="Masukkan passcode (default: renang2026)"
+                placeholder="Masukkan passcode admin"
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
                 required
@@ -843,9 +843,6 @@ export function Admin() {
               Masuk Dashboard
             </Button>
           </form>
-          <div className="text-center text-[11px] text-slate-400">
-            Passcode bawaan: <span className="font-mono font-bold text-[#0B2A6F]">renang2026</span>
-          </div>
 
           <div className="text-center pt-2 border-t border-slate-100">
             <Link
