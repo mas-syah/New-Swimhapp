@@ -606,6 +606,8 @@ export async function createFirestoreBooking(payload) {
       pool_name: poolName,
       customer_name: payload.customer_name,
       customer_phone: payload.customer_phone,
+      user_id: payload.user_id || null,
+      user_email: payload.user_email || null,
       date: payload.date,
       time_slot: payload.time_slot || "Bebas Jam Buka",
       ticket_type: ticketTypeStr,

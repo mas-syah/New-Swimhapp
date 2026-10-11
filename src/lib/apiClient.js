@@ -94,9 +94,23 @@ export const api = {
         return { data };
       }
 
-      // All Bookings (Admin)
+      // Bookings (supports user filtering)
       if (path === "/bookings") {
-        const data = await getFirestoreBookings();
+        const { user_id, user_email } = params || {};
+        let data = await getFirestoreBookings();
+        if (user_id || user_email) {
+          const uId = user_id ? String(user_id) : "";
+          const uEmail = user_email ? String(user_email).toLowerCase() : "";
+          data = data.filter((b) => {
+            const matchId = uId && b.user_id && String(b.user_id) === uId;
+            const matchEmail =
+              uEmail &&
+              ((b.user_email && b.user_email.toLowerCase() === uEmail) ||
+                (b.customer_email && b.customer_email.toLowerCase() === uEmail) ||
+                (b.customer_name && b.customer_name.toLowerCase() === uEmail));
+            return matchId || matchEmail;
+          });
+        }
         return { data };
       }
 

@@ -5,6 +5,8 @@ import { Navbar } from "@/components/Navbar";
 import { BottomNav } from "@/components/BottomNav";
 import { Footer } from "@/components/Footer";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/context/AuthContext";
+import { AuthModal } from "@/components/AuthModal";
 import { Home } from "@/pages/Home";
 import { Providers } from "@/pages/Providers";
 import { ProviderDetail } from "@/pages/ProviderDetail";
@@ -47,6 +49,7 @@ function AppLayout() {
       </main>
       {!isMapPage && !isAdminPage && <Footer />}
       {!isAdminPage && <BottomNav />}
+      <AuthModal />
       <Toaster position="top-center" richColors closeButton />
     </MobileFrame>
   );
@@ -55,7 +58,9 @@ function AppLayout() {
 export function App() {
   return (
     <Router>
-      <AppLayout />
+      <AuthProvider>
+        <AppLayout />
+      </AuthProvider>
     </Router>
   );
 }

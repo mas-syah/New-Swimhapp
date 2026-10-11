@@ -95,6 +95,8 @@ interface Booking {
   pool_name: string;
   customer_name: string;
   customer_phone: string;
+  user_id?: string;
+  user_email?: string;
   date: string;
   time_slot: string;
   ticket_type: string;
@@ -665,6 +667,8 @@ async function startServer() {
       pool_name: pool.name,
       customer_name: payload.customer_name,
       customer_phone: payload.customer_phone,
+      user_id: payload.user_id || undefined,
+      user_email: payload.user_email || undefined,
       date: payload.date,
       time_slot: payload.time_slot || "Bebas Jam Buka",
       ticket_type: ticketTypeStr,
@@ -689,8 +693,19 @@ async function startServer() {
     res.json({ ...doc, ticket_code: doc.code || doc.ticket_code });
   });
 
-  apiRouter.get("/bookings", requireAdmin, (req, res) => {
-    res.json(bookings);
+  apiRouter.get("/bookings", (req, res) => {
+    const { user_id, user_email } = req.query;
+    if (user_id || user_email) {
+      const filtered = bookings.filter(
+        (b) =>
+          (user_id && b.user_id === user_id) ||
+          (user_email && (b.user_email === user_email || b.customer_phone === user_email))
+      );
+      return res.json(filtered);
+    }
+    return requireAdmin(req, res, () => {
+      res.json(bookings);
+    });
   });
 
   apiRouter.put("/bookings/:bid/status", requireAdmin, (req, res) => {
@@ -886,10 +901,6 @@ async function startServer() {
     res.status(500).json({ detail: "Terjadi kesalahan pada server" });
   });
 
-  const server = app.listen(PORT, "0.0.0.0", () => {
-    console.log(`SwimHub server running on http://0.0.0.0:${PORT} (PID: ${process.pid})`);
-  });
-
   // Vite middleware in dev, static files in production
   const distPath = path.join(process.cwd(), "dist");
   const indexPath = path.join(distPath, "index.html");
@@ -934,6 +945,10 @@ async function startServer() {
       }
     }
   }
+
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`SwimHub server running on http://0.0.0.0:${PORT} (PID: ${process.pid})`);
+  });
 
   process.on("SIGTERM", () => {
     console.log("SIGTERM received, closing server...");

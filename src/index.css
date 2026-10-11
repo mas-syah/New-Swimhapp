@@ -251,3 +251,27 @@ h1, h2, h3, h4, h5, h6 {
     opacity: 0;
   }
 }
+
+/* Container holding pool and coach cards */
+.cards-container {
+  padding: 1rem;
+  overflow: visible;
+}
+
+/* Horizontal slider container: keeps overflow-x auto for scrolling while giving generous vertical padding to prevent shadow clipping */
+.cards-slider-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-top: 0.75rem;
+  padding-bottom: 3rem;
+  padding-left: 2rem;
+  padding-right: 1rem;
+  scroll-snap-type: none;
+}
+
+@media (min-width: 640px) {
+  .cards-slider-container {
+    padding-left: 1rem;
+    scroll-snap-type: x mandatory;
+  }
+}

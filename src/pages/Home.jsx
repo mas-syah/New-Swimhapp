@@ -6,6 +6,7 @@ import { ProviderCard } from "@/components/ProviderCard";
 import { PoolCard } from "@/components/PoolCard";
 import { Button } from "@/components/ui/button";
 import { AirbnbSearchBar } from "@/components/AirbnbSearch";
+import { CardsSliderSkeleton } from "@/components/CardSkeleton";
 
 export function Home() {
   const navigate = useNavigate();
@@ -566,10 +567,17 @@ export function Home() {
             </div>
           )}
 
-          {/* Loading state */}
+          {/* Loading state: Skeleton cards containers */}
           {loading ? (
-            <div className="py-24 text-center text-sm font-semibold text-slate-500">
-              Memuat data kolam renang & pelatih...
+            <div className="space-y-12">
+              <CardsSliderSkeleton
+                title="Pelatih Renang & Akademi Pilihan"
+                subtitle="Instruktur berlisensi dengan kurikulum privat terarah untuk anak & dewasa."
+              />
+              <CardsSliderSkeleton
+                title="Kolam Renang & Tiket Masuk"
+                subtitle="Standar olimpiade, kolam air hangat, dan wahana rekreasi keluarga."
+              />
             </div>
           ) : (
             <div className="space-y-12">
@@ -614,19 +622,19 @@ export function Home() {
                   {/* Horizontal Slider: Minimal 4 items visible on desktop + Action Card at end */}
                   <div
                     ref={providersSliderRef}
-                    className="flex items-stretch gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory py-3 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                    className="cards-slider-container flex items-stretch gap-6 overflow-x-auto scroll-smooth snap-none sm:snap-x sm:snap-mandatory pt-3 pb-[3rem] pl-[2rem] sm:pl-4 pr-4 -mx-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                   >
                     {filteredProviders.map((prov) => (
-                      <div
+                       <div
                         key={prov.id}
-                        className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col"
+                        className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 sm:snap-start flex flex-col"
                       >
                         <ProviderCard provider={prov} />
                       </div>
                     ))}
 
                     {/* Action Card: Lihat Semua di akhir slider */}
-                    <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col">
+                    <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 sm:snap-start flex flex-col">
                       <Link
                         to="/providers"
                         className="group bg-white hover:bg-slate-50/80 rounded-[24px] border border-slate-200/90 shadow-sm hover:shadow-md hover:border-[#0B2A6F]/30 hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-6 flex flex-col items-center justify-center text-center cursor-pointer flex-1 h-full min-h-[260px]"
@@ -687,19 +695,19 @@ export function Home() {
                   {/* Horizontal Slider: Minimal 4 items visible on desktop + Action Card at end */}
                   <div
                     ref={poolsSliderRef}
-                    className="flex items-stretch gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory py-3 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                    className="cards-slider-container flex items-stretch gap-6 overflow-x-auto scroll-smooth snap-none sm:snap-x sm:snap-mandatory pt-3 pb-[3rem] pl-[2rem] sm:pl-4 pr-4 -mx-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                   >
                     {filteredPools.map((pool) => (
                       <div
                         key={pool.id}
-                        className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col"
+                        className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 sm:snap-start flex flex-col"
                       >
                         <PoolCard pool={pool} />
                       </div>
                     ))}
 
                     {/* Action Card: Lihat Semua di akhir slider */}
-                    <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start flex flex-col">
+                    <div className="w-[280px] sm:w-[300px] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-shrink-0 sm:snap-start flex flex-col">
                       <Link
                         to="/pools"
                         className="group bg-white hover:bg-slate-50/80 rounded-[24px] border border-slate-200/90 shadow-sm hover:shadow-md hover:border-[#0B2A6F]/30 hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 p-6 flex flex-col items-center justify-center text-center cursor-pointer flex-1 h-full min-h-[260px]"

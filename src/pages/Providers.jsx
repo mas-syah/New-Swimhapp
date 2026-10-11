@@ -5,6 +5,7 @@ import { Search, MapPin, ChevronDown, X, SlidersHorizontal } from "lucide-react"
 import { api, PROVIDER_TYPES } from "@/lib/apiClient";
 import { ProviderCard } from "@/components/ProviderCard";
 import { Button } from "@/components/ui/button";
+import { CardSkeleton } from "@/components/CardSkeleton";
 
 export function Providers() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -156,8 +157,13 @@ export function Providers() {
 
       {/* Grid Listings */}
       {loading ? (
-        <div className="py-24 text-center text-slate-500 text-sm font-semibold">
-          Memuat data pelatih renang...
+        <div
+          className="cards-container grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6"
+          style={{ padding: "1rem", overflow: "visible" }}
+        >
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+            <CardSkeleton key={n} />
+          ))}
         </div>
       ) : providers.length === 0 ? (
         <div className="py-20 text-center space-y-3 bg-white rounded-[28px] p-8 border border-slate-200 shadow-sm max-w-md mx-auto">
@@ -177,7 +183,10 @@ export function Providers() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div
+          className="cards-container grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6"
+          style={{ padding: "1rem", overflow: "visible" }}
+        >
           {providers.map((prov, index) => (
             <motion.div
               key={prov.id}

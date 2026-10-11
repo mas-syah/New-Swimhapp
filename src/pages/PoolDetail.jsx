@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Reviews } from "@/components/Reviews";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 export function PoolDetail() {
   const { pid } = useParams();
@@ -61,6 +62,15 @@ export function PoolDetail() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
+
+  // Authentication Context
+  const { user, openAuthModal, signOutUser } = useAuth();
+
+  useEffect(() => {
+    if (user?.displayName && !customerName) {
+      setCustomerName(user.displayName);
+    }
+  }, [user]);
 
   // Success Modal
   const [confirmedBooking, setConfirmedBooking] = useState(null);
@@ -183,7 +193,18 @@ export function PoolDetail() {
   const currentImage = selectedImage || pool?.image;
 
   const handleBooking = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+
+    if (!user) {
+      toast.info("Silakan login dengan akun Google Anda untuk memesan tiket.");
+      openAuthModal((signedInUser) => {
+        if (signedInUser?.displayName && !customerName) {
+          setCustomerName(signedInUser.displayName);
+        }
+      });
+      return;
+    }
+
     if (totalQuantity < 1) {
       toast.error("Pilih minimal 1 tiket pengunjung");
       return;
@@ -211,6 +232,8 @@ export function PoolDetail() {
         pool_id: pool.id,
         customer_name: customerName.trim(),
         customer_phone: customerPhone.trim(),
+        user_id: user.uid,
+        user_email: user.email || "",
         date: visitDate,
         time_slot: selectedTimeSlot || "Bebas Jam Buka",
         ticket_type: ticketTypeSummary || "Tiket Masuk",
@@ -222,6 +245,13 @@ export function PoolDetail() {
 
       const res = await api.post("/bookings", payload);
       setConfirmedBooking(res.data);
+      try {
+        const local = JSON.parse(localStorage.getItem("swimhub_local_bookings") || "[]");
+        const updated = [res.data, ...local.filter((b) => b.id !== res.data.id && b.code !== res.data.code)].slice(0, 50);
+        localStorage.setItem("swimhub_local_bookings", JSON.stringify(updated));
+      } catch (localErr) {
+        console.warn("Gagal menyimpan tiket lokal:", localErr);
+      }
       setShowSuccessModal(true);
       toast.success("Tiket berhasil dipesan!");
     } catch (err) {
@@ -230,6 +260,29 @@ export function PoolDetail() {
     } finally {
       setBookingLoading(false);
     }
+  };
+
+  const handleBookButtonClick = (e) => {
+    if (!user) {
+      e.preventDefault();
+      toast.info("Silakan login dengan akun Google Anda untuk memesan tiket.");
+      openAuthModal((signedInUser) => {
+        if (signedInUser?.displayName && !customerName) {
+          setCustomerName(signedInUser.displayName);
+        }
+      });
+    }
+  };
+
+  const handleMobileBookClick = () => {
+    if (!user) {
+      toast.info("Silakan login dengan akun Google Anda untuk memesan tiket.");
+      openAuthModal(() => {
+        scrollToBooking();
+      });
+      return;
+    }
+    scrollToBooking();
   };
 
   const copyCode = () => {
@@ -728,8 +781,77 @@ export function PoolDetail() {
                 </div>
               )}
 
-              {/* Customer Info in 2-col compact row */}
-              <div className="pt-2 border-t border-slate-100">
+              {/* Customer Info & Google Account Status */}
+              <div className="pt-2 border-t border-slate-100 space-y-3">
+                {user ? (
+                  <div className="flex items-center justify-between p-3 rounded-2xl bg-blue-50/70 border border-blue-200/60">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {user.photoURL ? (
+                        <img
+                          src={user.photoURL}
+                          alt={user.displayName || "Google User"}
+                          className="w-8 h-8 rounded-full border border-blue-300 object-cover shrink-0"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-[#0B2A6F] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                          {(user.displayName || user.email || "U")[0].toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#0B2A6F] truncate">
+                          {user.displayName || "Pengguna Terverifikasi"}
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={signOutUser}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-red-600 underline cursor-pointer shrink-0 ml-2"
+                    >
+                      Ganti Akun
+                    </button>
+                  </div>
+                ) : (
+                  <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/80 text-amber-950 flex items-center justify-between gap-3">
+                    <div className="text-left min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs">👋</span>
+                        <p className="text-xs font-bold text-amber-950 leading-tight">Wajib Login Google</p>
+                      </div>
+                      <p className="text-[11px] text-amber-800 leading-snug mt-0.5">
+                        Masuk untuk menyimpan e-tiket ke akun Anda
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal()}
+                      className="h-8 px-3 rounded-full bg-white text-xs font-bold text-[#0B2A6F] border border-amber-300 shadow-xs hover:bg-amber-100/60 active:scale-95 transition-all shrink-0 cursor-pointer flex items-center gap-1.5"
+                    >
+                      <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
+                        <path
+                          fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                        />
+                      </svg>
+                      <span>Masuk</span>
+                    </button>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="text-xs font-bold text-[#0B2A6F] block mb-1">
@@ -794,12 +916,15 @@ export function PoolDetail() {
                 <Button
                   type="submit"
                   variant="navy"
+                  onClick={handleBookButtonClick}
                   disabled={bookingLoading || totalQuantity < 1}
                   className="w-full h-12 rounded-full text-xs sm:text-sm font-bold shadow-[0_12px_24px_rgba(11,42,111,0.22)] cursor-pointer disabled:opacity-50"
                   data-testid="submit-booking-btn"
                 >
                   {bookingLoading
                     ? "Memproses..."
+                    : !user
+                    ? `Login Google untuk Pesan (${formatRupiah(totalPrice)})`
                     : totalQuantity < 1
                     ? "Pilih Tiket Terlebih Dahulu"
                     : `Pesan ${totalQuantity} Tiket Sekarang (${formatRupiah(totalPrice)})`}
@@ -1028,7 +1153,7 @@ export function PoolDetail() {
         </div>
         <Button
           type="button"
-          onClick={scrollToBooking}
+          onClick={handleMobileBookClick}
           className="h-10 px-5 text-xs sm:text-sm font-bold rounded-full bg-[#0B2A6F] hover:bg-[#123DA0] text-white shadow-md active:scale-95 transition-all gap-1.5"
           data-testid="mobile-sticky-book-btn"
         >
