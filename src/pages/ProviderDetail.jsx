@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   Share2,
   Waves,
+  Flag,
 } from "lucide-react";
 import { api, formatRupiah, typeLabel, waLink, directionsUrl } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { toast } from "sonner";
 import { SEO } from "@/components/SEO";
 import { getProviderSlug } from "@/lib/utils";
+import { ReportErrorModal } from "@/components/ReportErrorModal";
 
 export function ProviderDetail() {
   const { pid } = useParams();
@@ -29,6 +31,7 @@ export function ProviderDetail() {
   const [provider, setProvider] = useState(initialProvider);
   const [loading, setLoading] = useState(!initialProvider);
   const [imageError, setImageError] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
 
   // Floating tariff & action bar: auto-hide when scrolled to or past the tariff card section
   const [showFloatingTariff, setShowFloatingTariff] = useState(true);
@@ -397,6 +400,23 @@ export function ProviderDetail() {
                   </div>
                 </div>
               )}
+
+              {/* Report Data Error / Update Info Button */}
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-[11px] text-slate-400">
+                  Data profil pelatih/sekolah renang SwimHub
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-[11px] font-semibold transition-all shadow-2xs cursor-pointer active:scale-95"
+                  data-testid="report-provider-btn-main"
+                  title="Laporkan jika menemukan tarif atau informasi yang tidak sesuai"
+                >
+                  <Flag className="w-3.5 h-3.5 text-rose-500" />
+                  <span>Laporkan Kesalahan Data</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -445,6 +465,19 @@ export function ProviderDetail() {
                   </Button>
                 </a>
               )}
+            </div>
+
+            {/* Report Data Error Button in Sidebar */}
+            <div className="pt-2 text-center border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowReportModal(true)}
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer py-1 px-3 rounded-full hover:bg-rose-50/70"
+                data-testid="report-provider-btn-sidebar"
+              >
+                <Flag className="w-3 h-3 text-slate-400" />
+                <span>Ada informasi yang keliru? Laporkan di sini</span>
+              </button>
             </div>
           </div>
         </div>
@@ -495,6 +528,14 @@ export function ProviderDetail() {
           </Button>
         )}
       </div>
+
+      {/* Report Data Error Modal */}
+      <ReportErrorModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        targetType="provider"
+        target={provider}
+      />
     </motion.div>
   );
 }

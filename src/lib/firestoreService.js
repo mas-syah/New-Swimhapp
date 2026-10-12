@@ -503,6 +503,7 @@ export async function addFirestorePool(data) {
       facilities: data.facilities || [],
       ticket_types: data.ticket_types || [],
       time_slots: data.time_slots || [],
+      booking_disabled: Boolean(data.booking_disabled),
     };
     await setDoc(doc(db, "pools", id), payload);
     return payload;
@@ -553,6 +554,11 @@ export async function createFirestoreBooking(payload) {
     if (!pool) {
       pool = initialPools.find((p) => p.id === payload.pool_id);
     }
+
+    if (pool && pool.booking_disabled) {
+      throw new Error("Pemesanan e-tiket online untuk kolam ini sedang dinonaktifkan oleh pengelola.");
+    }
+
     const poolName = pool?.name || payload.pool_name || "Kolam Renang";
 
     // Determine weekend vs weekday from visit date
@@ -832,6 +838,10 @@ export async function createFirestoreMessage(payload) {
       phone: (payload.phone || "").trim(),
       email: (payload.email || "").trim(),
       category: payload.category || "general",
+      target_type: payload.target_type || null,
+      target_id: payload.target_id || null,
+      target_name: payload.target_name || null,
+      error_type: payload.error_type || null,
       message: (payload.message || "").trim(),
       status: "unread",
       created_at: new Date().toISOString(),

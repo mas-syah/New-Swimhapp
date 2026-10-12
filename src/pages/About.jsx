@@ -329,6 +329,7 @@ export function About() {
                       className="w-full h-10 px-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-[#0B2A6F]"
                     >
                       <option value="general">Pertanyaan Umum</option>
+                      <option value="report_error">Lapor Kesalahan Informasi / Update Data</option>
                       <option value="ticket_help">Bantuan E-Tiket & Pemesanan</option>
                       <option value="partner_pool">Daftarkan Fasilitas Kolam Renang</option>
                       <option value="partner_coach">Daftarkan Pelatih / Sekolah Renang</option>

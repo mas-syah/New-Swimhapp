@@ -59,6 +59,9 @@ export function PoolCard({ pool }) {
           <div className="absolute top-3 left-3 z-10 pointer-events-none">
             <span className="inline-flex items-center gap-1 bg-white/95 backdrop-blur-sm text-[#0B2A6F] text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
               <span>Kolam Renang</span>
+              {pool.booking_disabled && (
+                <span className="text-[10px] text-amber-600 font-semibold ml-0.5">• Info Akses</span>
+              )}
             </span>
           </div>
 
@@ -114,17 +117,26 @@ export function PoolCard({ pool }) {
               </div>
             </div>
 
-            <div className="text-right shrink-0">
-              <span className="text-[10px] text-slate-400 font-medium block leading-none mb-0.5">Tiket</span>
-              <div className="flex items-baseline justify-end gap-0.5">
-                <span className="font-['Sora'] font-[800] text-[#0B2A6F] text-[16px] tracking-tight tabular-nums">
-                  {minTicketPrice > 0 ? formatRupiah(minTicketPrice) : "Gratis Masuk"}
+            {pool.booking_disabled ? (
+              <div className="text-right shrink-0">
+                <span className="text-[10px] text-amber-600 font-bold block leading-none mb-0.5">Akses Kolam</span>
+                <span className="inline-block text-[11px] font-bold text-slate-700 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full">
+                  Info & Reservasi
                 </span>
-                {minTicketPrice > 0 && (
-                  <span className="text-[11px] text-slate-400 font-normal">/org</span>
-                )}
               </div>
-            </div>
+            ) : (
+              <div className="text-right shrink-0">
+                <span className="text-[10px] text-slate-400 font-medium block leading-none mb-0.5">Tiket</span>
+                <div className="flex items-baseline justify-end gap-0.5">
+                  <span className="font-['Sora'] font-[800] text-[#0B2A6F] text-[16px] tracking-tight tabular-nums">
+                    {minTicketPrice > 0 ? formatRupiah(minTicketPrice) : "Gratis Masuk"}
+                  </span>
+                  {minTicketPrice > 0 && (
+                    <span className="text-[11px] text-slate-400 font-normal">/org</span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

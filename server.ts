@@ -79,6 +79,7 @@ interface Pool {
   maps_url?: string;
   instagram?: string;
   threads?: string;
+  booking_disabled?: boolean;
   created_at: string;
 }
 
@@ -127,7 +128,11 @@ interface ContactMessage {
   name: string;
   phone: string;
   email: string;
-  category: "general" | "ticket_help" | "partner_pool" | "partner_coach";
+  category: "general" | "ticket_help" | "partner_pool" | "partner_coach" | "report_error";
+  target_type?: "pool" | "provider";
+  target_id?: string;
+  target_name?: string;
+  error_type?: string;
   message: string;
   status: "unread" | "replied" | "archived";
   created_at: string;
@@ -651,6 +656,7 @@ async function startServer() {
       facilities: req.body.facilities || [],
       ticket_types: req.body.ticket_types || [],
       time_slots: req.body.time_slots || [],
+      booking_disabled: Boolean(req.body.booking_disabled),
     };
     pools.push(obj);
     res.json(obj);
@@ -659,7 +665,13 @@ async function startServer() {
   apiRouter.put("/pools/:pid", requireAdmin, (req, res) => {
     const idx = pools.findIndex((p) => p.id === req.params.pid);
     if (idx === -1) return res.status(404).json({ detail: "Kolam tidak ditemukan" });
-    pools[idx] = { ...pools[idx], ...req.body };
+    pools[idx] = {
+      ...pools[idx],
+      ...req.body,
+      booking_disabled: req.body.booking_disabled !== undefined
+        ? Boolean(req.body.booking_disabled)
+        : Boolean(pools[idx].booking_disabled),
+    };
     res.json(pools[idx]);
   });
 
@@ -675,6 +687,12 @@ async function startServer() {
     const payload = req.body;
     const pool = pools.find((p) => p.id === payload.pool_id);
     if (!pool) return res.status(404).json({ detail: "Kolam tidak ditemukan" });
+
+    if (pool.booking_disabled) {
+      return res.status(400).json({
+        detail: "Pemesanan e-tiket online untuk kolam ini sedang dinonaktifkan oleh pengelola.",
+      });
+    }
 
     // Determine weekend vs weekday from visit date
     const visitDate = new Date((payload.date || "") + "T00:00:00");
@@ -913,6 +931,10 @@ async function startServer() {
       phone: String(payload.phone || "").trim().slice(0, 30),
       email: String(payload.email || "").trim().slice(0, 100),
       category: payload.category || "general",
+      target_type: payload.target_type || undefined,
+      target_id: payload.target_id || undefined,
+      target_name: payload.target_name ? String(payload.target_name).trim().slice(0, 150) : undefined,
+      error_type: payload.error_type ? String(payload.error_type).trim().slice(0, 100) : undefined,
       message: String(payload.message).trim().slice(0, 2000),
       status: "unread",
       created_at: new Date().toISOString(),

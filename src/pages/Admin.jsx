@@ -136,6 +136,7 @@ export function Admin() {
     ],
     has_time_slots: false,
     time_slots_str: "07:00 - 10:00, 10:00 - 13:00, 14:00 - 17:00, 18:00 - 21:00",
+    booking_disabled: false,
     lat: -6.21,
     lng: 106.8,
     maps_url: "",
@@ -162,6 +163,7 @@ export function Admin() {
   // Tab 3: Pools
   const [poolSearch, setPoolSearch] = useState("");
   const [poolCityFilter, setPoolCityFilter] = useState("all");
+  const [poolBookingFilter, setPoolBookingFilter] = useState("all"); // all | active | disabled
 
   // Tab 4: Bookings
   const [bookingSearch, setBookingSearch] = useState("");
@@ -227,9 +229,15 @@ export function Admin() {
       if (poolCityFilter !== "all" && p.city !== poolCityFilter) {
         return false;
       }
+      if (poolBookingFilter === "active" && p.booking_disabled) {
+        return false;
+      }
+      if (poolBookingFilter === "disabled" && !p.booking_disabled) {
+        return false;
+      }
       return true;
     });
-  }, [pools, poolSearch, poolCityFilter]);
+  }, [pools, poolSearch, poolCityFilter, poolBookingFilter]);
 
   const filteredBookings = useMemo(() => {
     const todayStr = new Date().toISOString().split("T")[0];
@@ -657,6 +665,7 @@ export function Admin() {
         time_slots: poolForm.has_time_slots
           ? (poolForm.time_slots_str || "").split(",").map((s) => s.trim()).filter(Boolean)
           : [],
+        booking_disabled: Boolean(poolForm.booking_disabled),
         lat: Number(poolForm.lat) || -6.21,
         lng: Number(poolForm.lng) || 106.8,
         maps_url: poolForm.maps_url?.trim() || "",
@@ -713,6 +722,7 @@ export function Admin() {
       has_time_slots: loadedTimeSlots.length > 0,
       time_slots_str: loadedTimeSlots.join(", "),
       facilities: Array.isArray(p.facilities) ? p.facilities.join(", ") : p.facilities || "",
+      booking_disabled: Boolean(p.booking_disabled),
       instagram: p.instagram || "",
       threads: p.threads || "",
     });
@@ -757,6 +767,7 @@ export function Admin() {
           : editingPool.facilities,
         ticket_types: formattedTickets,
         time_slots: finalTimeSlots,
+        booking_disabled: Boolean(editingPool.booking_disabled),
         lat: Number(editingPool.lat) || -6.21,
         lng: Number(editingPool.lng) || 106.8,
         maps_url: editingPool.maps_url?.trim() || "",
@@ -1450,6 +1461,17 @@ export function Admin() {
                     ))}
                   </select>
                 )}
+
+                <select
+                  value={poolBookingFilter}
+                  onChange={(e) => setPoolBookingFilter(e.target.value)}
+                  className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
+                  data-testid="pool-booking-status-filter"
+                >
+                  <option value="all">Semua Status Tiket</option>
+                  <option value="active">Tiket Aktif</option>
+                  <option value="disabled">Tiket Disabled</option>
+                </select>
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
@@ -1457,13 +1479,14 @@ export function Admin() {
                   Menampilkan <strong className="text-[#0B2A6F] font-bold">{filteredPools.length}</strong> dari {pools.length}
                 </span>
 
-                {(poolSearch || poolCityFilter !== "all") && (
+                {(poolSearch || poolCityFilter !== "all" || poolBookingFilter !== "all") && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => {
                       setPoolSearch("");
                       setPoolCityFilter("all");
+                      setPoolBookingFilter("all");
                     }}
                     className="h-8 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 gap-1 rounded-lg"
                     title="Reset Filter"
@@ -1524,6 +1547,17 @@ export function Admin() {
                                 <span>Lihat</span>
                                 <ExternalLink className="w-2.5 h-2.5" />
                               </a>
+                              {p.booking_disabled ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold border border-amber-200" title="Form tiket dimatikan untuk publik">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                  <span>Tiket Disabled</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  <span>Tiket Aktif</span>
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-slate-400">{p.open_hours}</div>
                           </td>
@@ -1533,25 +1567,36 @@ export function Admin() {
                             <div>Dlm: {p.depth}</div>
                           </td>
                           <td className="p-4">
-                            {(p.ticket_types || []).map((tt, i) => {
-                              const pw = tt.price_weekday ?? tt.price ?? 0;
-                              const pe = tt.price_weekend ?? tt.price ?? pw;
-                              const hasDiff = pe !== pw;
-
-                              return (
-                                <div key={i} className="text-[11px] py-0.5">
-                                  <span className="font-semibold text-slate-700">{tt.name}:</span>{" "}
-                                  <span className="text-[#0B2A6F] font-bold">Wkd: {formatRupiah(pw)}</span>
-                                  {hasDiff ? (
-                                    <span className="text-[#FF5722] font-bold ml-1.5">
-                                      Wke: {formatRupiah(pe)}
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-400 text-[10px] ml-1">(Flat)</span>
-                                  )}
+                            {p.booking_disabled ? (
+                              <div className="space-y-1">
+                                <span className="inline-block text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                                  Pemesanan Online Nonaktif
+                                </span>
+                                <div className="text-[10px] text-slate-400">
+                                  Mode Hotel / Tiket di Loket
                                 </div>
-                              );
-                            })}
+                              </div>
+                            ) : (
+                              (p.ticket_types || []).map((tt, i) => {
+                                const pw = tt.price_weekday ?? tt.price ?? 0;
+                                const pe = tt.price_weekend ?? tt.price ?? pw;
+                                const hasDiff = pe !== pw;
+
+                                return (
+                                  <div key={i} className="text-[11px] py-0.5">
+                                    <span className="font-semibold text-slate-700">{tt.name}:</span>{" "}
+                                    <span className="text-[#0B2A6F] font-bold">Wkd: {formatRupiah(pw)}</span>
+                                    {hasDiff ? (
+                                      <span className="text-[#FF5722] font-bold ml-1.5">
+                                        Wke: {formatRupiah(pe)}
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400 text-[10px] ml-1">(Flat)</span>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            )}
                           </td>
                           <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
                             <a
@@ -2108,6 +2153,7 @@ export function Admin() {
                     className="h-9 px-3 text-xs font-semibold rounded-xl bg-slate-50/70 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#006BFF]"
                   >
                     <option value="all">Semua Kategori</option>
+                    <option value="report_error">Laporan Kesalahan Data</option>
                     <option value="general">Pertanyaan Umum</option>
                     <option value="ticket_help">Bantuan E-Tiket</option>
                     <option value="partner_pool">Daftarkan Kolam Renang</option>
@@ -2185,6 +2231,7 @@ export function Admin() {
                     ticket_help: "Bantuan E-Tiket",
                     partner_pool: "Kemitraan Kolam Renang",
                     partner_coach: "Kemitraan Pelatih / Sekolah",
+                    report_error: "Laporan Kesalahan Data",
                   }[m.category] || "Pesan Umum";
 
                   const cleanPhone = (m.phone || "").replace(/[^0-9]/g, "");
@@ -2211,7 +2258,9 @@ export function Admin() {
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-slate-900 text-sm">{m.name}</span>
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                m.category === "partner_pool"
+                                m.category === "report_error"
+                                  ? "bg-rose-100 text-rose-800 border border-rose-200"
+                                  : m.category === "partner_pool"
                                   ? "bg-blue-100 text-[#0B2A6F]"
                                   : m.category === "partner_coach"
                                   ? "bg-emerald-100 text-emerald-800"
@@ -2240,6 +2289,33 @@ export function Admin() {
                           </Badge>
                         </div>
                       </div>
+
+                      {/* Target Info banner for report_error */}
+                      {(m.target_name || m.target_id || m.error_type) && (
+                        <div className="mt-3 p-2.5 rounded-xl bg-rose-50/70 border border-rose-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-rose-900">
+                              Target: {m.target_name || m.target_id}
+                            </span>
+                            {m.error_type && (
+                              <span className="px-2 py-0.5 rounded-md bg-white border border-rose-200 text-rose-700 text-[10px] font-bold">
+                                {m.error_type}
+                              </span>
+                            )}
+                          </div>
+                          {m.target_id && (
+                            <a
+                              href={`/${m.target_type === "pool" ? "pools" : "providers"}/${m.target_id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-rose-700 hover:text-rose-900 underline font-semibold inline-flex items-center gap-1"
+                            >
+                              <span>Buka Halaman</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      )}
 
                       {/* Contacts info */}
                       <div className="py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
@@ -3064,9 +3140,54 @@ export function Admin() {
                 </p>
               </div>
 
+              {/* Pengaturan Mode Pemesanan Tiket (Disable Mode) */}
+              <div
+                className={`p-3.5 rounded-2xl border transition-all ${
+                  poolForm.booking_disabled
+                    ? "bg-amber-50/90 border-amber-300 ring-1 ring-amber-300/40"
+                    : "bg-slate-50 border-slate-200"
+                }`}
+              >
+                <label className="flex items-start justify-between gap-3 cursor-pointer">
+                  <div className="space-y-1 select-none flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-slate-800">
+                        Mode Disable: Nonaktifkan Form Pemesanan Tiket
+                      </span>
+                      {poolForm.booking_disabled ? (
+                        <span className="text-[10px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded-full">
+                          Aktif (Form Tiket Dimatikan)
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                          Normal (Form Tiket Terbuka)
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      Aktifkan mode ini jika kolam tidak melayani e-tiket online (misal: kolam renang hotel khusus tamu menginap, klub khusus member, atau tiket dibeli langsung di tempat). Di halaman pengunjung, form tiket akan disembunyikan dan diganti dengan informasi akses serta kontak langsung pengelola.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(poolForm.booking_disabled)}
+                    onChange={(e) =>
+                      setPoolForm({ ...poolForm, booking_disabled: e.target.checked })
+                    }
+                    className="w-5 h-5 rounded text-[#0B2A6F] border-slate-300 focus:ring-[#0B2A6F] cursor-pointer shrink-0 mt-0.5"
+                    data-testid="add-pool-booking-disabled-toggle"
+                  />
+                </label>
+              </div>
+
               <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">Tipe Paket & Harga Tiket</label>
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-bold text-slate-700">Tipe Paket & Harga Tiket</label>
+                    {poolForm.booking_disabled && (
+                      <span className="text-[10px] text-amber-600 font-semibold">(Nonaktif untuk publik)</span>
+                    )}
+                  </div>
                   <Button
                     type="button"
                     variant="outline"
@@ -3746,9 +3867,54 @@ export function Admin() {
                   </p>
                 </div>
 
+                {/* Pengaturan Mode Pemesanan Tiket (Disable Mode) */}
+                <div
+                  className={`p-3.5 rounded-2xl border transition-all ${
+                    editingPool.booking_disabled
+                      ? "bg-amber-50/90 border-amber-300 ring-1 ring-amber-300/40"
+                      : "bg-slate-50 border-slate-200"
+                  }`}
+                >
+                  <label className="flex items-start justify-between gap-3 cursor-pointer">
+                    <div className="space-y-1 select-none flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-slate-800">
+                          Mode Disable: Nonaktifkan Form Pemesanan Tiket
+                        </span>
+                        {editingPool.booking_disabled ? (
+                          <span className="text-[10px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded-full">
+                            Aktif (Form Tiket Dimatikan)
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                            Normal (Form Tiket Terbuka)
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        Aktifkan mode ini jika kolam tidak melayani e-tiket online (misal: kolam renang hotel khusus tamu menginap, klub khusus member, atau tiket dibeli langsung di tempat). Di halaman pengunjung, form tiket akan disembunyikan dan diganti dengan informasi akses serta kontak langsung pengelola.
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editingPool.booking_disabled)}
+                      onChange={(e) =>
+                        setEditingPool({ ...editingPool, booking_disabled: e.target.checked })
+                      }
+                      className="w-5 h-5 rounded text-[#0B2A6F] border-slate-300 focus:ring-[#0B2A6F] cursor-pointer shrink-0 mt-0.5"
+                      data-testid="edit-pool-booking-disabled-toggle"
+                    />
+                  </label>
+                </div>
+
                 <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700">Tipe Paket & Harga Tiket</label>
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-bold text-slate-700">Tipe Paket & Harga Tiket</label>
+                      {editingPool.booking_disabled && (
+                        <span className="text-[10px] text-amber-600 font-semibold">(Nonaktif untuk publik)</span>
+                      )}
+                    </div>
                     <Button
                       type="button"
                       variant="outline"

@@ -10,6 +10,7 @@ import {
   Navigation,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Maximize2,
   X,
   Plus,
@@ -19,6 +20,10 @@ import {
   Instagram,
   Globe,
   Info,
+  Building2,
+  Phone,
+  MessageSquare,
+  Flag,
 } from "lucide-react";
 import { api, formatRupiah, directionsUrl } from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
@@ -35,6 +40,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { SEO } from "@/components/SEO";
 import { getPoolSlug } from "@/lib/utils";
+import { ReportErrorModal } from "@/components/ReportErrorModal";
 
 export function PoolDetail() {
   const { pid } = useParams();
@@ -65,6 +71,10 @@ export function PoolDetail() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
 
+  // Toggle state for disabled pool access guides
+  const [hotelGuideOpen, setHotelGuideOpen] = useState(false);
+  const [publicGuideOpen, setPublicGuideOpen] = useState(false);
+
   // Authentication Context
   const { user, openAuthModal, signOutUser } = useAuth();
 
@@ -78,6 +88,7 @@ export function PoolDetail() {
   const [confirmedBooking, setConfirmedBooking] = useState(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
 
   // Floating tariff & action bar: auto-hide when scrolled to or past the tariff/booking card section
   const [showFloatingTariff, setShowFloatingTariff] = useState(true);
@@ -684,6 +695,23 @@ export function PoolDetail() {
                   </div>
                 </div>
               )}
+
+              {/* Report Data Error / Update Info Button */}
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-[11px] text-slate-400">
+                  Data fasilitas kolam renang SwimHub
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-[11px] font-semibold transition-all shadow-2xs cursor-pointer active:scale-95"
+                  data-testid="report-pool-btn-main"
+                  title="Laporkan jika menemukan tarif atau informasi yang tidak sesuai"
+                >
+                  <Flag className="w-3.5 h-3.5 text-rose-500" />
+                  <span>Laporkan Kesalahan Data</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -695,10 +723,201 @@ export function PoolDetail() {
 
         {/* Booking Widget Column */}
         <div id="booking-section" ref={cardSectionRef} className="lg:col-span-5 lg:sticky lg:top-24 w-full">
-          <div
-            className="bg-white rounded-[28px] p-5 border border-[#E5E7EB] shadow-[0_12px_32px_rgba(11,42,111,0.08)] space-y-4"
-            data-testid="pool-booking-widget"
-          >
+          {pool.booking_disabled ? (
+            <div
+              className="bg-white rounded-[28px] p-6 border border-amber-200/90 shadow-[0_16px_36px_rgba(245,158,11,0.08)] space-y-5"
+              data-testid="pool-booking-disabled-widget"
+            >
+              {/* Header Badge & Title */}
+              <div className="pb-4 border-b border-slate-100 space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  <span>Pemesanan Tiket Online Nonaktif</span>
+                </div>
+                <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#0B2A6F]">
+                  Akses & Tiket Kunjungan
+                </h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Pemesanan tiket online untuk kolam ini dinonaktifkan oleh pihak pengelola.
+                </p>
+              </div>
+
+              {/* Explanatory Cards with Toggle Accordion */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 px-1">
+                  <span>Petunjuk Akses Kunjungan</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const shouldOpenAll = !hotelGuideOpen || !publicGuideOpen;
+                      setHotelGuideOpen(shouldOpenAll);
+                      setPublicGuideOpen(shouldOpenAll);
+                    }}
+                    className="text-[#0B2A6F] hover:text-[#0284C7] font-bold transition-colors cursor-pointer"
+                    data-testid="toggle-all-guides-btn"
+                  >
+                    {hotelGuideOpen && publicGuideOpen ? "Tutup Semua" : "Buka Semua"}
+                  </button>
+                </div>
+
+                {/* Card 1: Tamu Hotel */}
+                <div
+                  className={`rounded-2xl border transition-all overflow-hidden ${
+                    hotelGuideOpen
+                      ? "border-[#0B2A6F]/30 bg-white shadow-xs"
+                      : "border-slate-200/80 bg-slate-50 hover:bg-slate-100/70"
+                  }`}
+                  data-testid="guide-card-hotel"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setHotelGuideOpen((prev) => !prev)}
+                    className="w-full p-3.5 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer select-none"
+                    data-testid="toggle-hotel-guide-btn"
+                    aria-expanded={hotelGuideOpen}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded-lg bg-blue-100/80 text-[#0B2A6F] flex items-center justify-center shrink-0">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-slate-800 block leading-tight truncate">
+                          Untuk Tamu Hotel / Menginap
+                        </span>
+                        <span className="text-[10px] text-emerald-600 font-semibold block leading-tight mt-0.5">
+                          Umumnya Free / Sudah Termasuk Kamar
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 text-slate-400">
+                      <span className="text-[11px] font-bold text-[#0B2A6F]">
+                        {hotelGuideOpen ? "Tutup" : "Lihat"}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#0B2A6F] transition-transform duration-200 ${
+                          hotelGuideOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {hotelGuideOpen && (
+                    <div
+                      className="px-3.5 pb-3.5 pt-1.5 border-t border-slate-100 text-[12px] text-slate-600 leading-relaxed bg-slate-50/50 animate-in fade-in slide-in-from-top-1 duration-200"
+                      data-testid="guide-content-hotel"
+                    >
+                      Akses fasilitas kolam renang umumnya sudah termasuk (free) dalam reservasi kamar hotel. Anda dapat langsung menggunakan kolam renang dengan menunjukkan kartu kunci kamar (room keycard) ke petugas pool attendant di lokasi.
+                    </div>
+                  )}
+                </div>
+
+                {/* Card 2: Pengunjung Luar */}
+                <div
+                  className={`rounded-2xl border transition-all overflow-hidden ${
+                    publicGuideOpen
+                      ? "border-[#0284C7]/40 bg-white shadow-xs"
+                      : "border-blue-100 bg-blue-50/40 hover:bg-blue-50/70"
+                  }`}
+                  data-testid="guide-card-public"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPublicGuideOpen((prev) => !prev)}
+                    className="w-full p-3.5 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer select-none"
+                    data-testid="toggle-public-guide-btn"
+                    aria-expanded={publicGuideOpen}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded-lg bg-sky-100 text-[#0284C7] flex items-center justify-center shrink-0">
+                        <Waves className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-[#0B2A6F] block leading-tight truncate">
+                          Pengunjung Luar / Tiket di Tempat
+                        </span>
+                        <span className="text-[10px] text-blue-600 font-semibold block leading-tight mt-0.5">
+                          Day Pass / Pembelian di Meja Resepsionis
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 text-slate-400">
+                      <span className="text-[11px] font-bold text-[#0B2A6F]">
+                        {publicGuideOpen ? "Tutup" : "Lihat"}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#0B2A6F] transition-transform duration-200 ${
+                          publicGuideOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {publicGuideOpen && (
+                    <div
+                      className="px-3.5 pb-3.5 pt-1.5 border-t border-blue-50 text-[12px] text-slate-600 leading-relaxed bg-blue-50/30 animate-in fade-in slide-in-from-top-1 duration-200"
+                      data-testid="guide-content-public"
+                    >
+                      Ketersediaan tiket Day Pass, tarif masuk di tempat, maupun reservasi khusus dapat dikonfirmasi langsung ke meja resepsionis atau melalui kontak pengelola berikut.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Action Buttons: WhatsApp, Telepon, Petunjuk Arah */}
+              <div className="space-y-2 pt-1">
+                {pool.phone && (
+                  <>
+                    <a
+                      href={`https://wa.me/${(pool.phone || "").replace(/\D/g, "").replace(/^0/, "62")}?text=${encodeURIComponent(`Halo, saya ingin menanyakan informasi akses tiket dan kunjungan ke ${pool.name} via SwimHub.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full h-11 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer"
+                      data-testid="pool-disabled-wa-btn"
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                      <span>Tanya via WhatsApp Pengelola</span>
+                    </a>
+
+                    <a
+                      href={`tel:${pool.phone}`}
+                      className="w-full h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer border border-slate-200"
+                      data-testid="pool-disabled-call-btn"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-[#0B2A6F]" />
+                      <span>Telepon Pengelola ({pool.phone})</span>
+                    </a>
+                  </>
+                )}
+
+                <a
+                  href={directionsUrl(pool)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-10 rounded-full bg-white hover:bg-slate-50 text-[#0B2A6F] text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer border border-blue-200"
+                  data-testid="pool-disabled-maps-btn"
+                >
+                  <Navigation className="w-3.5 h-3.5 text-[#0284C7]" />
+                  <span>Petunjuk Arah Google Maps</span>
+                </a>
+              </div>
+
+              {/* Ringkasan Jam Operasional & Alamat */}
+              <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-slate-400 font-medium block text-[10px]">Jam Buka</span>
+                  <span className="font-bold text-slate-700">{pool.open_hours || "Setiap Hari"}</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-slate-400 font-medium block text-[10px]">Kota</span>
+                  <span className="font-bold text-slate-700 truncate block">{pool.city}</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              className="bg-white rounded-[28px] p-5 border border-[#E5E7EB] shadow-[0_12px_32px_rgba(11,42,111,0.08)] space-y-4"
+              data-testid="pool-booking-widget"
+            >
             <div className="pb-3 border-b border-black/5">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF7A3D]">Instant Confirmation</span>
               <h3 className="font-['Plus_Jakarta_Sans'] font-extrabold text-lg text-[#121826]">
@@ -961,6 +1180,20 @@ export function PoolDetail() {
               </div>
             </form>
           </div>
+          )}
+
+          {/* Report Data Error Button in Sidebar */}
+          <div className="pt-2.5 text-center">
+            <button
+              type="button"
+              onClick={() => setShowReportModal(true)}
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer py-1 px-3 rounded-full hover:bg-rose-50/70"
+              data-testid="report-pool-btn-sidebar"
+            >
+              <Flag className="w-3 h-3 text-slate-400" />
+              <span>Ada informasi yang keliru? Laporkan di sini</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1179,14 +1412,16 @@ export function PoolDetail() {
                   <Waves className="w-4 h-4 text-[#0E131F]" />
                 </div>
                 <span className="text-sm sm:text-base font-extrabold text-white tracking-tight">
-                  Fitur Ticketing Kolam
+                  {pool.booking_disabled ? "Pemesanan Tiket Online Nonaktif" : "Fitur Ticketing Kolam"}
                 </span>
                 <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-white/90">
-                  Dalam Pengembangan
+                  {pool.booking_disabled ? "Mode Offline / Tamu Hotel" : "Dalam Pengembangan"}
                 </span>
               </div>
               <p className="text-xs sm:text-[13px] text-[#94A3B8] leading-relaxed">
-                Pemesanan e-tiket kolam renang saat ini masih dalam tahap pengembangan. Silakan kunjungi atau hubungi pengelola kolam secara langsung.
+                {pool.booking_disabled
+                  ? "Kolam renang ini tidak melayani pemesanan e-tiket online. Silakan hubungi pengelola atau langsung datang ke lokasi untuk akses."
+                  : "Pemesanan e-tiket kolam renang saat ini masih dalam tahap pengembangan. Silakan kunjungi atau hubungi pengelola kolam secara langsung."}
               </p>
             </div>
             <button
@@ -1201,6 +1436,14 @@ export function PoolDetail() {
           </>
         )}
       </div>
+
+      {/* Report Data Error Modal */}
+      <ReportErrorModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        targetType="pool"
+        target={pool}
+      />
     </motion.div>
   );
 }
